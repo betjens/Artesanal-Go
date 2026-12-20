@@ -1,0 +1,112 @@
+package main
+
+import (
+	"context"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+// fakeDB guarda notas en memoria para ejecutar la demo.
+type fakeDB struct {
+	mu     sync.RWMutex
+	notes  map[int64]Note
+	nextID int64
+}
+
+// newFakeDB crea una base falsa vacia.
+func newFakeDB() *fakeDB {
+	return &fakeDB{notes: make(map[int64]Note), nextID: 1}
+}
+
+// List filtra, ordena y pagina las notas en memoria.
+func (db *fakeDB) List(_ context.Context, filter listFilter) ([]Note, error) {
+	db.mu.RLock()
+	defer db.mu.RUnlock()
+
+	needle := strings.ToLower(filter.query)
+	items := make([]Note, 0, len(db.notes))
+	for _, note := range db.notes {
+		if strings.Contains(strings.ToLower(note.Title), needle) {
+			items = append(items, note)
+		}
+	}
+	sort.Slice(items, func(i, j int) bool {
+		comparison := 0
+		if filter.sort == "title" {
+			comparison = strings.Compare(strings.ToLower(items[i].Title), strings.ToLower(items[j].Title))
+		} else if items[i].CreatedAt.Before(items[j].CreatedAt) {
+			comparison = -1
+		} else if items[i].CreatedAt.After(items[j].CreatedAt) {
+			comparison = 1
+		}
+		if comparison == 0 {
+			if items[i].ID < items[j].ID {
+				comparison = -1
+			} else if items[i].ID > items[j].ID {
+				comparison = 1
+			}
+		}
+		if filter.order == "desc" {
+			return comparison > 0
+		}
+		return comparison < 0
+	})
+	if filter.offset >= len(items) {
+		return []Note{}, nil
+	}
+	items = items[filter.offset:]
+	if len(items) > filter.limit {
+		items = items[:filter.limit]
+	}
+	return items, nil
+}
+
+// Get devuelve una nota o informa que no existe.
+func (db *fakeDB) Get(_ context.Context, id int64) (Note, error) {
+	db.mu.RLock()
+	defer db.mu.RUnlock()
+	note, found := db.notes[id]
+	if !found {
+		return Note{}, errNotFound
+	}
+	return note, nil
+}
+
+// Create agrega una nota y asigna sus campos generados.
+func (db *fakeDB) Create(_ context.Context, input NoteInput) (Note, error) {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	now := time.Now()
+	note := Note{ID: db.nextID, Title: input.Title, Body: input.Body, CreatedAt: now, UpdatedAt: now}
+	db.nextID++
+	db.notes[note.ID] = note
+	return note, nil
+}
+
+// Update reemplaza los campos editables de una nota existente.
+func (db *fakeDB) Update(_ context.Context, id int64, input NoteInput) (Note, error) {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	note, found := db.notes[id]
+	if !found {
+		return Note{}, errNotFound
+	}
+	note.Title = input.Title
+	note.Body = input.Body
+	note.UpdatedAt = time.Now()
+	db.notes[id] = note
+	return note, nil
+}
+
+// Delete elimina una nota existente.
+func (db *fakeDB) Delete(_ context.Context, id int64) error {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	if _, found := db.notes[id]; !found {
+		return errNotFound
+	}
+	delete(db.notes, id)
+	return nil
+}
