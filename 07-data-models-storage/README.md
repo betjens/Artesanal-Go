@@ -2,4 +2,11 @@
 
 Dominio de Artesanal Go dedicado a **modelos de datos y almacenamiento**.
 
-Los conceptos se incorporarán aquí con una explicación y ejemplos ejecutables cuando correspondan. Las fuentes se enlazarán desde cada concepto.
+## Conceptos
+
+- [Modelo e indice secundario](model-index/README.md): modelo, clave principal e indice por nombre.
+- [Log JSON append-only](append-log/README.md): escritura secuencial y reconstruccion desde archivo.
+
+## Recorrido
+
+Ejecuta el catalogo y revisa como cada escritura mantiene el indice.

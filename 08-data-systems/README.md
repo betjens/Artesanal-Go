@@ -2,4 +2,12 @@
 
 Dominio de Artesanal Go dedicado a **sistemas de datos**.
 
-Los conceptos se incorporarán aquí con una explicación y ejemplos ejecutables cuando correspondan. Las fuentes se enlazarán desde cada concepto.
+## Conceptos
+
+- [Simulacion de transacciones](transaction-simulation/README.md)
+- [Procesamiento batch y stream](batch-stream/README.md)
+- [Particionado y replicacion](partition-replication/README.md)
+
+## Recorrido
+
+Estudia primero atomicidad local, luego el procesamiento de eventos y finalmente la distribucion y copia de datos.
