@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: observable-api-config
+data:
+  OBSERVABILITY_ADDR: ":8084"
+  FEATURE_GREETING: "true"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: observable-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: observable-api
+  template:
+    metadata:
+      labels:
+        app: observable-api
+    spec:
+      containers:
+        - name: observable-api
+          image: artesanal-go/observable-api:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8084
+          envFrom:
+            - configMapRef:
+                name: observable-api-config
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: observable-api
+spec:
+  selector:
+    app: observable-api
+  ports:
+    - name: http
+      port: 8084
+      targetPort: http
