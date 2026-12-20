@@ -1,5 +1,6 @@
-# Resiliencia y escalabilidad
+﻿# Resiliencia y escalabilidad
 
-Dominio de Artesanal Go dedicado a **resiliencia y escalabilidad**.
+Ejemplos locales de recuperación y control de fallos.
 
-Los conceptos se incorporarán aquí con una explicación y ejemplos ejecutables cuando correspondan. Las fuentes se enlazarán desde cada concepto.
+- [API resiliente](resilient-api/README.md): health check, idempotencia, reintentos, circuit breaker y failover.
+- [Round-robin](../09-distributed-systems/service-discovery/README.md): distribución de solicitudes entre destinos.
