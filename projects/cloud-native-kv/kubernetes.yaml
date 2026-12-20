@@ -1,0 +1,64 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloud-native-kv-config
+data:
+  KV_ADDR: ":8085"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-native-kv
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cloud-native-kv
+  template:
+    metadata:
+      labels:
+        app: cloud-native-kv
+    spec:
+      containers:
+        - name: cloud-native-kv
+          image: artesanal-go/cloud-native-kv:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8085
+          envFrom:
+            - configMapRef:
+                name: cloud-native-kv-config
+          env:
+            - name: KV_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: cloud-native-kv
+                  key: KV_API_KEY
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloud-native-kv
+spec:
+  selector:
+    app: cloud-native-kv
+  ports:
+    - name: http
+      port: 8085
+      targetPort: http
