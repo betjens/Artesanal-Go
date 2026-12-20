@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package hello.v1;
+
+option go_package = "artesanal-go/10-networking-communication/grpc-protobuf/hellov1";
+
+// HelloRequest contiene el nombre que envia el cliente.
+message HelloRequest {
+  string name = 1;
+}
+
+// HelloResponse contiene el saludo devuelto por el servidor.
+message HelloResponse {
+  string message = 1;
+}
+
+// Greeter define una llamada RPC simple entre cliente y servidor.
+service Greeter {
+  rpc SayHello(HelloRequest) returns (HelloResponse);
+}
