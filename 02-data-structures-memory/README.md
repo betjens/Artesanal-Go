@@ -2,4 +2,10 @@
 
 Dominio de Artesanal Go dedicado a **estructuras de datos y memoria**.
 
-Los conceptos se incorporarán aquí con una explicación y ejemplos ejecutables cuando correspondan. Las fuentes se enlazarán desde cada concepto.
+## Conceptos
+
+- [Arrays, slices y maps](collections/README.md): valores, almacenamiento compartido y acceso por clave.
+
+## Recorrido
+
+Ejecuta el ejemplo y compara los cambios observables en arrays, slices y punteros.

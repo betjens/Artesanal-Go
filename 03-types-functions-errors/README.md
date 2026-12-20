@@ -2,4 +2,10 @@
 
 Dominio de Artesanal Go dedicado a **tipos, funciones y errores**.
 
-Los conceptos se incorporarán aquí con una explicación y ejemplos ejecutables cuando correspondan. Las fuentes se enlazarán desde cada concepto.
+## Conceptos
+
+- [Tipos, funciones y errores](typed-errors/README.md): tipo definido, metodo, validacion y retorno de errores.
+
+## Recorrido
+
+Revisa el contrato de NewAge, ejecuta el programa y ejecuta sus tests.
