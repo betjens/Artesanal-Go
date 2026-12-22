@@ -1,0 +1,1 @@
+Artesanal Go — recurso embebido en tiempo de compilacion

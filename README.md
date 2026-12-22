@@ -107,10 +107,10 @@ Cuando un concepto interactúa con bases de datos, brokers, correo, contenedores
 
 | Dominio / Carpeta | Enfoque técnico | Unidades actuales | Estado real |
 |---|---|---|---|
-| [00-foundations](00-foundations/README.md) | Entorno, módulos, paquete `main` y tooling base | `first-program` | Base operativa (ampliación de tooling/embed en Hito 2) |
-| [01-go-language](01-go-language/README.md) | Control de flujo, bloques, strings/UTF-8 e interfaces | `control-flow`, `interfaces` | Base operativa (ampliación en Hito 2) |
-| [02-data-structures-memory](02-data-structures-memory/README.md) | Arrays, slices, maps, structs y memoria/punteros | `collections` | Base operativa (ampliación de capacidad/fugas en Hito 2) |
-| [03-types-functions-errors](03-types-functions-errors/README.md) | Tipos definidos, funciones, closures, generics y errores | `typed-errors` | Base operativa (wrapping, `defer` y generics en Hito 2) |
+| [00-foundations](00-foundations/README.md) | Entorno, módulos, paquete `main`, `embed.FS` y build tags | `first-program`, `tooling-embed-tags` | Completado y verificado (Hito 2) |
+| [01-go-language](01-go-language/README.md) | Control de flujo, shadowing, `range`, UTF-8/runas e interfaces | `control-flow`, `strings-runes-utf8`, `interfaces` | Completado y verificado (Hito 2) |
+| [02-data-structures-memory](02-data-structures-memory/README.md) | Arrays, slices, fugas de capacidad, maps, `iota` y embedding | `collections`, `slice-internals-leaks`, `pointers-structs-embedding` | Completado y verificado (Hito 2) |
+| [03-types-functions-errors](03-types-functions-errors/README.md) | Tipos, wrapping, Functional Options, `defer`, Generics y `reflect`/`unsafe` | `typed-errors`, `functions-closures-defer`, `generics`, `reflection-unsafe-notes` | Completado y verificado (Hito 2) |
 | [04-concurrency](04-concurrency/README.md) | Primitivas `sync`, canales, patrones CSP, `context` y runtime | `safe-counter`, `worker-pool` | Base operativa (patrones CSP avanzados en Hito 3) |
 | [05-testing-quality](05-testing-quality/README.md) | Table-driven tests, `httptest`, fuzzing, benchmarks y calidad | `quality-workflow`, `http-testing` | Operativo y verificado |
 | [06-performance](06-performance/README.md) | Complejidad, asignaciones, caché, `pprof`, escape y `trace` | `experiments` | Operativo (optimización *Three Rs* y `sync.Pool` en Hito 4) |

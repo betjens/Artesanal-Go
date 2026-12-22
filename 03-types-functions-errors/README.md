@@ -2,15 +2,16 @@
 
 ## Objetivo pedagógico
 
-Modelar invariantes del dominio con tipos definidos, constructores validadores y errores como valores explícitos que el llamador puede inspeccionar y manejar con precisión.
+Modelar invariantes y APIs expresivas en Go mediante tipos definidos, árboles de errores enriquecidos (`%w`, `errors.Join`, `errors.Is`, `errors.As`), funciones de orden superior, *Functional Options*, reglas exactas de `defer`/`recover`, programación genérica con restricciones de tipos y criterios rigurosos sobre reflexión, alineación en `unsafe` y aislamiento de `cgo`.
 
 ## Conceptos y orden recomendado
 
 | Orden | Concepto | Nivel | Estado |
 |---|---|---|---|
-| 1 | [Tipos definidos y errores centinela](typed-errors/README.md) | Fundamentos | Implementado y probado |
-| 2 | Funciones, closures, Functional Options y `defer` / `panic` / `recover` | Profundización | Planificado (Hito 2) |
-| 3 | Error wrapping (`%w`, `errors.Is`, `errors.As`, `errors.Join`) y Generics | Profundización / Avanzado | Planificado (Hito 2) |
+| 1 | [Tipos definidos, error wrapping y errores estructurados](typed-errors/README.md) | Fundamentos / Profundización | Implementado y probado |
+| 2 | [Funciones, closures, Functional Options y `defer`/`recover`](functions-closures-defer/README.md) | Profundización | Implementado y probado |
+| 3 | [Generics, restricciones y conjuntos de tipos](generics/README.md) | Profundización | Implementado y probado |
+| 4 | [Avanzado: Reflexión, `unsafe` (alineación) y notas sobre `cgo`](reflection-unsafe-notes/README.md) | Avanzado | Implementado y probado |
 
 ## Prerrequisitos
 
@@ -18,12 +19,16 @@ Modelar invariantes del dominio con tipos definidos, constructores validadores y
 
 ## Casos de uso
 
-- Value Objects del dominio (edad, moneda, identificadores, estados) que impiden construir estados inválidos.
-- Traducción de errores de dominio a códigos HTTP (`400`, `404`, `409`, `500`) en fronteras de transporte sin acoplar el dominio a `net/http`.
+- Validación agregada de entidades de dominio y traducción limpia de errores hacia capas HTTP/RPC sin fugar detalles internos.
+- Constructores extensibles de clientes y servidores mediante *Functional Options* y limpieza determinista de descriptores con `defer`.
+- Contenedores y algoritmos reutilizables con verificación en compilación (`Set[T comparable]`, `Filter[T any]`, restricciones numéricas `~`).
 
 ## Pensamiento de arquitectura
 
-Tratar los errores como valores de retorno ordinarios obliga a diseñar contratos honestos en cada límite entre capas. Los paquetes de dominio definen errores semánticos (centinelas o tipos estructurados); la capa de transporte los inspecciona con `errors.Is` / `errors.As` para decidir qué respuesta devolver sin filtrar trazas internas ni secretos al exterior.
+El sistema de tipos de Go prioriza **claridad explícita y verificación en tiempo de compilación**:
+1. Usa tipos concretos e interfaces pequeñas para modelar reglas y fronteras del dominio.
+2. Envuelve errores con `%w` / `errors.Join` cuando el consumidor deba inspeccionar causas; usa `recover` únicamente como cortafuegos en bordes de subsistema.
+3. Incorpora *Generics* cuando eviten duplicación real en contenedores o algoritmos tipados, y trata `reflect`, `unsafe` y `cgo` como herramientas excepcionales de infraestructura con advertencias explícitas.
 
 ## Ejecución y pruebas
 
@@ -31,15 +36,18 @@ Desde la raíz del repositorio:
 
 ```powershell
 go run ./03-types-functions-errors/typed-errors
+go run ./03-types-functions-errors/functions-closures-defer
+go run ./03-types-functions-errors/generics
+go run ./03-types-functions-errors/reflection-unsafe-notes
 go test -cover ./03-types-functions-errors/...
 ```
 
 ## Dependencias externas y fakes
 
 - **Dependencias externas:** Ninguna.
-- **Fakes requeridos:** No aplica.
+- **Fakes utilizados:** `failingWriteCloser` en `typed-errors` para simular fallos deterministas durante `Close()` diferido.
 
 ## Secciones relacionadas y referencias
 
-- Relacionado con: [01 — Interfaces](../01-go-language/interfaces/README.md), [11 — API REST de notas](../11-web-development/notes-api/README.md) y [13 — Resiliencia](../13-resilience-scalability/README.md).
-- **Bibliografía:** [Libro 01 — *Learning Go*](../references/books.md) (Cap. 05, 07, 08 y 09); [Libro 06 — *100 Go Mistakes*](../references/books.md) (Cap. 01, 05 y 06).
+- Relacionado con: [01 — Interfaces](../01-go-language/interfaces/README.md), [06 — Rendimiento](../06-performance/README.md) y [11 — API REST de notas](../11-web-development/notes-api/README.md).
+- **Bibliografía:** [Libro 01 — *Learning Go*](../references/books.md) (Cap. 05, 07, 08, 09 y 16); [Libro 04 — *Efficient Go*](../references/books.md) (Cap. 02); [Libro 06 — *100 Go Mistakes*](../references/books.md) (Cap. 01, 03, 05, 06 y 11).

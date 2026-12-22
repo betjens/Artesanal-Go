@@ -31,3 +31,39 @@ func TestClassify(t *testing.T) {
 		}
 	}
 }
+
+// TestShadowingVsAssignment demuestra como `:=` en un bloque interno oculta la variable externa.
+func TestShadowingVsAssignment(t *testing.T) {
+	if got := resolvePortShadowed(true); got != 8080 {
+		t.Fatalf("resolvePortShadowed(true) = %d, want 8080 (shadowed bug)", got)
+	}
+	if got := resolvePort(true); got != 9090 {
+		t.Fatalf("resolvePort(true) = %d, want 9090", got)
+	}
+}
+
+// TestRangeValueCopyVsIndexMutation demuestra que range copia valores salvo que se indexe el slice.
+func TestRangeValueCopyVsIndexMutation(t *testing.T) {
+	accounts := []Account{{Owner: "Ada", Balance: 100}, {Owner: "Ken", Balance: 200}}
+	addBonusRangeCopy(accounts, 50)
+	if accounts[0].Balance != 100 || accounts[1].Balance != 200 {
+		t.Fatalf("range copy unexpectedly mutated slice: %+v", accounts)
+	}
+
+	addBonus(accounts, 50)
+	if accounts[0].Balance != 150 || accounts[1].Balance != 250 {
+		t.Fatalf("indexed mutation balances = %+v, want 150 and 250", accounts)
+	}
+}
+
+// TestContainsInMatrixLabeledBreak verifica la salida temprana de bucles anidados.
+func TestContainsInMatrixLabeledBreak(t *testing.T) {
+	matrix := [][]int{{1, 2}, {3, 4}}
+	row, col, found := containsInMatrix(matrix, 3)
+	if !found || row != 1 || col != 0 {
+		t.Fatalf("containsInMatrix = (%d, %d, %t), want (1, 0, true)", row, col, found)
+	}
+	if _, _, ok := containsInMatrix(matrix, 99); ok {
+		t.Fatal("containsInMatrix found nonexistent value")
+	}
+}

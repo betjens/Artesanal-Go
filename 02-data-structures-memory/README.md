@@ -2,14 +2,15 @@
 
 ## Objetivo pedagógico
 
-Entender cómo Go representa y pasa valores en memoria: la diferencia real entre copiar un array, compartir el array subyacente de un slice, consultar un map de forma segura y mutar estado explícitamente mediante punteros.
+Entender con precisión cómo Go representa y pasa valores en memoria: copias de arrays frente a almacenamiento compartido en slices y maps, control de capacidad con expresiones de tres índices (`s[a:b:c]`), prevención de fugas en el Garbage Collector, receptores `nil`, enumeraciones seguras con `iota` y composición mediante *struct embedding*.
 
 ## Conceptos y orden recomendado
 
 | Orden | Concepto | Nivel | Estado |
 |---|---|---|---|
 | 1 | [Arrays, slices, maps y punteros](collections/README.md) | Fundamentos | Implementado y probado |
-| 2 | Capacidad de slices, aliasing, fugas de memoria y struct embedding | Profundización / Avanzado | Planificado (Hito 2) |
+| 2 | [Capacidad de slices, aliasing y fugas de memoria](slice-internals-leaks/README.md) | Profundización | Implementado y probado |
+| 3 | [Punteros, receptores, `iota` y composición por embedding](pointers-structs-embedding/README.md) | Profundización | Implementado y probado |
 
 ## Prerrequisitos
 
@@ -17,12 +18,12 @@ Entender cómo Go representa y pasa valores en memoria: la diferencia real entre
 
 ## Casos de uso
 
-- Buffers, lotes de eventos e índices en memoria donde el aliasing accidental de un slice puede corromper datos de otro consumidor.
-- Cachés y catálogos en memoria basados en `map` donde es crítico distinguir clave inexistente de valor cero.
+- Buffers de red, parsers y colas de punteros en procesos de larga vida que no pueden permitirse fugas de memoria por capacidad retenida.
+- Diseño de entidades de dominio con encapsulación limpia de primitivas internas (como `sync.Mutex`) y enumeraciones resistentes a valores cero no inicializados.
 
 ## Pensamiento de arquitectura
 
-Go pasa **todo por valor**, incluidos los encabezados de slice (`ptr`, `len`, `cap`) y los descriptores de `map`. Cuando un paquete expone o recibe un slice, debe decidir si transfiere propiedad del almacenamiento subyacente o si realiza una copia defensiva (`copy` / `slices.Clone`). Un diseño explícito de propiedad de memoria previene mutaciones colaterales y retenciones involuntarias en el heap.
+Go pasa **todo por valor**, incluidos los encabezados de slice (`ptr`, `len`, `cap`) y los descriptores de `map`. Cuando un paquete recibe o expone un slice o embebe un struct, define un contrato de propiedad y superficie pública: usar copias defensivas (`copy` / `clear`), acotar capacidad con `s[a:b:b]` y reservar el *struct embedding* solo para comportamientos genuinamente públicos evita efectos colaterales entre módulos.
 
 ## Ejecución y pruebas
 
@@ -30,6 +31,8 @@ Desde la raíz del repositorio:
 
 ```powershell
 go run ./02-data-structures-memory/collections
+go run ./02-data-structures-memory/slice-internals-leaks
+go run ./02-data-structures-memory/pointers-structs-embedding
 go test -cover ./02-data-structures-memory/...
 ```
 
@@ -40,5 +43,5 @@ go test -cover ./02-data-structures-memory/...
 
 ## Secciones relacionadas y referencias
 
-- Relacionado con: [04 — Concurrencia](../04-concurrency/README.md), [06 — Rendimiento](../06-performance/README.md) y [07 — Modelos de datos y almacenamiento](../07-data-models-storage/README.md).
-- **Bibliografía:** [Libro 01 — *Learning Go*](../references/books.md) (Cap. 03 y 06); [Libro 04 — *Efficient Go*](../references/books.md) (Cap. 04); [Libro 06 — *100 Go Mistakes*](../references/books.md) (Cap. 02).
+- Relacionado con: [03 — Tipos, funciones y errores](../03-types-functions-errors/README.md), [04 — Concurrencia](../04-concurrency/README.md) y [06 — Rendimiento](../06-performance/README.md).
+- **Bibliografía:** [Libro 01 — *Learning Go*](../references/books.md) (Cap. 03, 06 y 07); [Libro 04 — *Efficient Go*](../references/books.md) (Cap. 04); [Libro 06 — *100 Go Mistakes*](../references/books.md) (Cap. 01, 02 y 05).
