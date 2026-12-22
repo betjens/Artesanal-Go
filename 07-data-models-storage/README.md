@@ -2,47 +2,50 @@
 
 ## Objetivo pedagógico
 
-Comprender los mecanismos fundamentales que emplean los motores de almacenamiento bajo sus APIs de alto nivel: indexación secundaria consistente y registros secuenciales inmutables (*append-only logs*).
+Comprender e implementar en Go puro los mecanismos internos de los motores de almacenamiento modernos: indexación secundaria consistente, *commit logs* segmentados con índice binario de offsets, comparación práctica entre motores **LSM-Tree** y **B-Tree**, almacenamiento **OLTP (filas) vs OLAP (columnar)** con cálculo de percentiles de latencia ($p_{50}, p_{95}, p_{99}$) y evolución compatible de esquemas (*backward* y *forward*).
 
 ## Conceptos y orden recomendado
 
 | Orden | Concepto | Nivel | Estado |
 |---|---|---|---|
-| 1 | [Modelo e índice secundario](model-index/README.md) | Fundamentos | Implementado y probado |
-| 2 | [Log JSON append-only](append-log/README.md) | Profundización | Implementado y probado |
-| 3 | Commit log segmentado con índice binario, B-Tree vs LSM-Tree, OLTP vs OLAP columnar y evolución de esquemas | Avanzado | Planificado (Hito 5) |
+| 1 | [Modelo e índice secundario (`model-index`)](model-index/README.md) | Fundamentos | Implementado y probado |
+| 2 | [Log JSON append-only (`append-log`)](append-log/README.md) | Fundamentos | Implementado y probado |
+| 3 | [Commit Log segmentado con índice binario (`segmented-commit-log`)](segmented-commit-log/README.md) | Profundización / Avanzado | Implementado y probado |
+| 4 | [Motores LSM-Tree vs B-Tree (`lsm-vs-btree`)](lsm-vs-btree/README.md) | Avanzado | Implementado y probado |
+| 5 | [OLTP vs OLAP Columnar y Percentiles (`oltp-vs-olap-columnar`)](oltp-vs-olap-columnar/README.md) | Profundización | Implementado y probado |
+| 6 | [Codificación y evolución de esquemas (`schema-evolution`)](schema-evolution/README.md) | Profundización | Implementado y probado |
 
 ## Prerrequisitos
 
-- [02 — Estructuras de datos y memoria](../02-data-structures-memory/README.md) y [03 — Tipos, funciones y errores](../03-types-functions-errors/README.md).
+- [02 — Estructuras de datos y memoria](../02-data-structures-memory/README.md) y [06 — Rendimiento](../06-performance/README.md).
 
 ## Casos de uso
 
-- Catálogos y vistas materializadas en memoria que requieren búsqueda $O(1)$ por múltiples atributos únicos.
-- Registros de auditoría, *Write-Ahead Logs* (WAL) y almacenamiento de eventos reproducibles tras un reinicio.
+- Diseño de *Write-Ahead Logs* (WAL) rotados con lectura $O(1)$ por offset.
+- Elección informada entre motores orientados a log (escritura intensiva) y motores paginados (lecturas puntuales y por rango predecibles), así como separación entre tablas transaccionales OLTP y proyecciones analíticas OLAP.
+- Evolución sin tiempo de inactividad de mensajes persistidos durante despliegues graduales (*rolling upgrades*).
 
 ## Pensamiento de arquitectura
 
-Todo motor de almacenamiento negocia un equilibrio entre **velocidad de lectura, coste de escritura y durabilidad**:
-- Los **índices secundarios** aceleran lecturas específicas, pero penalizan cada escritura y exigen actualizaciones atómicas junto con el registro primario.
-- Los **logs append-only** convierten escrituras aleatorias en escrituras secuenciales rápidas y facilitan la auditoría y replicación, pero requieren políticas de segmentación, indexación de offsets y compactación para no agotar el disco.
+Todo motor de almacenamiento optimiza un patrón de acceso concreto a costa de otros:
+1. Los **índices** y la **orientación columnar** aceleran lecturas específicas pero encarecen las escrituras puntuales.
+2. Los **LSM-Trees** y **commit logs** maximizan el caudal de escritura secuencial pero requieren compactación y gestión de segmentos/tombstones en segundo plano.
+3. Toda evolución de datos almacenados debe preservar campos desconocidos durante ciclos *read-modify-write* para que nodos antiguos no destruyan atributos de versiones nuevas.
 
 ## Ejecución y pruebas
 
 Desde la raíz del repositorio:
 
 ```powershell
-go run ./07-data-models-storage/model-index
-go run ./07-data-models-storage/append-log
-go test -cover ./07-data-models-storage/...
+go test -v -cover ./07-data-models-storage/...
 ```
 
 ## Dependencias externas y fakes
 
-- **Dependencias externas:** Ninguna (usa estructuras en memoria y archivos temporales locales con `os.CreateTemp` / `t.TempDir()`).
-- **Límites documentados:** Las implementaciones actuales modelan las estructuras de datos locales; no sustituyen `fsync`, control de concurrencia multiproceso ni motores SQL/NoSQL de producción.
+- **Dependencias externas:** Ninguna (usa memoria y directorios temporales aislados con `t.TempDir()` / `os.MkdirTemp`).
+- **Límites documentados:** Las implementaciones enseñan las estructuras y algoritmos de almacenamiento en un solo proceso; cada README especifica sus diferencias respecto a `fsync`, `mmap`, CRC y motores distribuidos de producción.
 
 ## Secciones relacionadas y referencias
 
-- Relacionado con: [08 — Sistemas de datos](../08-data-systems/README.md) y [11 — API REST de notas](../11-web-development/notes-api/README.md).
-- **Bibliografía:** [Libro 03 — *Distributed Services with Go*](../references/books.md) (Cap. 03); [Libro 05 — *Designing Data-Intensive Applications*](../references/books.md) (Cap. 01, 03, 04 y 05); [Libro 07 — *Cloud Native Go*](../references/books.md) (Cap. 5).
+- Relacionado con: [08 — Sistemas de datos](../08-data-systems/README.md), [06 — Layout AoS vs SoA](../06-performance/memory-layout-alignment/README.md) y [10 — gRPC y Protobuf](../10-networking-communication/grpc-protobuf/README.md).
+- **Bibliografía:** [Libro 03 — *Distributed Services with Go*](../references/books.md) (Cap. 02 y Cap. 03); [Libro 05 — *Designing Data-Intensive Applications*](../references/books.md) (Cap. 01–05); [Libro 07 — *Cloud Native Go*](../references/books.md) (Cap. 5).

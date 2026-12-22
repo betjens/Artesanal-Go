@@ -2,16 +2,19 @@
 
 ## Objetivo pedagógico
 
-Modelar en Go los principios que gobiernan los sistemas intensivos en datos: atomicidad transaccional, equivalencia entre derivación de estado por lotes (*batch*) y por flujo (*stream*), particionado por hash y replicación de datos.
+Modelar y verificar en Go estándar los principios fundamentales de los sistemas intensivos en datos: atomicidad transaccional, aislamiento **MVCC (*Snapshot Isolation* vs *Serializable Snapshot Isolation*)** frente a *lost updates* y *write skew*, replicación asíncrona con *replication lag* y **vectores de versión**, particionado con **Consistent Hashing** y alivio de *hotspots*, y procesamiento **stream por Event Time, CDC, idempotencia end-to-end y gobernanza/privacidad de datos**.
 
 ## Conceptos y orden recomendado
 
 | Orden | Concepto | Nivel | Estado |
 |---|---|---|---|
-| 1 | [Simulación de transacciones](transaction-simulation/README.md) | Fundamentos | Implementado y probado |
-| 2 | [Procesamiento batch y stream](batch-stream/README.md) | Profundización | Implementado y probado |
-| 3 | [Particionado y replicación](partition-replication/README.md) | Profundización | Implementado y probado |
-| 4 | Aislamiento MVCC/anomalías, replicación asíncrona con lag/conflictos, consistent hashing y ventanas stream + CDC | Avanzado | Planificado (Hito 5) |
+| 1 | [Simulación de transacciones (`transaction-simulation`)](transaction-simulation/README.md) | Fundamentos | Implementado y probado |
+| 2 | [Aislamiento MVCC, Lost Updates y Write Skew (`mvcc-isolation-anomalies`)](mvcc-isolation-anomalies/README.md) | Avanzado | Implementado y probado |
+| 3 | [Particionado y replicación (`partition-replication`)](partition-replication/README.md) | Fundamentos | Implementado y probado |
+| 4 | [Replicación asíncrona, Lag y Vectores de Versión (`async-replication-conflicts`)](async-replication-conflicts/README.md) | Avanzado | Implementado y probado |
+| 5 | [Consistent Hashing, Rebalanceo y Hotspots (`consistent-hashing-rebalance`)](consistent-hashing-rebalance/README.md) | Profundización / Avanzado | Implementado y probado |
+| 6 | [Procesamiento batch y stream (`batch-stream`)](batch-stream/README.md) | Fundamentos | Implementado y probado |
+| 7 | [Ventanas Stream (Event Time), CDC y Gobernanza (`stream-windows-cdc`)](stream-windows-cdc/README.md) | Avanzado | Implementado y probado |
 
 ## Prerrequisitos
 
@@ -19,31 +22,27 @@ Modelar en Go los principios que gobiernan los sistemas intensivos en datos: ato
 
 ## Casos de uso
 
-- Operaciones financieras o de inventario donde una escritura parcial corrompería invariantes de negocio.
-- Agregación de métricas y estados derivados tanto desde históricos acotados como desde eventos continuos.
-- Escalado horizontal de almacenes clave-valor reduciendo contención por partición.
+- Elección fundamentada del nivel de aislamiento SQL (`REPEATABLE READ` vs `SERIALIZABLE`) y manejo de reintentos ante conflictos de serialización.
+- Lecturas consistentes (*Read-Your-Writes*) sobre réplicas asíncronas mediante tokens LSN y detección de conflictos reales sin perder datos por *Last Write Wins*.
+- Reparto elástico de carga minimizando migración de claves al escalar nodos y pipelines CDC idempotentes respetuosos del consentimiento y derecho de supresión.
 
 ## Pensamiento de arquitectura
 
-Las simulaciones en memoria permiten razonar con claridad sobre invariantes lógicas, pero un arquitecto nunca debe confundir **una simulación en un único proceso** con las garantías de un sistema distribuido real: en producción aparecen fallos parciales de red, retrasos de replicación (*replication lag*), reordenamiento de mensajes, pérdida de memoria volátil y coste de rebalanceo al cambiar el número de particiones.
+Las simulaciones deterministas en Go permiten reproducir en milisegundos anomalías que en producción solo ocurren bajo carreras raras (*write skew*, *replication lag*, eventos desordenados). Al mismo tiempo, mantenemos una frontera intelectual estricta: **ninguna simulación en un único proceso sustituye las garantías físicas de durabilidad en disco ni los fallos parciales de red reales**, cuyos protocolos de consenso y coordinación se abordan en [09 — Sistemas distribuidos](../09-distributed-systems/README.md).
 
 ## Ejecución y pruebas
 
 Desde la raíz del repositorio:
 
 ```powershell
-go run ./08-data-systems/transaction-simulation
-go run ./08-data-systems/batch-stream
-go run ./08-data-systems/partition-replication
-go test -cover ./08-data-systems/...
+go test -v -cover ./08-data-systems/...
 ```
 
 ## Dependencias externas y fakes
 
-- **Dependencias externas:** Ninguna (simulaciones deterministas en Go estándar con mapas, canales y `hash/fnv`).
-- **Relación con bases reales:** En `transaction-simulation` se contrasta la validación en memoria con el contrato `sql.Tx` (`BeginTx`, `Rollback`, `Commit`) de `database/sql`.
+- **Dependencias externas:** Ninguna (100 % biblioteca estándar, relojes y colas de replicación deterministas sin `time.Sleep`).
 
 ## Secciones relacionadas y referencias
 
-- Aplicado en: [Cloud Native Key-Value Store](../projects/cloud-native-kv/README.md) y [09 — Sistemas distribuidos](../09-distributed-systems/README.md).
-- **Bibliografía:** [Libro 05 — *Designing Data-Intensive Applications*](../references/books.md) (Cap. 06, 07, 08, 11, 12 y 13); [Libro 07 — *Cloud Native Go*](../references/books.md) (Cap. 4 y 5); [Libro 08 — *Let's Go*](../references/books.md) (Cap. 3).
+- Aplicado en: [Cloud Native Key-Value Store](../projects/cloud-native-kv/README.md), [09 — Sistemas distribuidos](../09-distributed-systems/README.md) y [13 — Resiliencia (`Idempotency-Key`)](../13-resilience-scalability/resilient-api/README.md).
+- **Bibliografía:** [Libro 05 — *Designing Data-Intensive Applications*](../references/books.md) (Cap. 06, 07, 08, 11, 12, 13 y 14); [Libro 07 — *Cloud Native Go*](../references/books.md) (Cap. 4 y 5); [Libro 08 — *Let's Go*](../references/books.md) (Cap. 3).
