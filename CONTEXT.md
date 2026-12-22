@@ -269,7 +269,7 @@ Learning Go — Concept Index
 - Cgo fundamentals
 - Go and C interoperability
 
-Libro 02 — Concurrency in Go
+Book 02 — Concurrency in Go
 01. Concurrency Fundamentals
 - Concurrency vs Parallelism
 - Why concurrency is difficult
@@ -310,7 +310,6 @@ Libro 02 — Concurrency in Go
 - Channel synchronization
 - Channel communication patterns
 05. Concurrency Patterns
-Esta es una de las partes más interesantes del libro.
 - Confinement
 - For-select loops
 - Goroutine leak prevention
@@ -354,7 +353,7 @@ Esta es una de las partes más interesantes del libro.
 - Runtime concurrency model
 - Runtime and developer abstractions
 
-Libro 03 — Distributed Services with Go
+Book 03 — Distributed Services with Go
 01. Distributed Systems Fundamentals
 - Distributed systems fundamentals
 - JSON over HTTP services
@@ -463,7 +462,7 @@ Libro 03 — Distributed Services with Go
 - Internet-facing service deployment
 - Distributed application deployment
 
-Libro 04 — Efficient Go
+Book 04 — Efficient Go
 01. Performance Fundamentals
 - Software efficiency
 - Performance fundamentals
@@ -601,7 +600,7 @@ Libro 04 — Efficient Go
 - Array memory considerations
 - Resource leak prevention
 
-Libro 05 — Designing Data-Intensive Applications
+Book 05 — Designing Data-Intensive Applications
 01. Data Systems Architecture
 - Operational systems (OLTP)
 - Analytical systems (OLAP)
@@ -846,7 +845,7 @@ Libro 05 — Designing Data-Intensive Applications
 - Data governance
 - Legislation and self-regulation
 
-Libro 06 — 100 Go Mistakes and How to Avoid Them
+Book 06 — 100 Go Mistakes and How to Avoid Them
 01. Code & Project Organization
 - Variable shadowing
 - Unnecessary nested code
@@ -1010,377 +1009,376 @@ Libro 06 — 100 Go Mistakes and How to Avoid Them
 - Go in Docker
 - Go in Kubernetes
 
-Libro 07 — Cloud Native Go: Building Reliable Services in Unreliable Environments
-1. Scalability — escalabilidad.
-2. Loose Coupling — bajo acoplamiento.
-3. Resilience — resiliencia.
-4. Manageability — capacidad de gestión.
-5. Observability — observabilidad.
-1. Cloud Native Fundamentals
-- Qué es una aplicación Cloud Native.
-- Evolución y motivación de las aplicaciones cloud native.
-- Escalabilidad.
-- Bajo acoplamiento.
-- Resiliencia.
-- Capacidad de gestión.
-- Observabilidad.
-- Por qué Go encaja en el desarrollo cloud native:
-  - Composition y structural typing.
-  - Comprehensibility.
-  - CSP-style concurrency.
-  - Fast builds.
-  - Linguistic stability.
-  - Memory safety.
-  - Performance.
-  - Static linking.
-  - Static typing.
-2. Go Language Foundations
-- Tipos básicos, variables y constantes.
-- Zero values y blank identifier.
-- Arrays, slices y maps.
-- Pointers.
-- Estructuras de control.
-- Error handling.
-- Functions, variadic functions y closures.
-- Structs, methods e interfaces.
-- Composition y type embedding.
-- Goroutines, channels y select.
-3. Cloud Native Patterns
-- Context package.
-- Context deadlines y timeouts.
-- Request-scoped values.
+Book 07 — Cloud Native Go: Building Reliable Services in Unreliable Environments
+1. Five Key Cloud Native Characteristics
+1. Scalability
+2. Loose Coupling
+3. Resilience
+4. Manageability
+5. Observability
+2. Cloud Native Fundamentals
+- What is a Cloud Native application?
+- Evolution and motivation behind Cloud Native applications
+- Scalability
+- Loose coupling
+- Resilience
+- Manageability
+- Observability
+- Why Go is a good fit for Cloud Native development:
+  - Composition and structural typing
+  - Comprehensibility
+  - CSP-style concurrency
+  - Fast builds
+  - Linguistic stability
+  - Memory safety
+  - Performance
+  - Static linking
+  - Static typing
+3. Go Language Foundations
+- Basic types, variables and constants
+- Zero values and blank identifier
+- Arrays, slices and maps
+- Pointers
+- Control structures
+- Error handling
+- Functions, variadic functions and closures
+- Structs, methods and interfaces
+- Composition and type embedding
+- Goroutines, channels and select
+4. Cloud Native Patterns
+- Context package
+- Context deadlines and timeouts
+- Request-scoped values
 - Stability patterns:
-  - Circuit breaker.
-  - Debounce.
-  - Retry.
-  - Throttle.
-  - Timeout.
+  - Circuit breaker
+  - Debounce
+  - Retry
+  - Throttle
+  - Timeout
 - Concurrency patterns:
-  - Fan-in.
-  - Fan-out.
-  - Future.
-  - Sharding.
-4. Building a Cloud Native Service
-- Conceptos de Key-Value Store.
-- Requirements.
-- Idempotence.
-- Core functionality.
-- API básica.
-- Monolithic service.
-- HTTP server con net/http.
-- HTTP server con gorilla/mux.
-- RESTful service.
-- Concurrency-safe data structures.
-- Persistencia del estado.
-- Transaction logs.
-- Persistencia mediante archivos.
-- Persistencia en una base de datos externa.
-- Transport Layer Security (TLS).
-- Certificados y claves privadas.
-- HTTPS.
-- Docker.
-- Containerización del servicio.
-- Persistencia de datos externos al contenedor.
-5. Dependability & Twelve-Factor App
-- Dependability: qué significa y por qué importa.
-- Fault prevention.
-- Fault tolerance.
-- Fault removal.
-- Fault forecasting.
-- Relación entre desarrollo y operaciones.
-- Los doce factores de una aplicación:
-  1. Codebase.
-  2. Dependencies.
-  3. Configuration.
-  4. Backing Services.
-  5. Build, Release, Run.
-  6. Processes.
-  7. Data Isolation.
-  8. Scalability.
-  9. Disposability.
-  10. Development/Production Parity.
-  11. Logs.
-  12. Administrative Processes.
-6. Scalability
-- Qué es la escalabilidad.
-- Diferentes formas de escalar.
-- Cuatro cuellos de botella habituales.
-- Estado y ausencia de estado (state vs statelessness).
-- Application state vs resource state.
-- Ventajas de los servicios stateless.
-- Eficiencia antes de escalar.
-- Caching con LRU Cache.
-- Sincronización eficiente.
-- Memory leaks y agotamiento de memoria.
-- Arquitecturas:
-  - Monolith.
-  - Microservices.
-  - Serverless.
-7. Loose Coupling & Service Communication
-- Tight coupling y sus diferentes formas.
-- Comunicación entre servicios.
-- Request-response messaging.
-- HTTP con net/http.
-- Remote Procedure Calls (RPC).
-- gRPC.
-- Plugins locales con plugin.
-- Sistema de plugins de HashiCorp mediante RPC.
-- Hexagonal Architecture.
-- Implementación de un servicio con arquitectura hexagonal.
-8. Resilience & Fault Tolerance
-- Importancia de la resiliencia.
-- Qué significa que un sistema falle.
-- Diseño de sistemas resilientes.
-- Cascading failures.
-- Prevención de sobrecarga.
-- Reintentos de peticiones.
-- Backoff algorithms.
-- Circuit breaking.
-- Timeouts.
-- Idempotence.
-- Service redundancy.
-- Diseño para redundancia.
-- Autoscaling.
-- Health checks.
-- Tipos de health checks.
-- Failing open.
-9. Manageability & Configuration
-- Qué es la capacidad de gestión.
-- Configuración de aplicaciones.
-- Buenas prácticas de configuración.
-- Environment variables.
-- Command-line arguments.
-- Configuration files.
-- Viper.
-- Feature flags.
-- Evolución de los feature flags:
-  - Implementación inicial.
-  - Flags hard-coded.
-  - Flags configurables.
-  - Dynamic feature flags.
-10. Observability & Telemetry
-- Qué es la observabilidad.
-- Por qué necesitamos observabilidad.
-- Observability vs traditional monitoring.
-- Three pillars of observability.
+  - Fan-in
+  - Fan-out
+  - Future
+  - Sharding
+5. Building a Cloud Native Service
+- Key-Value Store concepts
+- Requirements
+- Idempotence
+- Core functionality
+- Basic API
+- Monolithic service
+- HTTP server with net/http
+- HTTP server with gorilla/mux
+- RESTful service
+- Concurrency-safe data structures
+- State persistence
+- Transaction logs
+- File-based persistence
+- Persistence using an external database
+- Transport Layer Security (TLS)
+- Certificates and private keys
+- HTTPS
+- Docker
+- Service containerization
+- Persistence of data outside the container
+6. Dependability & Twelve-Factor App
+- Dependability: what it means and why it matters
+- Fault prevention
+- Fault tolerance
+- Fault removal
+- Fault forecasting
+- Relationship between development and operations
+- The twelve factors of an application:
+  1. Codebase
+  2. Dependencies
+  3. Configuration
+  4. Backing Services
+  5. Build, Release, Run
+  6. Processes
+  7. Data Isolation
+  8. Scalability
+  9. Disposability
+  10. Development/Production Parity
+  11. Logs
+  12. Administrative Processes
+7. Scalability
+- What scalability means
+- Different ways of scaling
+- Four common bottlenecks
+- State vs statelessness
+- Application state vs resource state
+- Advantages of stateless services
+- Efficiency before scaling
+- Caching with LRU Cache
+- Efficient synchronization
+- Memory leaks and memory exhaustion
+- Architectures:
+  - Monolith
+  - Microservices
+  - Serverless
+8. Loose Coupling & Service Communication
+- Tight coupling and its different forms
+- Communication between services
+- Request-response messaging
+- HTTP with net/http
+- Remote Procedure Calls (RPC)
+- gRPC
+- Local plugins with plugin
+- HashiCorp plugin system using RPC
+- Hexagonal Architecture
+- Implementing a service using Hexagonal Architecture
+9. Resilience & Fault Tolerance
+- Importance of resilience
+- What it means for a system to fail
+- Designing resilient systems
+- Cascading failures
+- Overload prevention
+- Request retries
+- Backoff algorithms
+- Circuit breaking
+- Timeouts
+- Idempotence
+- Service redundancy
+- Designing for redundancy
+- Autoscaling
+- Health checks
+- Types of health checks
+- Failing open
+10. Manageability & Configuration
+- What manageability means
+- Application configuration
+- Configuration best practices
+- Environment variables
+- Command-line arguments
+- Configuration files
+- Viper
+- Feature flags
+- Evolution of feature flags:
+  - Initial implementation
+  - Hard-coded flags
+  - Configurable flags
+  - Dynamic feature flags
+11. Observability & Telemetry
+- What observability means
+- Why we need observability
+- Observability vs traditional monitoring
+- Three pillars of observability
 - OpenTelemetry:
-  - Componentes.
-  - Tracing.
-  - Instrumentación con OpenTelemetry.
-  - Metrics.
-  - Push vs pull metric collection.
-  - Instrumentación de métricas.
-  - Logging.
-- Buenas prácticas de logging.
-- Paquete estándar log.
-- Zap.
-
-Libro 08 — Let's Go, de Alex Edwards
+  - Components
+  - Tracing
+  - Instrumentation with OpenTelemetry
+  - Metrics
+  - Push vs pull metric collection
+  - Metrics instrumentation
+  - Logging
+- Logging best practices
+- Standard log package
+- Zap
+Book 08 — Let's Go, by Alex Edwards
 1. Web Application Fundamentals
-Capítulo 2 — Foundations
-- Project setup y creación de módulos.
-- Fundamentos de aplicaciones web.
-- Routing de peticiones.
-- HTTP headers.
-- URL query strings.
-- Estructura y organización del proyecto.
-- HTML templating e inheritance.
-- Static files.
-- http.Handler interface.
+Chapter 2 — Foundations
+- Project setup and module creation
+- Web application fundamentals
+- Request routing
+- HTTP headers
+- URL query strings
+- Project structure and organization
+- HTML templating and inheritance
+- Static files
+- http.Handler interface
 2. Configuration, Logging & Dependency Injection
-- Gestión de configuración.
-- Leveled logging.
-- Dependency injection.
-- Centralized error handling.
-- Aislamiento de las rutas de la aplicación.
+- Configuration management
+- Leveled logging
+- Dependency injection
+- Centralized error handling
+- Application route isolation
 3. Database Integration & SQL
-- Configuración de MySQL.
-- Instalación de database drivers.
-- Modules y reproducible builds.
-- Database connection pools.
-- Diseño de database models.
-- Ejecución de SQL statements.
-- Single-record queries.
-- Multiple-record queries.
-- Transactions y otros detalles.
+- MySQL configuration
+- Installing database drivers
+- Modules and reproducible builds
+- Database connection pools
+- Database model design
+- Executing SQL statements
+- Single-record queries
+- Multiple-record queries
+- Transactions and other details
 4. Dynamic HTML Templates
-- Mostrar datos dinámicos.
-- Template actions y functions.
-- Caching de templates.
-- Captura de runtime errors.
-- Common dynamic data.
-- Custom template functions.
+- Displaying dynamic data
+- Template actions and functions
+- Template caching
+- Runtime error handling
+- Common dynamic data
+- Custom template functions
 5. HTTP Middleware
-- Cómo funciona middleware.
-- Security headers.
-- Request logging.
-- Panic recovery.
-- Composable middleware chains.
+- How middleware works
+- Security headers
+- Request logging
+- Panic recovery
+- Composable middleware chains
 6. Advanced HTTP Routing
-- Elección de un router.
-- Clean URLs.
-- Routing basado en métodos HTTP.
+- Choosing a router
+- Clean URLs
+- HTTP method-based routing
 7. HTML Forms & Validation
-- Configuración de HTML forms.
-- Parsing de form data.
-- Validación de datos.
-- Mostrar errores y recuperar los valores introducidos.
-- Validation helpers.
-- Automatic form parsing.
+- HTML form configuration
+- Parsing form data
+- Data validation
+- Displaying errors and recovering submitted values
+- Validation helpers
+- Automatic form parsing
 8. Sessions & Stateful HTTP
-- Elección de un session manager.
-- Configuración del session manager.
-- Gestión de datos de sesión.
+- Choosing a session manager
+- Configuring the session manager
+- Managing session data
 9. HTTP Security & TLS
-- Generación de certificados TLS autofirmados.
-- Servidor HTTPS.
-- Configuración HTTPS.
-- Connection timeouts.
+- Generating self-signed TLS certificates
+- HTTPS server
+- HTTPS configuration
+- Connection timeouts
 10. Authentication & Authorization
-- Configuración de rutas.
-- Users model.
-- Registro de usuarios.
-- Password encryption.
-- Login.
-- Logout.
-- Authorization.
-- CSRF protection.
+- Route configuration
+- Users model
+- User registration
+- Password encryption
+- Login
+- Logout
+- Authorization
+- CSRF protection
 11. Request Context
-- Funcionamiento del request context.
-- Uso del contexto para authentication y authorization.
+- How request context works
+- Using context for authentication and authorization
 12. Optional Go Features
-- Embedded files.
-- Generics.
+- Embedded files
+- Generics
 13. Testing Web Applications
-- Unit testing y sub-tests.
-- Testing HTTP handlers y middleware.
-- End-to-end testing.
-- Personalización de la ejecución de tests.
-- Mocking dependencies.
-- Testing HTML forms.
-- Integration testing.
-- Profiling test coverage.
+- Unit testing and sub-tests
+- Testing HTTP handlers and middleware
+- End-to-end testing
+- Customizing test execution
+- Mocking dependencies
+- Testing HTML forms
+- Integration testing
+- Profiling test coverage
 14. Guided Exercises
-- Añadir una página About.
-- Añadir un debug mode.
-- Testear el handler snippetCreate.
-- Añadir una página Account.
-- Redirigir al usuario adecuadamente después del login.
-- Implementar el cambio de contraseña.
-
-Libro 09 — Let's Go Further, de Alex Edwards
+- Adding an About page
+- Adding a debug mode
+- Testing the snippetCreate handler
+- Adding an Account page
+- Redirecting users appropriately after login
+- Implementing password changes
+Book 09 — Let's Go Further, by Alex Edwards
 1. REST API Fundamentals
-- Project setup y skeleton structure.
-- Basic HTTP server.
-- API endpoints.
-- RESTful routing.
+- Project setup and skeleton structure
+- Basic HTTP server
+- API endpoints
+- RESTful routing
 2. JSON API Design & Serialization
-- Fixed-format JSON.
-- JSON encoding.
-- Encoding structs.
-- Response formatting y envelopes.
-- Advanced JSON customization.
-- Error messages.
-- JSON decoding.
-- Bad request handling.
-- Input restrictions.
-- Custom JSON decoding.
-- JSON input validation.
+- Fixed-format JSON
+- JSON encoding
+- Encoding structs
+- Response formatting and envelopes
+- Advanced JSON customization
+- Error messages
+- JSON decoding
+- Bad request handling
+- Input restrictions
+- Custom JSON decoding
+- JSON input validation
 3. PostgreSQL & Database Configuration
-- Configuración de PostgreSQL.
-- Conexión desde Go.
-- Database connection pool.
-- Configuración del pool de conexiones.
+- PostgreSQL configuration
+- Connecting from Go
+- Database connection pool
+- Connection pool configuration
 4. SQL Migrations & Schema Management
-- Concepto de SQL migrations.
-- Gestión y ejecución de migraciones.
+- SQL migrations concepts
+- Managing and executing migrations
 5. CRUD & Data Access
-- Movie model.
-- Create.
-- Fetch.
-- Update.
-- Delete.
-- Partial updates.
-- Optimistic concurrency control.
-- SQL query timeouts.
+- Movie model
+- Create
+- Fetch
+- Update
+- Delete
+- Partial updates
+- Optimistic concurrency control
+- SQL query timeouts
 6. Filtering, Sorting & Pagination
-- Parsing de query string parameters.
-- Validación de parámetros.
-- Listado de datos.
-- Filtering.
-- Full-text search.
-- Sorting.
-- Pagination.
-- Pagination metadata.
+- Parsing query string parameters
+- Parameter validation
+- Data listing
+- Filtering
+- Full-text search
+- Sorting
+- Pagination
+- Pagination metadata
 7. Structured Logging & Error Handling
-Capítulo 10 — Structured Logging and Error Handling
-- Structured JSON log entries.
-- Panic recovery.
+Chapter 10 — Structured Logging and Error Handling
+- Structured JSON log entries
+- Panic recovery
 8. Rate Limiting & API Protection
-- Global rate limiting.
-- IP-based rate limiting.
-- Configuración de rate limiters.
+- Global rate limiting
+- IP-based rate limiting
+- Rate limiter configuration
 9. Graceful Shutdown & Lifecycle Management
-- Shutdown signals.
-- Interceptar señales de apagado.
-- Ejecutar el proceso de shutdown.
+- Shutdown signals
+- Intercepting shutdown signals
+- Executing the shutdown process
 10. User Registration & Identity Management
-- Tabla de usuarios.
-- Users model.
-- Registro de usuarios.
+- Users table
+- Users model
+- User registration
 11. Email & Background Processing
-- Configuración de SMTP.
-- Email templates.
-- Welcome emails.
-- Envío de emails en background.
-- Graceful shutdown de background tasks.
+- SMTP configuration
+- Email templates
+- Welcome emails
+- Background email delivery
+- Graceful shutdown of background tasks
 12. User Activation & Secure Tokens
-- Tokens database table.
-- Secure activation tokens.
-- Envío de activation tokens.
-- Activación de usuarios.
+- Tokens database table
+- Secure activation tokens
+- Sending activation tokens
+- User activation
 13. Authentication & Authorization
-- Authentication options.
-- Generación de authentication tokens.
-- Autenticación de peticiones.
-- Requerir activación del usuario.
-- Permissions database table.
-- Permissions model.
-- Comprobación de permisos.
-- Concesión de permisos.
-- Authentication: quién es el usuario.
-- Authorization: qué puede hacer ese usuario.
+- Authentication options
+- Generating authentication tokens
+- Request authentication
+- Requiring user activation
+- Permissions database table
+- Permissions model
+- Checking permissions
+- Granting permissions
+- Authentication: who the user is
+- Authorization: what the user is allowed to do
 14. CORS & Cross-Origin Security
-- Same-Origin Policy.
-- CORS.
-- Simple CORS requests.
-- Preflight requests.
+- Same-Origin Policy
+- CORS
+- Simple CORS requests
+- Preflight requests
 15. Metrics & API Observability
-- Exponer métricas con expvar.
-- Crear métricas personalizadas.
-- Request-level metrics.
-- Registrar HTTP status codes.
+- Exposing metrics with expvar
+- Creating custom metrics
+- Request-level metrics
+- Recording HTTP status codes
 16. Build, Versioning & Quality Control
-- Makefiles.
-- Environment variables.
-- Quality control del código.
-- Module proxies.
-- Vendoring.
-- Building binaries.
-- Gestión de versiones.
-- Automatización de version numbers.
+- Makefiles
+- Environment variables
+- Code quality control
+- Module proxies
+- Vendoring
+- Building binaries
+- Version management
+- Automating version numbers
 17. Deployment & Hosting
-- Creación de un servidor en DigitalOcean.
-- Configuración del servidor.
-- Instalación de software.
-- Deployment.
-- Ejecución de migraciones.
-- Ejecución de la API como background service.
-- Caddy como reverse proxy.
+- Creating a server on DigitalOcean
+- Server configuration
+- Software installation
+- Deployment
+- Running migrations
+- Running the API as a background service
+- Caddy as a reverse proxy
 18. Additional Backend Topics
-- Password resets.
-- Additional activation tokens.
-- Authentication with JSON Web Tokens (JWT).
-- JSON encoding nuances.
-- JSON decoding nuances.
-- Request context timeouts.
+- Password resets
+- Additional activation tokens
+- Authentication with JSON Web Tokens (JWT)
+- JSON encoding nuances
+- JSON decoding nuances
+- Request context timeouts
