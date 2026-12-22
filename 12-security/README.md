@@ -1,4 +1,4 @@
-﻿# 12 — Seguridad (`12-security`)
+# 12 — Seguridad (`12-security`)
 
 ## Objetivo pedagógico
 

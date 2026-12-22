@@ -1,4 +1,4 @@
-﻿# 13 — Resiliencia y escalabilidad (`13-resilience-scalability`)
+# 13 — Resiliencia y escalabilidad (`13-resilience-scalability`)
 
 ## Objetivo pedagógico
 

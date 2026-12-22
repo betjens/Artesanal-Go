@@ -1,4 +1,4 @@
-﻿# 11 — Desarrollo web (`11-web-development`)
+# 11 — Desarrollo web (`11-web-development`)
 
 ## Objetivo pedagógico
 

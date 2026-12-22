@@ -1,4 +1,4 @@
-﻿# 15 — Configuración y despliegue (`15-configuration-deployment`)
+# 15 — Configuración y despliegue (`15-configuration-deployment`)
 
 ## Objetivo pedagógico
 

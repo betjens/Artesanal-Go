@@ -1,4 +1,4 @@
-﻿# 14 — Observabilidad (`14-observability`)
+# 14 — Observabilidad (`14-observability`)
 
 ## Objetivo pedagógico
 

@@ -1,4 +1,4 @@
-﻿# API REST de notas con FakeDB (`notes-api`)
+# API REST de notas con FakeDB (`notes-api`)
 
 ## 1. Definición y por qué existe
 
