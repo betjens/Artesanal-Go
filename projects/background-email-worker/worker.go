@@ -11,9 +11,6 @@ import (
 var errQueueFull = errors.New("email queue is full")
 var errPoolStopped = errors.New("worker pool is stopped")
 
-var deliveredCount atomic.Uint64
-var failedCount atomic.Uint64
-
 type emailJob struct {
 	ID      string `json:"id"`
 	To      string `json:"to"`
@@ -26,13 +23,15 @@ type emailSender interface {
 }
 
 type workerPool struct {
-	mu       sync.RWMutex
-	queue    chan emailJob
-	sender   emailSender
-	workers  sync.WaitGroup
-	closeOne sync.Once
-	nextID   atomic.Uint64
-	stopped  bool
+	mu        sync.RWMutex
+	queue     chan emailJob
+	sender    emailSender
+	workers   sync.WaitGroup
+	closeOne  sync.Once
+	nextID    atomic.Uint64
+	delivered atomic.Uint64
+	failed    atomic.Uint64
+	stopped   bool
 }
 
 // newWorkerPool inicia workers y una cola con capacidad fija.
@@ -72,10 +71,10 @@ func (pool *workerPool) work() {
 	defer pool.workers.Done()
 	for job := range pool.queue {
 		if err := pool.sender.Send(context.Background(), job); err != nil {
-			failedCount.Add(1)
+			pool.failed.Add(1)
 			continue
 		}
-		deliveredCount.Add(1)
+		pool.delivered.Add(1)
 	}
 }
 

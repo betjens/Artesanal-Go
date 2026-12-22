@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
+	"time"
 )
 
 // greet contiene la regla que usa el endpoint para formar una respuesta.
@@ -31,7 +33,19 @@ func newHandler() http.Handler {
 	return mux
 }
 
-// main inicia el servidor local para poder probar el endpoint manualmente.
+// main inicia el servidor local con timeouts explicitos para pruebas manuales.
 func main() {
-	log.Fatal(http.ListenAndServe(":8080", newHandler()))
+	addr := os.Getenv("HTTP_TEST_ADDR")
+	if addr == "" {
+		addr = ":8090"
+	}
+	server := &http.Server{
+		Addr:              addr,
+		Handler:           newHandler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	log.Fatal(server.ListenAndServe())
 }

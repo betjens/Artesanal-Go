@@ -1,14 +1,63 @@
-# Modelo e indice secundario
+# Modelo e índice secundario (`model-index`)
 
-## Objetivo
+## 1. Definición y por qué existe
 
-`Product` es el modelo. `Catalog.byID` guarda la copia principal y `Catalog.byName` permite encontrar el ID por nombre sin recorrer todos los productos.
+Un almacén indexado únicamente por su clave primaria (`ID`) obliga a realizar un escaneo completo $O(N)$ cada vez que una consulta busca por otro atributo del dominio (como `Name` o `Email`). Un **índice secundario** es una estructura auxiliar derivada que mapea ese atributo alternativo hacia la clave primaria para resolver lecturas en $O(1)$ esperado (con tabla hash) u $O(\log N)$ (con árbol ordenado).
 
-## Ejecucion y verificacion
+## 2. Modelo mental y cómo funciona
 
-```sh
+En [main.go](main.go), `Catalog` mantiene dos mapas acoplados:
+- **`byID map[string]Product`:** almacenamiento primario (fuente de verdad del registro).
+- **`byName map[string]string`:** índice secundario único (`Name -> ID`).
+- **Mantenimiento de invariantes en escritura (`put` y `delete`):**
+  1. Valida precondiciones (`ID` y `Name` no vacíos) y unicidad (`byName[product.Name]` no pertenezca a otro `ID`) **antes** de mutar cualquiera de los dos mapas.
+  2. Si el producto ya existía y cambió de nombre, elimina primero la entrada antigua de `byName` para no dejar punteros huérfanos (*stale index entries*).
+  3. Al eliminar por `ID`, borra también su entrada correspondiente en `byName`.
+
+## 3. Casos de uso
+
+- Catálogos en memoria (usuarios por ID y por username/email, productos por SKU y por slug, sesiones por token y por usuario).
+- Comprensión práctica de cómo las bases relacionales y documentales mantienen restricciones `UNIQUE` e índices secundarios.
+
+## 4. Pensamiento arquitectónico y trade-offs
+
+- **Trade-off fundamental de indexación (*DDIA Cap. 04*):** los índices aceleran las lecturas, pero **ralentizan todas las escrituras** (inserción, actualización y borrado) y consumen memoria/espacio adicional.
+- **Consistencia entre estructuras:** si una actualización falla a mitad o carece de sincronización concurrente, el índice secundario diverge de la tabla primaria y devuelve falsos positivos o falsos negativos.
+- **Límite local:** `Catalog` no incluye `sync.RWMutex` ni persistencia; si se comparte entre goroutines, toda mutación compuesta de ambos mapas debe ejecutarse bajo el mismo cerrojo exclusivo.
+
+## 5. Incorrecto vs Correcto (*Bad vs Good*)
+
+```go
+// INCORRECTO: sobrescribir el registro primario al renombrar sin limpiar la clave vieja del índice.
+func (c *Catalog) putBad(p Product) {
+    c.byID[p.ID] = p
+    c.byName[p.Name] = p.ID // El nombre anterior sigue apuntando a p.ID en c.byName (índice corrupto).
+}
+
+// CORRECTO: validar unicidad primero y purgar la clave secundaria previa si cambió.
+if previous, found := catalog.byID[product.ID]; found && previous.Name != product.Name {
+    delete(catalog.byName, previous.Name)
+}
+catalog.byID[product.ID] = product
+catalog.byName[product.Name] = product.ID
+```
+
+### Errores frecuentes
+- Crear índices secundarios "por si acaso" para campos que nunca se filtran en consultas críticas.
+- Olvidar eliminar la entrada del índice secundario durante `delete(id)`.
+
+## 6. Cuándo usarlo / Cuándo evitarlo
+
+- **Usarlo:** cuando la carga tiene lecturas frecuentes por un atributo distinto de la clave primaria sobre colecciones medianas o grandes.
+- **Evitarlo:** en cargas intensivas de solo escritura (*write-heavy*) donde las consultas por atributos secundarios son excepcionales.
+
+## 7. Ejecución y pruebas
+
+Desde la raíz del repositorio:
+
+```powershell
 go run ./07-data-models-storage/model-index
-go test ./07-data-models-storage/model-index
+go test -v -cover ./07-data-models-storage/model-index
 ```
 
 Salida esperada:
@@ -17,26 +66,8 @@ Salida esperada:
 product: coffee (500 cents)
 ```
 
-## Como funciona
+## 8. Relacionado y referencias bibliográficas
 
-Al insertar o renombrar un producto, el catalogo actualiza el modelo y el indice. Si el nombre ya pertenece a otro ID, rechaza la escritura antes de cambiar cualquiera de las estructuras.
-
-## Uso y arquitectura
-
-Un indice secundario ayuda a resolver consultas frecuentes por un campo que no es la clave principal. A cambio, cada insercion, cambio y eliminacion debe mantenerlo sincronizado y consume memoria adicional.
-
-Esta implementacion es local y no es segura para acceso concurrente. Una base de datos real persiste el indice y administra sus cambios como parte de sus operaciones.
-
-## Errores comunes
-
-- Actualizar la tabla principal y olvidar el indice secundario.
-- Agregar indices para consultas que casi no se ejecutan sin medir el coste de escritura.
-
-## Relacionado
-
-- [Transacciones](../../08-data-systems/transaction-simulation/README.md)
-
-## Referencias
-
-- [Indices en PostgreSQL](https://www.postgresql.org/docs/current/indexes.html)
-- [Acceso a bases relacionales desde Go](https://go.dev/doc/database/)
+- **Siguiente paso:** [Log JSON append-only](../append-log/README.md) y [Simulación de transacciones](../../08-data-systems/transaction-simulation/README.md).
+- **Libros de referencia ([catálogo](../../references/books.md)):**
+  - **Libro 05 — *Designing Data-Intensive Applications***: Cap. 03 (*Data Models*) y Cap. 04 (*Indexing fundamentals, Secondary indexes*).

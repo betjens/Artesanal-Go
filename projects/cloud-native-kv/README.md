@@ -82,8 +82,7 @@ La réplica y las particiones viven en un único proceso. No hay persistencia a 
 
 ## Referencias
 
-- [Paquete net/http](https://pkg.go.dev/net/http)
-- [Paquete sync](https://pkg.go.dev/sync)
-- [Hash FNV](https://pkg.go.dev/hash/fnv)
+- [Catálogo bibliográfico](../../references/books.md): Libro 07 (*Cloud Native Go*, Cap. 5–11) y Libro 05 (*Designing Data-Intensive Applications*, Cap. 06 y 07)
 - [Particionado y replicación](../../08-data-systems/partition-replication/README.md)
 - [API HTTP y JSON](../../10-networking-communication/http-json/README.md)
+- [Configuración y despliegue con fakes](../../15-configuration-deployment/README.md)

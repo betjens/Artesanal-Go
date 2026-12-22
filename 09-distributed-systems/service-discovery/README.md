@@ -1,14 +1,58 @@
-# Descubrimiento de servicios y round-robin
+# Descubrimiento de servicios y round-robin (`service-discovery`)
 
-## Objetivo
+## 1. Definición y por qué existe
 
-`Registry` conserva una lista local de destinos. `Next` los entrega por turnos y un mutex protege registro, baja y seleccion concurrente.
+En entornos dinámicos las direcciones IP y puertos de las instancias cambian continuamente por escalado, despliegues o reinicios; codificar direcciones fijas en los clientes rompe la comunicación. Un **registro de descubrimiento de servicios** mantiene el conjunto vivo de destinos disponibles y permite a un selector de balanceo (aquí **round-robin**) repartir solicitudes equitativamente entre ellos.
 
-## Ejecucion y verificacion
+## 2. Modelo mental y cómo funciona
 
-```sh
+En [main.go](main.go), `Registry` implementa un catálogo local seguro para concurrencia (`sync.Mutex`) que actúa también como **fake en memoria** de sistemas externos de descubrimiento (como Serf, Consul o DNS SRV):
+- **`Register(endpoint)`:** rechaza cadenas vacías e inserta el destino de forma **idempotente** (registrar dos veces el mismo endpoint no lo duplica ni sesga su peso en el turno).
+- **`Next()`:** selecciona `endpoints[next]` y avanza el cursor circular `(next + 1) % len(endpoints)`.
+- **`Remove(endpoint)`:** elimina el destino y **ajusta el índice `next`** si el elemento borrado estaba antes del cursor o al final del slice, evitando saltarse un servidor o salirse de rango (`index out of range`).
+
+## 3. Casos de uso
+
+- Balanceo de carga del lado cliente (*client-side load balancing*, p. ej. resolvers/pickers en clientes HTTP o gRPC).
+- Doble de pruebas (fake) determinista para probar lógica de enrutamiento y conmutación sin levantar demonios externos de red.
+
+## 4. Pensamiento arquitectónico, límites y trade-offs
+
+- **Registro != Salud:** estar registrado en una lista solo indica que la instancia existió en algún momento. En producción, el descubrimiento debe combinarse con **expiración por *leases*/TTL**, **sondas de salud activas (*health checks*)** y **failover/circuit breaking** (ver [API resiliente](../../13-resilience-scalability/resilient-api/README.md)).
+- **Límites de Round-Robin puro:** asume que todas las instancias tienen la misma capacidad y que todas las peticiones cuestan lo mismo. Si una petición pesada ralentiza a `service-b`, round-robin seguirá enviándole el 50 % del tráfico (frente a estrategias como *least-loaded* o *ewma latency*).
+
+## 5. Incorrecto vs Correcto (*Bad vs Good*)
+
+```go
+// INCORRECTO: borrar un elemento del slice sin reajustar el cursor `next`
+// provoca panic si `next == len(endpoints)` o se salta el turno del siguiente destino.
+registry.endpoints = append(registry.endpoints[:i], registry.endpoints[i+1:]...)
+
+// CORRECTO: ajustar `next` al acortar el slice bajo el mismo mutex.
+if index < registry.next {
+    registry.next--
+}
+if registry.next >= len(registry.endpoints) {
+    registry.next = 0
+}
+```
+
+### Errores frecuentes
+- Permitir registros duplicados del mismo endpoint accidentalmente, dándole el doble de tráfico sin intención.
+- Leer o modificar el slice de endpoints concurrentemente desde goroutines de actualización y de petición sin mutex.
+
+## 6. Cuándo usarlo / Cuándo evitarlo
+
+- **Usarlo:** cuando las cargas por solicitud son homogéneas, las instancias son simétricas y necesitas un reparto simple y predecible en memoria.
+- **Evitarlo:** cuando las solicitudes tienen costes muy dispares o las instancias tienen capacidades heterogéneas sin pesos ni métricas de latencia.
+
+## 7. Ejecución y pruebas
+
+Desde la raíz del repositorio:
+
+```powershell
 go run ./09-distributed-systems/service-discovery
-go test ./09-distributed-systems/service-discovery
+go test -v -cover ./09-distributed-systems/service-discovery
 ```
 
 Salida esperada:
@@ -19,22 +63,9 @@ route: service-b
 route: service-a
 ```
 
-## Uso y arquitectura
+## 8. Relacionado y referencias bibliográficas
 
-El registro responde que destinos conoce; round-robin elige uno de ellos. En un servicio real, el registro tambien necesita origen de datos, expiracion o health checks. Este ejemplo no envia trafico ni comprueba disponibilidad.
-
-## Errores comunes
-
-- Tratar una direccion registrada como un servicio necesariamente saludable.
-- Usar round-robin sin considerar carga, peso o capacidad.
-- Actualizar una lista compartida sin sincronizacion.
-
-## Relacionado
-
-- [Quorum](../quorum/README.md)
-- [Particionado y replicacion](../../08-data-systems/partition-replication/README.md)
-
-## Referencias
-
-- [Effective Go: sincronizacion](https://go.dev/doc/effective_go#sharing)
-- [Paquete sync](https://pkg.go.dev/sync)
+- **Relacionado con:** [Quorum](../quorum/README.md) y [API resiliente (failover y circuit breaker)](../../13-resilience-scalability/resilient-api/README.md).
+- **Libros de referencia ([catálogo](../../references/books.md)):**
+  - **Libro 03 — *Distributed Services with Go***: Cap. 07 (*Service Discovery: registration & lookup*) y Cap. 09 (*Load Balancing: client-side load balancing & round-robin pickers*).
+  - **Libro 07 — *Cloud Native Go***: Cap. 8 y Cap. 9 (*Service redundancy & routing*).

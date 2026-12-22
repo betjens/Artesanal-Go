@@ -1,32 +1,67 @@
-# Pruebas HTTP
+# Pruebas HTTP en memoria (`http-testing`)
 
-## Objetivo
+## 1. Definición y por qué existe
 
-Probar un handler HTTP junto con el mux y la regla de saludo. `httptest.NewRequest` y `httptest.NewRecorder` ejecutan el flujo en memoria, sin abrir un puerto.
+Abrir puertos TCP reales en pruebas unitarias introduce lentitud, conflictos de puertos ocupados y fragilidad de red. El paquete estándar `net/http/httptest` permite construir solicitudes (`httptest.NewRequest`) y capturar respuestas (`httptest.NewRecorder`) invocando directamente `ServeHTTP` en memoria, verificando el contrato HTTP completo en microsegundos.
 
-## Ejecucion y verificacion
+## 2. Modelo mental y cómo funciona
 
-```sh
-go run ./05-testing-quality/http-testing
-go test ./05-testing-quality/http-testing
+- **Desacoplamiento regla vs transporte:** en [main.go](main.go), `greet(name string) string` expresa la regla pura; `newHandler() http.Handler` ensambla el `http.ServeMux`, valida método (`GET`) y query parameter (`name`), y traduce errores a códigos `405` o `400`.
+- **Inyección sin red:** [main_test.go](main_test.go) ejecuta `newHandler().ServeHTTP(recorder, request)` comprobando tanto la integración del enrutador como los códigos HTTP y el cuerpo devuelto.
+- **Servidor endurecido en producción:** `main()` envuelve el handler en un `&http.Server` con `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout` e `IdleTimeout` explícitos.
+
+## 3. Casos de uso
+
+- Pruebas rápidas de handlers REST, validación de parámetros, middlewares de autenticación/logging y respuestas de error JSON.
+
+## 4. Pensamiento arquitectónico y trade-offs
+
+- **`httptest.NewRecorder` vs `httptest.NewServer`:** `NewRecorder` ejecuta en memoria sin sockets TCP (ideal para el 95 % de tests de handlers y middlewares). `NewServer` abre un listener loopback local real y se reserva para probar clientes HTTP completos o negociación TLS/mTLS (como en [10-networking-communication/tls](../../10-networking-communication/tls/README.md)).
+- Construir siempre una función constructora `newHandler(...) http.Handler` en lugar de registrar rutas en `http.DefaultServeMux` global evita contaminación de estado entre tests paralelos.
+
+## 5. Incorrecto vs Correcto (*Bad vs Good*)
+
+```go
+// INCORRECTO: registrar en DefaultServeMux global y usar ListenAndServe sin timeouts.
+func mainBad() {
+    http.HandleFunc("/hello", helloHandler) // Estado global compartido entre tests.
+    log.Fatal(http.ListenAndServe(":8090", nil)) // Sin timeouts: vulnerable a clientes lentos (Slowloris).
+}
+
+// CORRECTO: mux aislado devuelto por newHandler() y http.Server con timeouts explícitos.
+server := &http.Server{
+    Addr:              ":8090",
+    Handler:           newHandler(),
+    ReadHeaderTimeout: 5 * time.Second,
+    IdleTimeout:       60 * time.Second,
+}
 ```
 
-Al ejecutar el programa, el servidor escucha en `localhost:8080`. Prueba la ruta con `GET /hello?name=Ada`; la respuesta es `Hello, Ada`.
+### Errores frecuentes
+- Probar únicamente la función `greet("Ada")` y asumir que el enrutamiento, método HTTP y códigos de error funcionan.
+- Olvidar `return` inmediatamente después de `http.Error(w, ...)`, haciendo que el handler continúe escribiendo una respuesta exitosa debajo del mensaje de error.
 
-## Uso y arquitectura
+## 6. Cuándo usarlo / Cuándo evitarlo
 
-Separar la regla `greet` del manejo HTTP deja la regla simple y permite probar el endpoint en el limite de transporte. La prueba ensambla mux, validacion y regla, por lo que comprueba la integracion entre esas partes.
+- **Usarlo:** en todo handler y middleware HTTP del repositorio.
+- **Evitarlo:** no sustituye pruebas de contrato TLS o timeouts reales de socket cuando el objeto bajo prueba es la pila de transporte TCP/TLS del cliente.
 
-## Errores comunes
+## 7. Ejecución y pruebas
 
-- Probar solo la funcion de dominio y dejar sin verificar status y rutas HTTP.
-- Abrir un puerto real en un test que puede usar los helpers de `httptest`.
+Desde la raíz del repositorio:
 
-## Relacionado
+```powershell
+go test -v -cover ./05-testing-quality/http-testing
+go run ./05-testing-quality/http-testing
+```
 
-- [Flujo de pruebas y calidad](../quality-workflow/README.md)
+Con el servidor activo (por defecto en `:8090`, configurable con `HTTP_TEST_ADDR`), consulta `http://localhost:8090/hello?name=Ada`; la respuesta esperada es `Hello, Ada`.
 
-## Referencias
+## 8. Relacionado y referencias bibliográficas
 
-- [httptest](https://pkg.go.dev/net/http/httptest)
-- [Testing en Go](https://go.dev/doc/tutorial/add-a-test)
+- **Prerrequisito:** [Flujo de pruebas y calidad](../quality-workflow/README.md).
+- **Siguiente paso:** [HTTP y JSON](../../10-networking-communication/http-json/README.md) y [API REST de notas](../../11-web-development/notes-api/README.md).
+- **Libros de referencia ([catálogo](../../references/books.md)):**
+  - **Libro 01 — *Learning Go***: Cap. 13 (`net/http`) y Cap. 15 (*HTTP testing with `httptest`*).
+  - **Libro 06 — *100 Go Mistakes***: Cap. 09 (*HTTP server configuration / default mux*) y Cap. 10 (`httptest`).
+  - **Libro 08 — *Let's Go***: Cap. 1 y Cap. 13 (*Testing HTTP handlers and middleware*).

@@ -1,19 +1,72 @@
 # Artesanal Go
 
-Repositorio de aprendizaje práctico sobre Go y backend. Cada dominio reúne explicaciones y ejemplos ejecutables; los proyectos integran conceptos cuando corresponda.
+> **Learn it. Implement it. Understand it. Run it. Reuse it.**
 
-## Requisitos
+Repositorio técnico y guía práctica de ingeniería de software y backend con **Go**. Transforma el conocimiento de nueve libros de referencia sobre el lenguaje Go, concurrencia, rendimiento, arquitectura web, servicios cloud native y sistemas intensivos en datos en **explicaciones conceptuales, implementaciones ejecutables independientes, pruebas reproducibles y proyectos integrados**.
 
-- Go 1.27
-- GNU Make para los comandos de desarrollo
+---
 
-## Inicio
+## 1. Propósito y filosofía
 
-```sh
-go test ./...
+Artesanal Go se organiza **por dominio técnico, no por libro**. Cada unidad enseña cómo pensar, diseñar, implementar, probar y operar software con Go:
+
+- **Go como lenguaje único de implementación:** toda la lógica de dominio, estructuras de datos, concurrencia, servicios, simulaciones y pruebas está escrita en Go.
+- **Mecanismos internos y criterio arquitectónico:** cada concepto explica qué problema resuelve, cómo funciona bajo el capó, cuándo usarlo, cuándo evitarlo y sus *trade-offs*.
+- **Ejecución local 100 % autónoma:** ningún recorrido principal exige cuentas cloud, bases de datos instaladas, daemons de contenedores ni credenciales externas.
+
+---
+
+## 2. Requisitos e instalación
+
+- **Go `1.27`** (`go 1.27.0` declarado en [go.mod](go.mod)).
+- **Opcional:** `GNU Make` si deseas usar los atajos de [Makefile](Makefile). Todos los comandos pueden ejecutarse directamente con la herramienta `go` en Windows (PowerShell), Linux y macOS.
+- **Nota sobre `-race` (detector de carreras):** `go test -race` requiere `CGO_ENABLED=1` y un compilador C (`gcc` / Clang; en Windows, Mingw-w64). La validación con `-race` se ejecuta de forma obligatoria en Linux mediante [GitHub Actions CI](.github/workflows/ci.yml).
+
+### Configuración inicial opcional
+
+```powershell
+# PowerShell (Windows)
+Copy-Item .env.example .env
 ```
 
-Comandos disponibles:
+```sh
+# Bash / Zsh (Linux / macOS)
+cp .env.example .env
+```
+
+*(Los servicios utilizan valores locales seguros por defecto cuando `.env` no está presente, salvo aquellos que exigen secretos explícitos como `TOKEN_SECRET` o `KV_API_KEY`).*
+
+---
+
+## 3. Comandos de validación, pruebas y construcción
+
+### Comandos nativos multiplataforma (obligatorios de validación)
+
+```powershell
+# Verificar formato, análisis estático y compilación completa
+gofmt -l .
+go vet ./...
+go build ./...
+
+# Ejecutar toda la suite de pruebas y cobertura
+go test ./...
+go test -cover ./...
+```
+
+### Comandos adicionales (opcionales según entorno u objetivo)
+
+```powershell
+# Detector de carreras (requiere CGO_ENABLED=1 y compilador C, verificado en CI)
+go test -race ./...
+
+# Benchmarks con medición de asignaciones de memoria (sintaxis compatible con PowerShell y sh)
+go test -run '^$' -bench . -benchmem ./05-testing-quality/quality-workflow ./06-performance/experiments
+
+# Fuzzing acotado (ejemplo de 2 segundos)
+go test -run '^$' -fuzz FuzzNormalizeLabel -fuzztime 2s ./05-testing-quality/quality-workflow
+```
+
+### Equivalentes con `Makefile`
 
 ```sh
 make help
@@ -26,13 +79,75 @@ make bench
 make check
 ```
 
-## Estructura
+---
 
-- `00-foundations` a `03-types-functions-errors`: fundamentos del lenguaje y sus tipos.
-- `04-concurrency` a `06-performance`: concurrencia, calidad y rendimiento.
-- `07-data-models-storage` a `10-networking-communication`: datos, sistemas distribuidos y redes.
-- `11-web-development` a `15-configuration-deployment`: backend, seguridad, resiliencia y operación.
-- `projects`: aplicaciones que combinan conceptos.
-- `references`: fuentes bibliográficas.
+## 4. Política de dependencias
 
-Los conceptos se organizan por dominio. Cada concepto tendrá documentación propia y ejemplos solo cuando ayuden a explicar su comportamiento.
+1. **Prioridad absoluta a la biblioteca estándar de Go:** hoy el módulo [go.mod](go.mod) cuenta con **`0` dependencias externas** (`net/http`, `log/slog`, `crypto/tls`, `crypto/pbkdf2`, `crypto/hmac`, `testing`, `net/http/httptest`, `net/http/httputil`, `sync`, `sync/atomic`).
+2. **Restricción estricta de terceros:** no se incorporan frameworks, routers, ORMs ni librerías ajenas al ecosistema oficial de Google.
+3. **Excepción documentada y acotada:** únicamente cuando el objeto de estudio sea Protocol Buffers y gRPC ([10-networking-communication/grpc-protobuf](10-networking-communication/grpc-protobuf/README.md), planificado para su integración ejecutable en el Hito 6), se autorizan los módulos oficiales de Google `google.golang.org/protobuf` y `google.golang.org/grpc` con versiones fijadas y transporte en memoria (`bufconn`).
+
+---
+
+## 5. Política de fakes y tecnologías externas
+
+Cuando un concepto interactúa con bases de datos, brokers, correo, contenedores, orquestadores o proxies externos:
+
+- **Abstracción mínima:** se define una interfaz Go pequeña junto al consumidor que expresa únicamente la capacidad requerida por el dominio.
+- **Implementación Fake en Go:** permite ejecutar y probar el flujo localmente de forma determinista, respetando `context.Context`, permitiendo simular fallos y **sin usar `time.Sleep` arbitrarios** como sincronización.
+- **Terminología precisa:**
+  - **Fake:** implementación funcional simplificada en memoria (ej. `fakeDB` en `notes-api`, `memoryStore` en `movies-api`, `FakeNginx` sobre `httputil.ReverseProxy`).
+  - **Stub:** respuesta preprogramada mínima para aislar una ruta de código.
+  - **Mock / Spy:** doble que registra interacciones para verificar llamadas (ej. `recordingSender` en `background-email-worker`).
+  - **Servicio real / Emulador:** infraestructura externa opcional; nunca bloquea el camino principal de aprendizaje ni se confunde con las garantías de un fake en un solo proceso.
+
+---
+
+## 6. Estructura del repositorio y estado de implementación
+
+| Dominio / Carpeta | Enfoque técnico | Unidades actuales | Estado real |
+|---|---|---|---|
+| [00-foundations](00-foundations/README.md) | Entorno, módulos, paquete `main` y tooling base | `first-program` | Base operativa (ampliación de tooling/embed en Hito 2) |
+| [01-go-language](01-go-language/README.md) | Control de flujo, bloques, strings/UTF-8 e interfaces | `control-flow`, `interfaces` | Base operativa (ampliación en Hito 2) |
+| [02-data-structures-memory](02-data-structures-memory/README.md) | Arrays, slices, maps, structs y memoria/punteros | `collections` | Base operativa (ampliación de capacidad/fugas en Hito 2) |
+| [03-types-functions-errors](03-types-functions-errors/README.md) | Tipos definidos, funciones, closures, generics y errores | `typed-errors` | Base operativa (wrapping, `defer` y generics en Hito 2) |
+| [04-concurrency](04-concurrency/README.md) | Primitivas `sync`, canales, patrones CSP, `context` y runtime | `safe-counter`, `worker-pool` | Base operativa (patrones CSP avanzados en Hito 3) |
+| [05-testing-quality](05-testing-quality/README.md) | Table-driven tests, `httptest`, fuzzing, benchmarks y calidad | `quality-workflow`, `http-testing` | Operativo y verificado |
+| [06-performance](06-performance/README.md) | Complejidad, asignaciones, caché, `pprof`, escape y `trace` | `experiments` | Operativo (optimización *Three Rs* y `sync.Pool` en Hito 4) |
+| [07-data-models-storage](07-data-models-storage/README.md) | Modelos, índices secundarios y logs append-only | `model-index`, `append-log` | Base operativa (segmentos, B-Tree vs LSM en Hito 5) |
+| [08-data-systems](08-data-systems/README.md) | Transacciones, batch vs stream, particionado y replicación | `transaction-simulation`, `batch-stream`, `partition-replication` | Base operativa (MVCC, lag y consistent hashing en Hito 5) |
+| [09-distributed-systems](09-distributed-systems/README.md) | Descubrimiento de servicios, balanceo, quórums y consenso | `service-discovery`, `quorum` | Base operativa (relojes lógicos y Raft fake en Hito 6) |
+| [10-networking-communication](10-networking-communication/README.md) | HTTP/JSON, esquemas Protocol Buffers/gRPC y TLS/mTLS | `http-json`, `grpc-protobuf`, `tls` | `http-json` y `tls` operativos; `grpc-protobuf` solo esquema `.proto` (ejecución Go en Hito 6) |
+| [11-web-development](11-web-development/README.md) | APIs REST, validación, `fakeDB`, sesiones HTTP y cierre limpio | `notes-api`, `session-cookie` | Operativo (templates HTML, CSRF, migraciones y OCC en Hito 7) |
+| [12-security](12-security/README.md) | PBKDF2, JWT HMAC, RBAC, CORS preflight y rate limiting | `secure-api` | Operativo (flujo de tokens de activación/reset en Hito 7) |
+| [13-resilience-scalability](13-resilience-scalability/README.md) | Health checks, idempotencia, retries, circuit breaker y failover | `resilient-api` | Operativo (throttle, debounce y arquitectura hexagonal en Hito 7) |
+| [14-observability](14-observability/README.md) | `log/slog` JSON, correlación `X-Trace-ID`, `/metrics` y flags | `observable-api` | Operativo (`expvar` y spans locales en Hito 7) |
+| [15-configuration-deployment](15-configuration-deployment/README.md) | Dockerfile `scratch`, Kubernetes probes y Nginx verificados con fakes | `fake_platform_test.go` | Operativo y verificado con `internal/platformfake` |
+| [projects](projects/README.md) | Sistemas completos que integran múltiples dominios | `cloud-native-kv`, `movies-api`, `authentication-service`, `background-email-worker` | 4 proyectos operativos (4 adicionales planificados en Hito 8) |
+| [references](references/books.md) | Catálogo de los 9 libros, matriz de trazabilidad y omisiones | `books.md`, `traceability.md` | Documentado |
+
+### Mapa de puertos locales (ejecución manual sin colisiones)
+
+| Puerto predeterminado | Variable de entorno | Paquete ejecutable |
+|---|---|---|
+| `:8080` | `HTTP_ADDR` | `./11-web-development/notes-api` |
+| `:8081` | *(fijo local)* | `./11-web-development/session-cookie` |
+| `:8082` | *(fijo local)* | `./12-security/secure-api` |
+| `:8083` | *(fijo local)* | `./13-resilience-scalability/resilient-api` |
+| `:8084` | `OBSERVABILITY_ADDR` | `./14-observability/observable-api` |
+| `:8085` | `KV_ADDR` | `./projects/cloud-native-kv` |
+| `:8086` | *(fijo local)* | `./projects/movies-api` |
+| `:8087` | *(fijo local)* | `./projects/authentication-service` |
+| `:8088` | *(fijo local)* | `./projects/background-email-worker` |
+| `:8089` | `HTTP_JSON_ADDR` | `./10-networking-communication/http-json` |
+| `:8090` | `HTTP_TEST_ADDR` | `./05-testing-quality/http-testing` |
+
+---
+
+## 7. Documentos de gobernanza y referencia
+
+- [AUDIT.md](AUDIT.md): contrato de auditoría técnica, pedagógica y de ejecución Go-first.
+- [IMPLEMENTATION.md](IMPLEMENTATION.md): arquitectura objetivo, estándares de documentación y hoja de ruta original.
+- [CONTEXT.md](CONTEXT.md): índice maestro de conceptos de los nueve libros de referencia.
+- [references/books.md](references/books.md) y [references/traceability.md](references/traceability.md): catálogo bibliográfico, matriz de trazabilidad y registro de omisiones justificadas.
+- [LICENSE](LICENSE): licencia del repositorio.

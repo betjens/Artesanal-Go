@@ -224,9 +224,17 @@ func main() {
 	if len(secret) < 32 {
 		log.Fatal("TOKEN_SECRET must contain at least 32 characters")
 	}
-	server, err := newHandler(secret, "http://localhost:3000")
+	serverHandler, err := newHandler(secret, "http://localhost:3000")
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Fatal(http.ListenAndServe(":8082", server))
+	server := &http.Server{
+		Addr:              ":8082",
+		Handler:           serverHandler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	log.Fatal(server.ListenAndServe())
 }

@@ -19,9 +19,6 @@ import (
 
 var version = "dev"
 
-var requestCount atomic.Uint64
-var errorCount atomic.Uint64
-
 type config struct {
 	address         string
 	version         string
@@ -65,6 +62,8 @@ func loadConfig() (config, error) {
 
 // newHandler registra endpoints de estado, metricas, version y feature flag.
 func newHandler(settings config, logger *slog.Logger) http.Handler {
+	var requestCount atomic.Uint64
+	var errorCount atomic.Uint64
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})

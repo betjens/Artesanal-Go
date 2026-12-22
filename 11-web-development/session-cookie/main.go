@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -99,8 +100,14 @@ func handler(store *sessionStore) http.Handler {
 		var input struct {
 			User string `json:"user"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || strings.TrimSpace(input.User) == "" {
+		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&input); err != nil || strings.TrimSpace(input.User) == "" {
 			http.Error(w, "valid user is required", http.StatusBadRequest)
+			return
+		}
+		if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+			http.Error(w, "request must contain one JSON object", http.StatusBadRequest)
 			return
 		}
 		if err := store.create(w, strings.TrimSpace(input.User)); err != nil {
@@ -125,11 +132,19 @@ func handler(store *sessionStore) http.Handler {
 	return mux
 }
 
-// main inicia el ejemplo de sesiones en localhost.
+// main inicia el ejemplo de sesiones en localhost con timeouts explicitos.
 func main() {
 	if err := envfile.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
 		log.Fatal(err)
 	}
 	secureCookie := os.Getenv("COOKIE_SECURE") == "true"
-	log.Fatal(http.ListenAndServe(":8081", handler(newSessionStore(secureCookie))))
+	server := &http.Server{
+		Addr:              ":8081",
+		Handler:           handler(newSessionStore(secureCookie)),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	log.Fatal(server.ListenAndServe())
 }

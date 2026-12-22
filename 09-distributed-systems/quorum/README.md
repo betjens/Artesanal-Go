@@ -1,14 +1,68 @@
-# Quorum
+# Quorum (`quorum`)
 
-## Objetivo
+## 1. Definición y por qué existe
 
-El ejemplo calcula si una cantidad de confirmaciones alcanza una mayoria estricta del conjunto de miembros.
+En un sistema distribuido los nodos pueden caer, pausarse o quedar incomunicados temporalmente; esperar respuesta del 100 % de los miembros paralizaría el sistema ante el fallo de un único nodo, mientras que aceptar respuesta de 1 solo nodo permitiría decisiones contradictorias (*split-brain*). Un **quorum de mayoría estricta** ($\lfloor n/2 \rfloor + 1$) garantiza matemáticamente que cualesquiera dos subconjuntos mayoritarios de un grupo de $n$ miembros **comparten al menos un nodo en común**.
 
-## Ejecucion y verificacion
+## 2. Modelo mental y cómo funciona
 
-```sh
+En [main.go](main.go), `hasQuorum(acknowledgements, members int) bool` verifica tres condiciones simultáneas:
+1. El grupo tiene membresía válida (`members > 0`).
+2. Las confirmaciones alcanzan la mayoría estricta (`acknowledgements >= members/2 + 1`).
+3. Las confirmaciones no exceden el tamaño del grupo (`acknowledgements <= members`), detectando conteos duplicados o membresías desincronizadas.
+
+| Tamaño del clúster ($n$) | Quorum requerido ($\lfloor n/2 \rfloor + 1$) | Fallos de nodos tolerados |
+|---|---|---|
+| `3` | `2` | `1` |
+| `4` | `3` | `1` *(misma tolerancia que 3, pero requiere 1 voto más)* |
+| `5` | `3` | `2` |
+
+*(Por esta razón los clústeres de consenso como Raft o etcd suelen desplegarse con un número **impar** de nodos: 3 o 5).*
+
+## 3. Casos de uso
+
+- Elección de líder y confirmación (*commit*) de entradas replicadas en algoritmos de consenso (Raft).
+- Lecturas y escrituras por quórum ($R + W > N$) en bases de datos sin líder (*Dynamo-style*).
+
+## 4. Pensamiento arquitectónico, límites y trade-offs
+
+- **Un cálculo de mayoría NO es consenso completo:** `hasQuorum` solo evalúa la desigualdad aritmética. Un protocolo de consenso real requiere además:
+  1. **Términos o épocas monotónicas** para invalidar líderes obsoletos tras una partición de red.
+  2. **Deduplicación de votos por identidad de nodo** (recibir 3 respuestas del mismo nodo reintentando no son 3 votos distintos).
+  3. **Membresía acordada** (si dos mitades creen que $n$ es distinto, pueden formarse dos mayorías disjuntas).
+  4. **Modelo de fallos no bizantinos (*crash-recovery*):** si existen nodos maliciosos o corruptos (*Byzantine faults*), $n/2 + 1$ no basta (se requieren $3f + 1$ nodos).
+
+## 5. Incorrecto vs Correcto (*Bad vs Good*)
+
+```go
+// INCORRECTO: usar `>= members/2` (en n=4 aceptaría 2 de 4, permitiendo empate 2 vs 2 = split-brain)
+// o no validar `acknowledgements <= members` ni `members > 0`.
+func hasQuorumBad(ack, members int) bool {
+    return ack >= members/2
+}
+
+// CORRECTO: mayoría estricta `members/2 + 1` con límites inferior y superior validados.
+func hasQuorum(acknowledgements, members int) bool {
+    return members > 0 && acknowledgements >= members/2+1 && acknowledgements <= members
+}
+```
+
+### Errores frecuentes
+- Desplegar 4 nodos pensando que tolera más caídas de nodo que 3 (ambos toleran solo 1 nodo caído, y 4 es menos disponible porque exige 3 nodos vivos en lugar de 2).
+- Contar confirmaciones sin deduplicar el `NodeID` emisor.
+
+## 6. Cuándo usarlo / Cuándo evitarlo
+
+- **Usarlo:** como regla de intersección dentro de protocolos con membresía conocida e identificadores únicos por réplica.
+- **Evitarlo:** cuando una operación puede resolverse con una única fuente de verdad o partición independiente sin coste de coordinación entre nodos.
+
+## 7. Ejecución y pruebas
+
+Desde la raíz del repositorio:
+
+```powershell
 go run ./09-distributed-systems/quorum
-go test ./09-distributed-systems/quorum
+go test -v -cover ./09-distributed-systems/quorum
 ```
 
 Salida esperada:
@@ -18,25 +72,9 @@ Salida esperada:
 2 of 5: false
 ```
 
-## Como funciona
+## 8. Relacionado y referencias bibliográficas
 
-Para `n` miembros, la mayoria requiere `n/2 + 1` confirmaciones. La cantidad de confirmaciones tampoco puede exceder el total.
-
-## Uso y arquitectura
-
-Los quorums son umbrales de coordinacion usados por mecanismos de consenso y replicacion. Este ejemplo solo calcula el umbral: no implementa consenso, eleccion de lider, orden de comandos, fallas de red ni recuperacion.
-
-## Errores comunes
-
-- Presentar una votacion por mayoria como un protocolo de consenso completo.
-- No definir membresia y supuestos de fallas antes de razonar sobre seguridad.
-- Aceptar una cantidad de votos mayor que la cantidad de miembros.
-
-## Relacionado
-
-- [Particionado y replicacion](../../08-data-systems/partition-replication/README.md)
-- [Descubrimiento y round-robin](../service-discovery/README.md)
-
-## Referencias
-
-- [Replicacion sincrona y asincrona en PostgreSQL](https://www.postgresql.org/docs/current/warm-standby.html)
+- **Relacionado con:** [Particionado y replicación](../../08-data-systems/partition-replication/README.md) y [Descubrimiento de servicios y round-robin](../service-discovery/README.md).
+- **Libros de referencia ([catálogo](../../references/books.md)):**
+  - **Libro 03 — *Distributed Services with Go***: Cap. 08 (*Distributed Coordination & Consensus / Raft fundamentals*).
+  - **Libro 05 — *Designing Data-Intensive Applications***: Cap. 06 (*Quorums for reading and writing*), Cap. 09 (*Majority voting, Byzantine faults*) y Cap. 10 (*Consensus*).

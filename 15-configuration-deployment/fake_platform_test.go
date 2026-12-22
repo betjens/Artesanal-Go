@@ -2,114 +2,20 @@ package deployment
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"net/http/httputil"
-	"net/url"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
 	"time"
+
+	"artesanal-go/internal/platformfake"
 )
 
-type fakeDaemon struct {
-	root string
-}
-
-type fakeKubernetes struct{}
-
-type fakeNginx struct{}
-
-// build comprueba el Dockerfile y compila el binario que iria en la imagen.
-func (daemon fakeDaemon) build(ctx context.Context, output string) error {
-	dockerfile, err := os.ReadFile(filepath.Join(daemon.root, "15-configuration-deployment", "Dockerfile"))
-	if err != nil {
-		return err
-	}
-	for _, required := range []string{"FROM golang:1.27-alpine AS build", "CGO_ENABLED=0 go build", "FROM scratch", "USER 65532:65532"} {
-		if !strings.Contains(string(dockerfile), required) {
-			return fmt.Errorf("Dockerfile is missing %q", required)
-		}
-	}
-	command := exec.CommandContext(ctx, "go", "build", "-trimpath", "-o", output, "./14-observability/observable-api")
-	command.Dir = daemon.root
-	if result, err := command.CombinedOutput(); err != nil {
-		return fmt.Errorf("compile service: %w: %s", err, result)
-	}
-	return nil
-}
-
-// run inicia el binario como proceso local con la configuracion de despliegue.
-func (fakeDaemon) run(binary, address string) *exec.Cmd {
-	command := exec.Command(binary)
-	command.Env = append(os.Environ(), "OBSERVABILITY_ADDR="+address, "APP_VERSION=fake-platform", "FEATURE_GREETING=true")
-	return command
-}
-
-// apply valida los recursos minimos y devuelve la direccion local del Service.
-func (fakeKubernetes) apply(manifestPath, address string) (string, error) {
-	manifest, err := os.ReadFile(manifestPath)
-	if err != nil {
-		return "", err
-	}
-	for _, required := range []string{"kind: ConfigMap", "kind: Deployment", "kind: Service", "name: observable-api", "readinessProbe:", "livenessProbe:", "path: /healthz", "FEATURE_GREETING:"} {
-		if !strings.Contains(string(manifest), required) {
-			return "", fmt.Errorf("Kubernetes manifest is missing %q", required)
-		}
-	}
-	return "http://" + address, nil
-}
-
-// probe consulta el readiness endpoint equivalente al configurado en Kubernetes.
-func (fakeKubernetes) probe(ctx context.Context, endpoint string) error {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint+"/healthz", nil)
-	if err != nil {
-		return err
-	}
-	response, err := (&http.Client{Timeout: 250 * time.Millisecond}).Do(request)
-	if err != nil {
-		return err
-	}
-	defer response.Body.Close()
-	_, _ = io.Copy(io.Discard, response.Body)
-	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("readiness status = %d", response.StatusCode)
-	}
-	return nil
-}
-
-// proxy comprueba nginx.conf y simula sus cabeceras con el proxy HTTP de Go.
-func (fakeNginx) proxy(configPath, upstream string) (http.Handler, error) {
-	configuration, err := os.ReadFile(configPath)
-	if err != nil {
-		return nil, err
-	}
-	for _, required := range []string{"proxy_pass http://observable_api;", "proxy_set_header Host $host;", "proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;", "proxy_set_header X-Forwarded-Proto $scheme;", "proxy_set_header X-Trace-ID $request_id;"} {
-		if !strings.Contains(string(configuration), required) {
-			return nil, fmt.Errorf("Nginx configuration is missing %q", required)
-		}
-	}
-	target, err := url.Parse(upstream)
-	if err != nil {
-		return nil, err
-	}
-	proxy := httputil.NewSingleHostReverseProxy(target)
-	director := proxy.Director
-	proxy.Director = func(request *http.Request) {
-		director(request)
-		request.Header.Set("X-Trace-ID", "0123456789abcdef")
-		request.Header.Set("X-Forwarded-Proto", "http")
-	}
-	return proxy, nil
-}
-
-// TestFakeDaemonAndFakeKubernetes valida compilacion, arranque y readiness local.
+// TestFakeDaemonAndFakeKubernetes valida compilacion, arranque, probes y proxy inverso local.
 func TestFakeDaemonAndFakeKubernetes(t *testing.T) {
 	root, err := filepath.Abs("..")
 	if err != nil {
@@ -121,9 +27,19 @@ func TestFakeDaemonAndFakeKubernetes(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	if err := (fakeDaemon{root: root}).build(ctx, binary); err != nil {
+
+	daemon := platformfake.FakeDaemon{Root: root}
+	err = daemon.Build(
+		ctx,
+		filepath.Join(root, "15-configuration-deployment", "Dockerfile"),
+		"./14-observability/observable-api",
+		binary,
+		[]string{"FROM golang:1.27-alpine AS build", "CGO_ENABLED=0 go build", "FROM scratch", "USER 65532:65532"},
+	)
+	if err != nil {
 		t.Fatal(err)
 	}
+
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -131,8 +47,7 @@ func TestFakeDaemonAndFakeKubernetes(t *testing.T) {
 	address := listener.Addr().String()
 	_ = listener.Close()
 
-	command := (fakeDaemon{}).run(binary, address)
-	command.Dir = root
+	command := daemon.Command(binary, "OBSERVABILITY_ADDR="+address, "APP_VERSION=fake-platform", "FEATURE_GREETING=true")
 	if err := command.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -141,13 +56,17 @@ func TestFakeDaemonAndFakeKubernetes(t *testing.T) {
 		_ = command.Wait()
 	})
 
-	kubernetes := fakeKubernetes{}
-	service, err := kubernetes.apply(filepath.Join(root, "15-configuration-deployment", "kubernetes.yaml"), address)
+	kubernetes := platformfake.FakeKubernetes{}
+	service, err := kubernetes.Apply(
+		filepath.Join(root, "15-configuration-deployment", "kubernetes.yaml"),
+		address,
+		[]string{"kind: ConfigMap", "kind: Deployment", "kind: Service", "name: observable-api", "readinessProbe:", "livenessProbe:", "path: /healthz", "FEATURE_GREETING:"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for {
-		if err := kubernetes.probe(ctx, service); err == nil {
+		if err := kubernetes.Probe(ctx, service, "/healthz"); err == nil {
 			break
 		}
 		select {
@@ -168,7 +87,18 @@ func TestFakeDaemonAndFakeKubernetes(t *testing.T) {
 		}
 	}
 
-	reverseProxy, err := (fakeNginx{}).proxy(filepath.Join(root, "15-configuration-deployment", "nginx.conf"), service)
+	reverseProxy, err := (platformfake.FakeNginx{}).Proxy(
+		filepath.Join(root, "15-configuration-deployment", "nginx.conf"),
+		service,
+		"0123456789abcdef",
+		[]string{
+			"proxy_pass http://observable_api;",
+			"proxy_set_header Host $host;",
+			"proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;",
+			"proxy_set_header X-Forwarded-Proto $scheme;",
+			"proxy_set_header X-Trace-ID $request_id;",
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

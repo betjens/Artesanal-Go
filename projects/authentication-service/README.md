@@ -43,8 +43,9 @@ Las pruebas cubren registro duplicado, credenciales incorrectas, acceso autentic
 
 Usuarios y sesiones viven en memoria y se pierden al reiniciar. Este ejemplo no incluye persistencia, recuperación de cuenta, roles, rotación de claves ni almacenamiento distribuido. Para producción, la política de contraseñas y almacenamiento debe ajustarse al sistema real.
 
-## Conceptos relacionados
+## Conceptos relacionados y bibliografía
 
 - [API protegida con token firmado](../../12-security/secure-api/README.md)
 - [Sesiones con cookie HTTP](../../11-web-development/session-cookie/README.md)
 - [Cloud Native Key-Value Store](../cloud-native-kv/README.md)
+- **Libros de referencia ([catálogo](../../references/books.md)):** Libro 08 (*Let's Go*, Cap. 10) y Libro 09 (*Let's Go Further*, Cap. 10, 12 y 13).

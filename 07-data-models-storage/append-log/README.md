@@ -1,14 +1,65 @@
-# Log JSON append-only
+# Log JSON append-only (`append-log`)
 
-## Objetivo
+## 1. Definición y por qué existe
 
-Guardar cada `Record` como una linea JSON al final de un archivo y reconstruir la secuencia leyendo las lineas desde el inicio.
+Un **log append-only** es la estructura de persistencia más simple y fundamental de los sistemas de almacenamiento: en lugar de sobrescribir registros en su sitio (*in-place*), cada evento o cambio se añade secuencialmente al final de un archivo. Este patrón sustenta los *Write-Ahead Logs* (WAL) de bases relacionales, motores LSM-Tree y brokers de eventos distribuidos.
 
-## Ejecucion y verificacion
+## 2. Modelo mental y cómo funciona
 
-```sh
+En [main.go](main.go):
+- **Escritura secuencial (`appendRecord`):** abre el archivo con `os.O_APPEND|os.O_CREATE|os.O_WRONLY` y codifica un objeto JSON terminado en salto de línea (formato JSON Lines / `.jsonl`), comprobando explícitamente tanto el error de serialización como el de `file.Close()`.
+- **Reconstrucción por reproducción (`readRecords`):** recorre el archivo desde el offset 0 con `bufio.Scanner` y decodifica cada línea en orden cronológico estricto para reconstruir la secuencia.
+
+## 3. Casos de uso
+
+- Bitácoras de auditoría inmutables, colas locales simples y registros de transacciones (WAL) para recuperar estado en memoria tras reiniciar un servicio.
+
+## 4. Pensamiento arquitectónico, límites y trade-offs
+
+- **Ventajas:** escrituras secuenciales rápidas, historial completo de eventos y simplicidad conceptual.
+- **Límites explícitos de este ejemplo frente a una base de datos real:**
+  1. **Sin durabilidad ante caída eléctrica (`fsync`):** `file.Close()` vacía buffers hacia el kernel, pero sin `file.Sync()` el sistema operativo puede mantener páginas en caché volátil.
+  2. **Sin concurrencia multiproceso/multigoroutine:** varios escritores simultáneos requieren exclusión (`sync.Mutex` / file lock) y framing con longitud/checksum (CRC) para detectar escrituras truncadas a mitad de línea.
+  3. **Lectura $O(N)$ y crecimiento ilimitado:** sin índice de offsets, rotación por segmentos ni compactación (*log compaction*), el disco y el tiempo de arranque crecen indefinidamente (estos mecanismos se abordan en el Hito 5).
+
+## 5. Incorrecto vs Correcto (*Bad vs Good*)
+
+```go
+// INCORRECTO: ignorar el error de file.Close() al escribir con defer file.Close().
+func appendBad(path string, r Record) error {
+    f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+    if err != nil {
+        return err
+    }
+    defer f.Close() // En escrituras, Close() puede fallar al vaciar buffers y el error se pierde.
+    return json.NewEncoder(f).Encode(r)
+}
+
+// CORRECTO: capturar tanto el error de escritura como el de cierre.
+encodeErr := json.NewEncoder(file).Encode(record)
+closeErr := file.Close()
+if encodeErr != nil {
+    return encodeErr
+}
+return closeErr
+```
+
+### Errores frecuentes
+- Confundir un archivo JSONL sin `Sync()` ni checksums con almacenamiento ACID tolerante a cortes bruscos.
+- Leer líneas enormes con `bufio.Scanner` por defecto (límite inicial de 64 KB por token) sin configurar `scanner.Buffer` cuando los registros pueden superar ese tamaño.
+
+## 6. Cuándo usarlo / Cuándo evitarlo
+
+- **Usarlo:** para entender el núcleo de un commit log o persistir secuencias pequeñas y auditables en herramientas locales.
+- **Evitarlo:** cuando necesites búsquedas puntuales rápidas sin cargar todo el historial (combínalo con un índice en memoria como [model-index](../model-index/README.md) o un índice binario de offsets).
+
+## 7. Ejecución y pruebas
+
+Desde la raíz del repositorio:
+
+```powershell
 go run ./07-data-models-storage/append-log
-go test ./07-data-models-storage/append-log
+go test -v -cover ./07-data-models-storage/append-log
 ```
 
 Salida esperada:
@@ -17,26 +68,13 @@ Salida esperada:
 records: 2
 ```
 
-## Como funciona
+*(Tanto `main` como los tests usan archivos temporales que se limpian automáticamente sin dejar residuos en el repositorio).*
 
-`appendRecord` abre el archivo en modo append y codifica una fila. `readRecords` recorre las filas en orden y decodifica cada una.
+## 8. Relacionado y referencias bibliográficas
 
-## Uso y arquitectura
-
-Un log append-only es simple y permite reconstruir el estado reproduciendo registros. Este ejemplo no sincroniza el archivo con disco, no bloquea escritores concurrentes, no compacta datos y no resuelve registros incompletos. No ofrece las garantias de una base de datos.
-
-## Errores comunes
-
-- Tratar `Close` como confirmacion durable ante un corte de energia.
-- Permitir varios escritores sin definir exclusión o formato atomico por registro.
-- Dejar crecer el log indefinidamente sin compactacion o retencion.
-
-## Relacionado
-
-- [Modelo e indice secundario](../model-index/README.md)
-- [Simulacion de transacciones](../../08-data-systems/transaction-simulation/README.md)
-
-## Referencias
-
-- [Paquete encoding/json](https://pkg.go.dev/encoding/json)
-- [Acceso a bases relacionales desde Go](https://go.dev/doc/database/)
+- **Relacionado con:** [Modelo e índice secundario](../model-index/README.md) y [Simulación de transacciones](../../08-data-systems/transaction-simulation/README.md).
+- **Libros de referencia ([catálogo](../../references/books.md)):**
+  - **Libro 03 — *Distributed Services with Go***: Cap. 03 (*Logs & Storage*: commit logs, append-only logs, persistence).
+  - **Libro 05 — *Designing Data-Intensive Applications***: Cap. 04 (*Log-structured storage*).
+  - **Libro 06 — *100 Go Mistakes***: Cap. 06 y Cap. 09 (*Deferred error handling / Resource cleanup on Close*).
+  - **Libro 07 — *Cloud Native Go***: Cap. 5 (*Transaction logs & File-based persistence*).

@@ -40,8 +40,9 @@ Las pruebas verifican aceptación HTTP, entrega simulada, validación y rechazo 
 
 La cola vive en memoria. Un reinicio pierde los trabajos pendientes. La entrega no contacta un servidor SMTP ni confirma una recepción real. Para producción se necesitarían persistencia, autenticación, política de reintentos y un proveedor de correo.
 
-## Conceptos relacionados
+## Conceptos relacionados y bibliografía
 
 - [Worker pool](../../04-concurrency/worker-pool/README.md)
 - [Procesamiento batch y stream](../../08-data-systems/batch-stream/README.md)
 - [API resiliente](../../13-resilience-scalability/resilient-api/README.md)
+- **Libros de referencia ([catálogo](../../references/books.md)):** Libro 02 (*Concurrency in Go*, Cap. 04 y 06) y Libro 09 (*Let's Go Further*, Cap. 9 y 11).

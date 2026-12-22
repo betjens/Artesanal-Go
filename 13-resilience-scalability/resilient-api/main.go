@@ -22,9 +22,9 @@ type circuitBreaker struct {
 }
 
 type paymentStore struct {
-	mu       sync.Mutex
-	byKey    map[string]string
-	nextID   int
+	mu     sync.Mutex
+	byKey  map[string]string
+	nextID int
 }
 
 // call ejecuta una operacion y abre el circuito tras fallos consecutivos.
@@ -144,5 +144,13 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 
 func main() {
 	handler, _ := newHandler()
-	log.Fatal(http.ListenAndServe(":8083", handler))
+	server := &http.Server{
+		Addr:              ":8083",
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	log.Fatal(server.ListenAndServe())
 }

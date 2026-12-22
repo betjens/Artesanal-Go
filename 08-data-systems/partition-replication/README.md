@@ -1,38 +1,72 @@
-# Particionado y replicacion
+# Particionado y replicación (`partition-replication`)
 
-## Objetivo
+## 1. Definición y por qué existe
 
-El store asigna cada clave a una particion mediante FNV-1a y copia cada escritura a un mapa principal y a una replica local.
+Cuando el volumen de datos o de tráfico supera la capacidad de un único nodo o estructura bloqueada, los sistemas de datos combinan dos mecanismos ortogonales que a menudo se confunden:
+- **Particionado (*Sharding*):** divide el conjunto de claves en subconjuntos disjuntos para repartir carga de almacenamiento, memoria o contención de escritura.
+- **Replicación:** mantiene copias redundantes de los **mismos** datos para tolerar fallos y servir lecturas adicionales.
 
-## Ejecucion y verificacion
+## 2. Modelo mental y cómo funciona
 
-```sh
-go run ./08-data-systems/partition-replication
-go test ./08-data-systems/partition-replication
+En [main.go](main.go):
+- **Enrutamiento determinista por hash (`partitionFor`):** calcula un hash `FNV-1a` de 32 bits sobre la clave y aplica `hash % uint32(len(partitions))`, garantizando que la misma clave caiga siempre en la misma partición sin estado central de búsqueda.
+- **Copia primaria y réplica por partición:** cada `partition` contiene dos mapas (`primary` y `replica`). `put(key, value)` actualiza ambos mapas localmente antes de retornar, modelando conceptualmente una escritura replicada de forma síncrona dentro del proceso.
+
+## 3. Casos de uso
+
+- Reducción de contención de mutexes en cachés y almacenes concurrentes en memoria (*lock striping* / *sharded maps*, aplicado directamente en [Cloud Native Key-Value Store](../../projects/cloud-native-kv/README.md)).
+- Modelo conceptual para entender cómo particionan sistemas clave-valor distribuidos.
+
+## 4. Pensamiento arquitectónico, límites y trade-offs
+
+- **Límite del esquema `hash mod N`:** funciona bien cuando el número de particiones $N$ es fijo (como shards en memoria de un solo proceso). Sin embargo, si $N$ cambia al añadir o quitar nodos en red, casi todas las claves cambian de partición provocando una tormenta de movimiento de datos (razón por la que los clústeres distribuidos usan *consistent hashing* o particiones lógicas fijas, que se estudian en el Hito 5).
+- **Límites explícitos de la simulación local:**
+  1. **No hay tolerancia a fallos real:** si el proceso Go termina o la máquina cae, tanto `primary` como `replica` desaparecen juntas.
+  2. **No hay red ni *replication lag*:** en sistemas reales sobre TCP, escribir síncronamente en todas las réplicas sacrifica disponibilidad si una sola réplica cae, mientras que replicar asíncronamente introduce lecturas obsoletas (*stale reads*).
+  3. **Hotspots (*workload skew*):** si el 90 % de las peticiones acceden a una única clave famosa (*celebrity key*), el hash partitioning no evita que esa partición concreta se sature.
+
+## 5. Incorrecto vs Correcto (*Bad vs Good*)
+
+```go
+// INCORRECTO: usar un hash no determinista entre ejecuciones o asumir que 0 particiones es válido.
+// Tampoco debe afirmarse que dos mapas en la misma RAM ofrecen alta disponibilidad ante caída de nodo.
+
+// CORRECTO: validar count >= 1 en el constructor y usar una función hash determinista (FNV-1a).
+func newStore(count int) (*Store, error) {
+    if count < 1 {
+        return nil, errNoPartitions
+    }
+    // ...
+}
 ```
 
-La salida muestra el numero de particion y el mismo valor en ambas copias.
+### Errores frecuentes
+- Creer que particionar datos mejora automáticamente la disponibilidad ante caídas (sin replicación, perder una de $N$ particiones hace fallar $1/N$ de las claves).
+- Cambiar `count` sobre datos persistidos sin ejecutar un protocolo explícito de rebalanceo.
 
-## Como funciona
+## 6. Cuándo usarlo / Cuándo evitarlo
 
-El indice de particion es el hash de la clave modulo la cantidad fija de particiones. La escritura actualiza principal y replica antes de retornar; luego las dos lecturas locales coinciden.
+- **Usarlo en un solo proceso:** para dividir un gran `map` protegido por `RWMutex` en $8, 16 \text{ o } 64$ particiones independientes y reducir drásticamente la contención entre núcleos de CPU.
+- **Evitarlo:** cuando el volumen cabe holgadamente en una sola estructura sin contención medible, o para consultas por rango de claves (el hash destruye el orden lexicográfico de las claves, haciendo ineficientes los *range scans*).
 
-## Uso y arquitectura
+## 7. Ejecución y pruebas
 
-Particionar divide los datos entre grupos para distribuir almacenamiento o trabajo. Replicar mantiene copias adicionales para disponibilidad o lectura. Este ejemplo solo modela ubicacion y copia: no hay red, fallos, durabilidad ni protocolo de consistencia. Cambiar la cantidad de particiones tambien puede reasignar muchas claves.
+Desde la raíz del repositorio:
 
-## Errores comunes
+```powershell
+go run ./08-data-systems/partition-replication
+go test -v -cover ./08-data-systems/partition-replication
+```
 
-- Suponer que repartir claves automaticamente replica datos o mejora la disponibilidad.
-- Llamar a la simulacion replicacion tolerante a fallas cuando las copias viven en el mismo proceso.
-- Confundir una escritura local sincronica con garantias de commit remoto.
+Salida esperada:
 
-## Relacionado
+```text
+partition=2 primary=Ada replica=Ada
+```
 
-- [Procesamiento batch y stream](../batch-stream/README.md)
-- [Simulacion de transacciones](../transaction-simulation/README.md)
+## 8. Relacionado y referencias bibliográficas
 
-## Referencias
-
-- [Particionado de tablas en PostgreSQL](https://www.postgresql.org/docs/current/ddl-partitioning.html)
-- [Replicacion en PostgreSQL](https://www.postgresql.org/docs/current/warm-standby.html)
+- **Relacionado con:** [Simulación de transacciones](../transaction-simulation/README.md), [Quorum](../../09-distributed-systems/quorum/README.md) y [Cloud Native Key-Value Store](../../projects/cloud-native-kv/README.md).
+- **Libros de referencia ([catálogo](../../references/books.md)):**
+  - **Libro 05 — *Designing Data-Intensive Applications***: Cap. 06 (*Replication*: synchronous vs asynchronous) y Cap. 07 (*Sharding & Partitioning*: hash-based sharding, hotspots, `mod N` rebalancing problem).
+  - **Libro 07 — *Cloud Native Go***: Cap. 4 (*Sharding*) y Cap. 5 (*Building a Cloud Native Key-Value Store*).

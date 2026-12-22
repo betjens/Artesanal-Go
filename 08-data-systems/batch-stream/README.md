@@ -1,14 +1,69 @@
-# Procesamiento batch y stream
+# Procesamiento batch y stream (`batch-stream`)
 
-## Objetivo
+## 1. Definición y por qué existe
 
-Aplicar los mismos eventos desde una lista finita o desde un canal. Ambos metodos acumulan cambios por clave y deben producir el mismo estado.
+Los sistemas de datos derivan estados agregados (contadores, vistas materializadas, métricas, saldos) a partir de secuencias de eventos mediante dos paradigmas complementarios:
+- **Procesamiento Batch:** opera sobre un conjunto de datos **acotado (*bounded*)** y conocido de antemano, optimizando throughput total a cambio de mayor latencia hasta completar el lote.
+- **Procesamiento Stream:** opera sobre un flujo **no acotado (*unbounded*)** de eventos a medida que ocurren, reduciendo la latencia de reacción a milisegundos o segundos.
 
-## Ejecucion y verificacion
+## 2. Modelo mental y cómo funciona
 
-```sh
+En [main.go](main.go):
+- Un `Event{Key, Delta}` representa un hecho inmutable.
+- `processBatch(events []Event)` recorre el slice completo en una sola pasada síncrona.
+- `streamEvents` publica los eventos por un canal `<-chan Event` desde una goroutine productora y lo cierra (`defer close(stream)`) al concluir; `processStream` consume incrementalmente con `for event := range events`.
+- **Determinismo del estado derivado:** ante la misma secuencia ordenada de eventos deterministas, ambos motores convergen exactamente al mismo estado final (`orders: batch=5 stream=5`).
+
+## 3. Casos de uso
+
+- **Batch:** cierres contables nocturnos, informes históricos, reconstrucción completa de índices o migraciones masivas.
+- **Stream:** detección de anomalías en tiempo casi real, contadores operativos, proyecciones CQRS y pipelines reactivos.
+
+## 4. Pensamiento arquitectónico, límites y trade-offs
+
+- **Semántica de entrega y la falacia de *exactly-once*:** en un canal Go en memoria cada evento llega una sola vez mientras el proceso viva. En un sistema distribuido con red y fallos de nodos, los brokers reintentan entregas (*at-least-once*); lograr **efectos equivalentes a exactamente una vez (*effectively-once*)** exige operaciones idempotentes o deduplicación transaccional por identificador de evento (ver [API resiliente](../../13-resilience-scalability/resilient-api/README.md)).
+- **Límites del ejemplo:** todo el estado vive en un `map` en RAM sin *checkpointing*, particionado por clave ni gestión de eventos tardíos (*event time* vs *processing time*, programado para el Hito 5).
+
+## 5. Incorrecto vs Correcto (*Bad vs Good*)
+
+```go
+// INCORRECTO: productor de stream que olvida cerrar el canal bloquea para siempre al consumidor `range`.
+func streamBad(events []Event) <-chan Event {
+    ch := make(chan Event)
+    go func() {
+        for _, e := range events {
+            ch <- e
+        }
+        // Falta close(ch): `for e := range ch` provocará deadlock o goroutine leak.
+    }()
+    return ch
+}
+
+// CORRECTO: el productor propietario garantiza `defer close(stream)` al salir.
+go func() {
+    defer close(stream)
+    for _, event := range events {
+        stream <- event
+    }
+}()
+```
+
+### Errores frecuentes
+- Aplicar mutaciones no idempotentes (`state[k] += delta`) ante reintentos de red sin registrar qué `EventID` u `offset` ya fue procesado.
+- No acotar memoria ni aplicar backpressure cuando el productor genera eventos más rápido que el consumidor.
+
+## 6. Cuándo usarlo / Cuándo evitarlo
+
+- **Usar Batch:** cuando los datos llegan en ventanas periódicas o necesitas reprocesar todo el historial con máxima simplicidad operativa.
+- **Usar Stream:** cuando el negocio requiere visibilidad o acción continua de baja latencia sobre eventos entrantes.
+
+## 7. Ejecución y pruebas
+
+Desde la raíz del repositorio:
+
+```powershell
 go run ./08-data-systems/batch-stream
-go test ./08-data-systems/batch-stream
+go test -v -cover ./08-data-systems/batch-stream
 ```
 
 Salida esperada:
@@ -17,24 +72,10 @@ Salida esperada:
 orders: batch=5 stream=5
 ```
 
-## Como funciona
+## 8. Relacionado y referencias bibliográficas
 
-`processBatch` recorre un slice disponible por completo. `processStream` consume el canal hasta que el productor lo cierra, por lo que puede procesar eventos a medida que llegan.
-
-## Uso y arquitectura
-
-Batch sirve cuando se dispone de un conjunto acotado y se acepta esperar a procesarlo. Stream es util cuando importa reaccionar a eventos continuos. El ejemplo mantiene todo el estado en memoria y no define retencion, reintentos ni persistencia.
-
-## Errores comunes
-
-- Olvidar cerrar el canal y dejar al consumidor esperando.
-- Tratar el procesamiento de eventos como exactamente una vez sin definir persistencia e idempotencia.
-
-## Relacionado
-
-- [Particionado y replicacion](../partition-replication/README.md)
-
-## Referencias
-
-- [Canales en A Tour of Go](https://go.dev/tour/concurrency/2)
-- [Acceso a bases relacionales desde Go](https://go.dev/doc/database/)
+- **Prerrequisito:** [Worker pool y cancelación](../../04-concurrency/worker-pool/README.md) y [Log JSON append-only](../../07-data-models-storage/append-log/README.md).
+- **Siguiente paso:** [Particionado y replicación](../partition-replication/README.md).
+- **Libros de referencia ([catálogo](../../references/books.md)):**
+  - **Libro 05 — *Designing Data-Intensive Applications***: Cap. 11 (*Batch Processing*), Cap. 12 (*Stream Processing*) y Cap. 13 (*Batch vs stream processing, Derived state, End-to-end correctness*).
+  - **Libro 02 — *Concurrency in Go***: Cap. 04 y Cap. 05 (*Generators & Pipelines*).

@@ -8,11 +8,13 @@ import (
 	"time"
 )
 
-// fakeDB guarda notas en memoria para ejecutar la demo.
+// fakeDB guarda notas en memoria para ejecutar y probar la demo sin PostgreSQL.
+// Es un fake controlado: respeta cancelacion de context y permite inyectar fallos en tests.
 type fakeDB struct {
-	mu     sync.RWMutex
-	notes  map[int64]Note
-	nextID int64
+	mu      sync.RWMutex
+	notes   map[int64]Note
+	nextID  int64
+	failErr error
 }
 
 // newFakeDB crea una base falsa vacia.
@@ -20,10 +22,30 @@ func newFakeDB() *fakeDB {
 	return &fakeDB{notes: make(map[int64]Note), nextID: 1}
 }
 
+// setFailure configura un error simulado para verificar el manejo de fallos del consumidor.
+func (db *fakeDB) setFailure(err error) {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	db.failErr = err
+}
+
+func (db *fakeDB) checkOperational(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if db.failErr != nil {
+		return db.failErr
+	}
+	return nil
+}
+
 // List filtra, ordena y pagina las notas en memoria.
-func (db *fakeDB) List(_ context.Context, filter listFilter) ([]Note, error) {
+func (db *fakeDB) List(ctx context.Context, filter listFilter) ([]Note, error) {
 	db.mu.RLock()
 	defer db.mu.RUnlock()
+	if err := db.checkOperational(ctx); err != nil {
+		return nil, err
+	}
 
 	needle := strings.ToLower(filter.query)
 	items := make([]Note, 0, len(db.notes))
@@ -64,9 +86,12 @@ func (db *fakeDB) List(_ context.Context, filter listFilter) ([]Note, error) {
 }
 
 // Get devuelve una nota o informa que no existe.
-func (db *fakeDB) Get(_ context.Context, id int64) (Note, error) {
+func (db *fakeDB) Get(ctx context.Context, id int64) (Note, error) {
 	db.mu.RLock()
 	defer db.mu.RUnlock()
+	if err := db.checkOperational(ctx); err != nil {
+		return Note{}, err
+	}
 	note, found := db.notes[id]
 	if !found {
 		return Note{}, errNotFound
@@ -75,9 +100,12 @@ func (db *fakeDB) Get(_ context.Context, id int64) (Note, error) {
 }
 
 // Create agrega una nota y asigna sus campos generados.
-func (db *fakeDB) Create(_ context.Context, input NoteInput) (Note, error) {
+func (db *fakeDB) Create(ctx context.Context, input NoteInput) (Note, error) {
 	db.mu.Lock()
 	defer db.mu.Unlock()
+	if err := db.checkOperational(ctx); err != nil {
+		return Note{}, err
+	}
 	now := time.Now()
 	note := Note{ID: db.nextID, Title: input.Title, Body: input.Body, CreatedAt: now, UpdatedAt: now}
 	db.nextID++
@@ -86,9 +114,12 @@ func (db *fakeDB) Create(_ context.Context, input NoteInput) (Note, error) {
 }
 
 // Update reemplaza los campos editables de una nota existente.
-func (db *fakeDB) Update(_ context.Context, id int64, input NoteInput) (Note, error) {
+func (db *fakeDB) Update(ctx context.Context, id int64, input NoteInput) (Note, error) {
 	db.mu.Lock()
 	defer db.mu.Unlock()
+	if err := db.checkOperational(ctx); err != nil {
+		return Note{}, err
+	}
 	note, found := db.notes[id]
 	if !found {
 		return Note{}, errNotFound
@@ -101,9 +132,12 @@ func (db *fakeDB) Update(_ context.Context, id int64, input NoteInput) (Note, er
 }
 
 // Delete elimina una nota existente.
-func (db *fakeDB) Delete(_ context.Context, id int64) error {
+func (db *fakeDB) Delete(ctx context.Context, id int64) error {
 	db.mu.Lock()
 	defer db.mu.Unlock()
+	if err := db.checkOperational(ctx); err != nil {
+		return err
+	}
 	if _, found := db.notes[id]; !found {
 		return errNotFound
 	}

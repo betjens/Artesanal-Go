@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"os"
+	"time"
 )
 
 // HelloResponse es la forma JSON que devuelve el endpoint.
@@ -31,7 +33,19 @@ func newHandler() http.Handler {
 	return mux
 }
 
-// main inicia el endpoint HTTP para solicitudes manuales.
+// main inicia el endpoint HTTP con timeouts explicitos para solicitudes manuales.
 func main() {
-	log.Fatal(http.ListenAndServe(":8082", newHandler()))
+	addr := os.Getenv("HTTP_JSON_ADDR")
+	if addr == "" {
+		addr = ":8089"
+	}
+	server := &http.Server{
+		Addr:              addr,
+		Handler:           newHandler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	log.Fatal(server.ListenAndServe())
 }

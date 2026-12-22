@@ -46,8 +46,9 @@ Las pruebas cubren CRUD HTTP, validación, filtros, orden, paginación y ausenci
 
 No persiste datos en disco, no incluye autenticación ni implementa recomendaciones. Está pensado para estudiar diseño HTTP y pruebas; no es una base de datos de producción.
 
-## Conceptos relacionados
+## Conceptos relacionados y bibliografía
 
 - [API HTTP y JSON](../../10-networking-communication/http-json/README.md)
 - [Pruebas HTTP](../../05-testing-quality/http-testing/README.md)
 - [API REST de notas](../../11-web-development/notes-api/README.md)
+- **Libros de referencia ([catálogo](../../references/books.md)):** Libro 09 (*Let's Go Further*, Cap. 1, 2, 5 y 6).

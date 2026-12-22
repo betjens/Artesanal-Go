@@ -13,9 +13,6 @@ import (
 	"time"
 )
 
-var requests atomic.Uint64
-var failures atomic.Uint64
-
 type statusWriter struct {
 	http.ResponseWriter
 	status int
@@ -37,6 +34,8 @@ func (writer *statusWriter) Write(body []byte) (int, error) {
 
 // newHandler registra las rutas publicas y protegidas del servicio.
 func newHandler(apiKey string, storage *store, logger *slog.Logger) http.Handler {
+	var requests atomic.Uint64
+	var failures atomic.Uint64
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})

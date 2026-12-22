@@ -7,9 +7,14 @@ import (
 	"strings"
 )
 
-// Load lee pares KEY=VALUE y conserva las variables ya definidas en el proceso.
+// Load lee pares KEY=VALUE desde .env y conserva las variables ya definidas en el proceso.
 func Load() error {
-	file, err := os.Open(".env")
+	return LoadFile(".env")
+}
+
+// LoadFile lee pares KEY=VALUE desde path sin sobrescribir variables ya presentes en el entorno.
+func LoadFile(path string) error {
+	file, err := os.Open(path)
 	if err != nil {
 		return err
 	}
