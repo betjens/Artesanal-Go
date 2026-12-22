@@ -45,4 +45,4 @@ jobs:
           go test -race -tags minimal ./00-foundations/tooling-embed-tags
 
       - name: Smoke-run benchmarks
-        run: go test -run '^$' -bench . -benchmem -benchtime 50ms ./05-testing-quality/quality-workflow ./06-performance/experiments
+        run: go test -run '^$' -bench . -benchmem -benchtime 50ms ./05-testing-quality/quality-workflow ./06-performance/...
