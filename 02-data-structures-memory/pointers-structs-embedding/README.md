@@ -1,5 +1,7 @@
 # Punteros, receptores, `iota` y composición por embedding (`pointers-structs-embedding`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Go reemplaza la herencia de clases por **métodos sobre receptores explícitos (valor o puntero)**, **enumeraciones ligeras con `iota`** y **composición mediante *struct embedding***. Entender las reglas exactas de promoción de métodos y el comportamiento de receptores `nil` permite diseñar tipos expresivos sin fugar detalles internos en la API pública.

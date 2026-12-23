@@ -1,8 +1,10 @@
 # Artesanal Go
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 > **Learn it. Implement it. Understand it. Run it. Reuse it.**
 
-Repositorio técnico y guía práctica de ingeniería de software y backend con **Go**. Transforma el conocimiento de nueve libros de referencia sobre el lenguaje Go, concurrencia, rendimiento, arquitectura web, servicios cloud native y sistemas intensivos en datos en **explicaciones conceptuales, implementaciones ejecutables independientes, pruebas reproducibles y proyectos integrados**.
+Repositorio técnico y guía práctica bilingüe de ingeniería de software y backend con **Go 1.27**. Transforma el conocimiento de nueve libros de referencia sobre el lenguaje Go, concurrencia, rendimiento, arquitectura web, servicios cloud native y sistemas intensivos en datos en **explicaciones conceptuales, implementaciones ejecutables independientes, pruebas reproducibles y proyectos integrados**.
 
 ---
 
@@ -10,7 +12,7 @@ Repositorio técnico y guía práctica de ingeniería de software y backend con 
 
 Artesanal Go se organiza **por dominio técnico, no por libro**. Cada unidad enseña cómo pensar, diseñar, implementar, probar y operar software con Go:
 
-- **Go como lenguaje único de implementación:** toda la lógica de dominio, estructuras de datos, concurrencia, servicios, simulaciones y pruebas está escrita en Go.
+- **Go como lenguaje único de implementación:** toda la lógica de dominio, estructuras de datos, concurrencia, servicios, simulaciones y pruebas está escrita en Go con comentarios explicativos en **Español e Inglés**.
 - **Mecanismos internos y criterio arquitectónico:** cada concepto explica qué problema resuelve, cómo funciona bajo el capó, cuándo usarlo, cuándo evitarlo y sus *trade-offs*.
 - **Ejecución local 100 % autónoma:** ningún recorrido principal exige cuentas cloud, bases de datos instaladas, daemons de contenedores ni credenciales externas.
 
@@ -43,10 +45,10 @@ cp .env.example .env
 ### Comandos nativos multiplataforma (obligatorios de validación)
 
 ```powershell
-# Verificar formato, análisis estático y compilación completa
+# Verificar formato, análisis estático y compilación estática completa
 gofmt -l .
 go vet ./...
-go build ./...
+go build -trimpath ./...
 
 # Ejecutar toda la suite de pruebas y cobertura
 go test ./...
@@ -59,8 +61,8 @@ go test -cover ./...
 # Detector de carreras (requiere CGO_ENABLED=1 y compilador C, verificado en CI)
 go test -race ./...
 
-# Benchmarks con medición de asignaciones de memoria (sintaxis compatible con PowerShell y sh)
-go test -run '^$' -bench . -benchmem ./05-testing-quality/quality-workflow ./06-performance/experiments
+# Benchmarks con bucle moderno b.Loop() y medición de memoria (PowerShell y sh)
+go test -run '^$' -bench . -benchmem ./05-testing-quality/quality-workflow ./06-performance/...
 
 # Fuzzing acotado (ejemplo de 2 segundos)
 go test -run '^$' -fuzz FuzzNormalizeLabel -fuzztime 2s ./05-testing-quality/quality-workflow
@@ -71,6 +73,7 @@ go test -run '^$' -fuzz FuzzNormalizeLabel -fuzztime 2s ./05-testing-quality/qua
 ```sh
 make help
 make fmt
+make fmt-check
 make vet
 make test
 make test-race
@@ -83,9 +86,9 @@ make check
 
 ## 4. Política de dependencias
 
-1. **Prioridad absoluta a la biblioteca estándar de Go:** la totalidad de los dominios y proyectos (salvo la unidad específica de gRPC/Protobuf) utilizan **exclusivamente la biblioteca estándar** (`net/http`, `html/template`, `expvar`, `log/slog`, `crypto/tls`, `crypto/pbkdf2`, `crypto/hmac`, `testing`, `net/http/httptest`, `net/http/httputil`, `sync`, `sync/atomic`).
+1. **Prioridad absoluta a la biblioteca estándar de Go:** la totalidad de los dominios y proyectos (salvo la unidad específica de gRPC/Protobuf) utilizan **exclusivamente la biblioteca estándar de Go 1.27** (`net/http`, `html/template`, `expvar`, `log/slog`, `crypto/tls`, `crypto/pbkdf2`, `crypto/hmac`, `testing`, `net/http/httptest`, `net/http/httputil`, `sync`, `sync/atomic`, `slices`, `maps`).
 2. **Restricción estricta de terceros:** no se incorporan frameworks, routers, ORMs ni librerías ajenas al ecosistema oficial de Google.
-3. **Única dependencia externa permitida y auditada (Regla `0.3` de [AUDIT.md](AUDIT.md)):** únicamente en [10-networking-communication/grpc-protobuf](10-networking-communication/grpc-protobuf/README.md) se utilizan los módulos oficiales de Google `google.golang.org/protobuf v1.36.12` y `google.golang.org/grpc v1.86.0` (cuyas únicas dependencias transitivas en [go.mod](go.mod) son `google.golang.org/genproto/googleapis/rpc` y `golang.org/x/{net,sys,text}`, todas oficiales de Google / The Go Authors), con stubs versionados y transporte en memoria `bufconn` para ejecutar sin `protoc` ni puertos de red.
+3. **Única dependencia externa permitida y documentada:** únicamente en [10-networking-communication/grpc-protobuf](10-networking-communication/grpc-protobuf/README.md) se utilizan los módulos oficiales de Google `google.golang.org/protobuf v1.36.12` y `google.golang.org/grpc v1.86.0` (cuyas únicas dependencias transitivas en [go.mod](go.mod) son `google.golang.org/genproto/googleapis/rpc` y `golang.org/x/{net,sys,text}`, todas oficiales de Google / The Go Authors), con stubs versionados y transporte en memoria `bufconn` para ejecutar sin `protoc` ni puertos de red.
 
 ---
 
@@ -105,26 +108,26 @@ Cuando un concepto interactúa con bases de datos, brokers, correo, contenedores
 
 ## 6. Estructura del repositorio y estado de implementación
 
-| Dominio / Carpeta | Enfoque técnico | Unidades actuales | Estado real |
+| Dominio / Carpeta | Enfoque técnico | Unidades actuales | Estado |
 |---|---|---|---|
-| [00-foundations](00-foundations/README.md) | Entorno, módulos, paquete `main`, `embed.FS` y build tags | `first-program`, `tooling-embed-tags` | Completado y verificado (Hito 2) |
-| [01-go-language](01-go-language/README.md) | Control de flujo, shadowing, `range`, UTF-8/runas e interfaces | `control-flow`, `strings-runes-utf8`, `interfaces` | Completado y verificado (Hito 2) |
-| [02-data-structures-memory](02-data-structures-memory/README.md) | Arrays, slices, fugas de capacidad, maps, `iota` y embedding | `collections`, `slice-internals-leaks`, `pointers-structs-embedding` | Completado y verificado (Hito 2) |
-| [03-types-functions-errors](03-types-functions-errors/README.md) | Tipos, wrapping, Functional Options, `defer`, Generics y `reflect`/`unsafe` | `typed-errors`, `functions-closures-defer`, `generics`, `reflection-unsafe-notes` | Completado y verificado (Hito 2) |
-| [04-concurrency](04-concurrency/README.md) | Modelo de memoria, `sync`, canales CSP, `or`/`tee`/`bridge`, hedging y M:P:G | `safe-counter`, `memory-model-hazards`, `sync-primitives`, `worker-pool`, `csp-pipelines-fanout`, `channel-composition`, `concurrency-at-scale`, `scheduler-runtime` | Completado y verificado (Hito 3) |
-| [05-testing-quality](05-testing-quality/README.md) | Table-driven tests, `httptest`, fuzzing, benchmarks y calidad | `quality-workflow`, `http-testing` | Operativo y verificado |
-| [06-performance](06-performance/README.md) | Complejidad, trampas de benchmark, *Three Rs* (`sync.Pool`), AoS/SoA y *false sharing* | `experiments`, `benchmark-pitfalls`, `three-rs-optimization`, `memory-layout-alignment` | Completado y verificado (Hito 4) |
-| [07-data-models-storage](07-data-models-storage/README.md) | Índices, commit log segmentado, LSM vs B-Tree, OLTP/OLAP y esquemas | `model-index`, `append-log`, `segmented-commit-log`, `lsm-vs-btree`, `oltp-vs-olap-columnar`, `schema-evolution` | Completado y verificado (Hito 5) |
-| [08-data-systems](08-data-systems/README.md) | MVCC/SSI, replicación con lag/vectores, consistent hashing y CDC/Event-Time | `transaction-simulation`, `mvcc-isolation-anomalies`, `partition-replication`, `async-replication-conflicts`, `consistent-hashing-rebalance`, `batch-stream`, `stream-windows-cdc` | Completado y verificado (Hito 5) |
-| [09-distributed-systems](09-distributed-systems/README.md) | Descubrimiento, quórums, relojes/fencing, consenso Raft y pickers | `service-discovery`, `quorum`, `logical-clocks-leases`, `raft-consensus-sim`, `client-load-balancer` | Completado y verificado (Hito 6) |
-| [10-networking-communication](10-networking-communication/README.md) | HTTP/JSON, gRPC + Protobuf (`bufconn`), TLS/mTLS y autorización ACL | `http-json`, `grpc-protobuf`, `tls`, `mtls-acl-authz` | Completado y verificado (Hito 6) |
-| [11-web-development](11-web-development/README.md) | SSR `html/template` + CSRF, REST CRUD/`PATCH`, OCC (`409`), migraciones SQL y sesiones | `notes-api`, `session-cookie`, `html-templates-forms-csrf` | Completado y verificado (Hito 7) |
-| [12-security](12-security/README.md) | PBKDF2, JWT HMAC, RBAC, CORS, rate limit y tokens SHA-256 de activación/reset | `secure-api`, `token-activation-reset` | Completado y verificado (Hito 7) |
-| [13-resilience-scalability](13-resilience-scalability/README.md) | Idempotencia, retry, circuit breaker, throttle/debounce, load shedding, `/livez` vs `/readyz` y Hexagonal | `resilient-api`, `throttle-debounce-shedding`, `hexagonal-service` | Completado y verificado (Hito 7) |
-| [14-observability](14-observability/README.md) | `log/slog` JSON, `/metrics`, `expvar`, W3C `traceparent` + spans locales y flags | `observable-api`, `tracing-expvar` | Completado y verificado (Hito 7) |
+| [00-foundations](00-foundations/README.md) | Entorno, módulos, paquete `main`, `embed.FS` y build tags | `first-program`, `tooling-embed-tags` | Completado y verificado |
+| [01-go-language](01-go-language/README.md) | Control de flujo, shadowing, `range`, UTF-8/runas e interfaces | `control-flow`, `strings-runes-utf8`, `interfaces` | Completado y verificado |
+| [02-data-structures-memory](02-data-structures-memory/README.md) | Arrays, slices, fugas de capacidad, maps, `iota` y embedding | `collections`, `slice-internals-leaks`, `pointers-structs-embedding` | Completado y verificado |
+| [03-types-functions-errors](03-types-functions-errors/README.md) | Tipos, wrapping, Functional Options, `defer`, Generics y `reflect`/`unsafe` | `typed-errors`, `functions-closures-defer`, `generics`, `reflection-unsafe-notes` | Completado y verificado |
+| [04-concurrency](04-concurrency/README.md) | Modelo de memoria, `sync` (`wg.Go`), canales CSP, `or`/`tee`/`bridge`, hedging y M:P:G | `safe-counter`, `memory-model-hazards`, `sync-primitives`, `worker-pool`, `csp-pipelines-fanout`, `channel-composition`, `concurrency-at-scale`, `scheduler-runtime` | Completado y verificado |
+| [05-testing-quality](05-testing-quality/README.md) | Table-driven tests, `httptest`, fuzzing, benchmarks (`b.Loop`) y calidad | `quality-workflow`, `http-testing` | Completado y verificado |
+| [06-performance](06-performance/README.md) | Complejidad, trampas de benchmark, *Three Rs* (`sync.Pool`), AoS/SoA y *false sharing* | `experiments`, `benchmark-pitfalls`, `three-rs-optimization`, `memory-layout-alignment` | Completado y verificado |
+| [07-data-models-storage](07-data-models-storage/README.md) | Índices, commit log segmentado, LSM vs B-Tree, OLTP/OLAP y esquemas | `model-index`, `append-log`, `segmented-commit-log`, `lsm-vs-btree`, `oltp-vs-olap-columnar`, `schema-evolution` | Completado y verificado |
+| [08-data-systems](08-data-systems/README.md) | MVCC/SSI, replicación con lag/vectores, consistent hashing y CDC/Event-Time | `transaction-simulation`, `mvcc-isolation-anomalies`, `partition-replication`, `async-replication-conflicts`, `consistent-hashing-rebalance`, `batch-stream`, `stream-windows-cdc` | Completado y verificado |
+| [09-distributed-systems](09-distributed-systems/README.md) | Descubrimiento, quórums, relojes/fencing, consenso Raft y pickers | `service-discovery`, `quorum`, `logical-clocks-leases`, `raft-consensus-sim`, `client-load-balancer` | Completado y verificado |
+| [10-networking-communication](10-networking-communication/README.md) | HTTP/JSON, gRPC + Protobuf (`bufconn`), TLS/mTLS y autorización ACL | `http-json`, `grpc-protobuf`, `tls`, `mtls-acl-authz` | Completado y verificado |
+| [11-web-development](11-web-development/README.md) | SSR `html/template` + CSRF, REST CRUD/`PATCH`, OCC (`409`), migraciones SQL y sesiones | `notes-api`, `session-cookie`, `html-templates-forms-csrf` | Completado y verificado |
+| [12-security](12-security/README.md) | PBKDF2, JWT HMAC, RBAC, CORS, rate limit y tokens SHA-256 de activación/reset | `secure-api`, `token-activation-reset` | Completado y verificado |
+| [13-resilience-scalability](13-resilience-scalability/README.md) | Idempotencia, retry, circuit breaker, throttle/debounce, load shedding, `/livez` vs `/readyz` y Hexagonal | `resilient-api`, `throttle-debounce-shedding`, `hexagonal-service` | Completado y verificado |
+| [14-observability](14-observability/README.md) | `log/slog` JSON, `/metrics`, `expvar`, W3C `traceparent` + spans locales y flags | `observable-api`, `tracing-expvar` | Completado y verificado |
 | [15-configuration-deployment](15-configuration-deployment/README.md) | Dockerfile `scratch`, Kubernetes probes y Nginx verificados con fakes | `fake_platform_test.go` | Completado y verificado con `internal/platformfake` |
-| [projects](projects/README.md) | Los 8 sistemas integrados completos combinando los 16 dominios | `cloud-native-kv`, `movies-api`, `authentication-service`, `background-email-worker`, `resilient-http-client`, `observable-microservice`, `distributed-log`, `replicated-service` | 8/8 proyectos completados y verificados (Hito 8) |
-| [references](references/books.md) | Catálogo de los 9 libros, matriz de trazabilidad y omisiones | `books.md`, `traceability.md` | Completado y verificado |
+| [projects](projects/README.md) | Los 8 sistemas integrados completos combinando los 16 dominios | `cloud-native-kv`, `movies-api`, `authentication-service`, `background-email-worker`, `resilient-http-client`, `observable-microservice`, `distributed-log`, `replicated-service` | 8/8 proyectos completados y verificados |
+| [references](references/books.md) | Catálogo de los 9 libros, matriz de trazabilidad y omisiones | [books.md](references/books.md), [traceability.md](references/traceability.md) | Completado y verificado |
 
 ### Mapa de puertos locales (ejecución manual sin colisiones)
 
@@ -136,9 +139,9 @@ Cuando un concepto interactúa con bases de datos, brokers, correo, contenedores
 | `:8083` | *(fijo local)* | `./13-resilience-scalability/resilient-api` |
 | `:8084` | `OBSERVABILITY_ADDR` | `./14-observability/observable-api` |
 | `:8085` | `KV_ADDR` | `./projects/cloud-native-kv` |
-| `:8086` | *(fijo local)* | `./projects/movies-api` |
-| `:8087` | *(fijo local)* | `./projects/authentication-service` |
-| `:8088` | *(fijo local)* | `./projects/background-email-worker` |
+| `:8086` | `MOVIES_ADDR` | `./projects/movies-api` |
+| `:8087` | `AUTH_ADDR` | `./projects/authentication-service` |
+| `:8088` | `WORKER_ADDR` | `./projects/background-email-worker` |
 | `:8089` | `HTTP_JSON_ADDR` | `./10-networking-communication/http-json` |
 | `:8090` | `HTTP_TEST_ADDR` | `./05-testing-quality/http-testing` |
 | `:8091` | *(fijo local)* | `./11-web-development/html-templates-forms-csrf` |
@@ -148,10 +151,8 @@ Cuando un concepto interactúa con bases de datos, brokers, correo, contenedores
 
 ---
 
-## 7. Documentos de gobernanza y referencia
+## 7. Referencias y licencia
 
-- [AUDIT.md](AUDIT.md): contrato de auditoría técnica, pedagógica y de ejecución Go-first.
-- [IMPLEMENTATION.md](IMPLEMENTATION.md): arquitectura objetivo, estándares de documentación y hoja de ruta original.
 - [CONTEXT.md](CONTEXT.md): índice maestro de conceptos de los nueve libros de referencia.
 - [references/books.md](references/books.md) y [references/traceability.md](references/traceability.md): catálogo bibliográfico, matriz de trazabilidad y registro de omisiones justificadas.
 - [LICENSE](LICENSE): licencia del repositorio.

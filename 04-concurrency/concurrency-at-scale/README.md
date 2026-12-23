@@ -1,5 +1,7 @@
 # Concurrencia a escala: propagación de errores, Heartbeats, Hedging y Rate Limiting (`concurrency-at-scale`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 En sistemas concurrentes de producción no basta con intercambiar mensajes: las goroutines fallan, se quedan colgadas esperando dependencias lentas (*tail latency*) o reciben picos de tráfico superiores a la capacidad aguas abajo. **Libro 02 (*Concurrency in Go*, Cap. 07)** reúne cuatro patrones operativos para mantener sistemas concurrentes sanos bajo fallos y carga real.

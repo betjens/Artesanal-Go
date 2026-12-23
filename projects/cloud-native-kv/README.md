@@ -1,5 +1,7 @@
 # Cloud Native Key-Value Store
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Requisitos
 
 Go 1.27. No requiere paquetes externos (100 % biblioteca estándar).

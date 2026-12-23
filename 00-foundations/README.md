@@ -1,5 +1,7 @@
 # 00 — Fundamentos (`00-foundations`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Comprender cómo se organiza un módulo Go, cómo se compila y ejecuta un paquete `main` reproducible, cómo incrustar activos estáticos con `embed.FS`, cómo aislar variantes de compilación con *build tags* y cómo consultar metadatos del binario en tiempo de ejecución.

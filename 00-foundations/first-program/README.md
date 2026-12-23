@@ -1,5 +1,7 @@
 # Primer programa Go (`first-program`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Todo binario ejecutable en Go comienza en un paquete declarado como `package main` con una función `func main()` sin argumentos ni valores de retorno. Este punto de entrada único elimina ambigüedades sobre dónde arranca un proceso y permite que la herramienta `go build` / `go run` produzca un binario nativo autocontenido dentro de un módulo (`go.mod`).

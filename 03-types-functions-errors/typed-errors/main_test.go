@@ -1,3 +1,5 @@
+// ES: Pruebas unitarias de errors.Is, errors.As, errors.Join y captura de errores en Close diferido.
+// EN: Unit tests for errors.Is, errors.As, errors.Join, and deferred Close error capture.
 package main
 
 import (
@@ -6,13 +8,18 @@ import (
 	"testing"
 )
 
-// TestNewAgeAndValidationError verifica errors.Is (centinela) y errors.As (tipo estructurado).
+// ES: TestNewAgeAndValidationError verifica errors.Is con centinela y errors.As con tipo estructurado.
+// EN: TestNewAgeAndValidationError verifies errors.Is against a sentinel and errors.As against a structured type.
 func TestNewAgeAndValidationError(t *testing.T) {
+	// ES: Comprobamos primero una edad valida que alcanza la mayoria de edad.
+	// EN: First verify a valid age that meets the adulthood threshold.
 	age, err := NewAge(18)
 	if err != nil || !age.IsAdult() {
 		t.Fatalf("NewAge(18) = (%d, %v), adult=%t", age, err, age.IsAdult())
 	}
 
+	// ES: Luego forzamos una edad negativa e inspeccionamos tanto el centinela como ValidationError.
+	// EN: Next force a negative age and inspect both the sentinel error and ValidationError.
 	_, err = NewAge(-1)
 	if !errors.Is(err, ErrInvalidAge) {
 		t.Fatalf("errors.Is(%v, ErrInvalidAge) = false, want true", err)
@@ -23,7 +30,8 @@ func TestNewAgeAndValidationError(t *testing.T) {
 	}
 }
 
-// TestNewProfileJoinsMultipleValidationErrors verifica envoltorio multiple con errors.Join.
+// ES: TestNewProfileJoinsMultipleValidationErrors verifica la union de multiples errores con errors.Join.
+// EN: TestNewProfileJoinsMultipleValidationErrors verifies multi-error wrapping via errors.Join.
 func TestNewProfileJoinsMultipleValidationErrors(t *testing.T) {
 	_, err := NewProfile("   ", 200)
 	if err == nil {
@@ -34,15 +42,24 @@ func TestNewProfileJoinsMultipleValidationErrors(t *testing.T) {
 	}
 }
 
+// ES: failingWriteCloser simula un destino cuya escritura en memoria funciona pero falla al cerrar.
+// EN: failingWriteCloser simulates a sink whose in-memory write succeeds but fails upon Close.
 type failingWriteCloser struct {
 	bytes.Buffer
+	// ES: closeErr define el error artificial devuelto al invocar Close.
+	// EN: closeErr defines the synthetic error returned when Close is invoked.
 	closeErr error
 }
 
+// ES: Close devuelve el error simulado configurado en failingWriteCloser.
+// EN: Close returns the simulated error configured on failingWriteCloser.
 func (f *failingWriteCloser) Close() error { return f.closeErr }
 
-// TestExportProfileCapturesDeferredCloseError comprueba que un fallo en Close no se pierda.
+// ES: TestExportProfileCapturesDeferredCloseError comprueba que un fallo en Close no se pierda.
+// EN: TestExportProfileCapturesDeferredCloseError verifies that a deferred Close failure is not lost.
 func TestExportProfileCapturesDeferredCloseError(t *testing.T) {
+	// ES: Inyectamos un error de cierre y confirmamos que exportProfile lo propague envuelto.
+	// EN: Inject a close failure and confirm that exportProfile propagates it wrapped.
 	errDisk := errors.New("flush failed")
 	sink := &failingWriteCloser{closeErr: errDisk}
 	err := exportProfile(sink, Profile{Name: "Ada", Age: 30})

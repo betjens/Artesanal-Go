@@ -1,5 +1,7 @@
 # Primitivas `sync` avanzadas y `sync/atomic` (`sync-primitives`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Aunque los canales son la firma distintiva de Go, los paquetes estándar **`sync`** y **`sync/atomic`** ofrecen primitivas especializadas de memoria compartida que son más directas, legibles y eficientes cuando el problema no es transferir flujo de datos, sino **proteger estado interno, inicializar recursos perezosamente o difundir cambios de condición a múltiples observadores**.

@@ -1,3 +1,5 @@
+// ES: Paralelismo acotado por CPU y particionado en bloques sin contención sobre el planificador de Go.
+// EN: CPU-bounded parallelism and contention-free chunk partitioning on top of the Go scheduler.
 package main
 
 import (
@@ -6,12 +8,14 @@ import (
 	"sync"
 )
 
-// effectiveCPUWorkers ajusta el grado de paralelismo para tareas intensivas en CPU:
-// nunca crea mas particiones que len(values) ni excede GOMAXPROCS cuando workers <= 0.
+// ES: effectiveCPUWorkers ajusta el número de particiones según el tamaño de entrada y GOMAXPROCS.
+// EN: effectiveCPUWorkers clamps the partition count based on input length and GOMAXPROCS.
 func effectiveCPUWorkers(itemCount, requestedWorkers int) int {
 	if itemCount <= 0 {
 		return 0
 	}
+	// ES: Usa GOMAXPROCS cuando no se especifica un número explícito y evita crear workers vacíos.
+	// EN: Fall back to GOMAXPROCS when requestedWorkers <= 0 and avoid creating empty worker partitions.
 	workers := requestedWorkers
 	if workers <= 0 {
 		workers = runtime.GOMAXPROCS(0)
@@ -22,14 +26,15 @@ func effectiveCPUWorkers(itemCount, requestedWorkers int) int {
 	return workers
 }
 
-// ParallelChunkSum divide un calculo CPU-bound en bloques contiguos independientes.
-// Cada goroutine acumula en una variable local en su propia pila (cero contencion y cero false sharing)
-// y solo escribe su subtotal una vez al terminar.
+// ES: ParallelChunkSum divide una suma intensiva en CPU en sub-rangos disjuntos acumulados localmente en pila.
+// EN: ParallelChunkSum splits a CPU-bound sum into disjoint sub-slices accumulated locally on each stack.
 func ParallelChunkSum(values []int, requestedWorkers int) int {
 	workers := effectiveCPUWorkers(len(values), requestedWorkers)
 	if workers == 0 {
 		return 0
 	}
+	// ES: Atajo secuencial directo cuando solo se requiere un único worker efectivo.
+	// EN: Fast sequential path when only a single effective worker is needed.
 	if workers == 1 {
 		total := 0
 		for _, v := range values {
@@ -41,21 +46,22 @@ func ParallelChunkSum(values []int, requestedWorkers int) int {
 	partials := make([]int, workers)
 	chunkSize := (len(values) + workers - 1) / workers
 
+	// ES: Reparte bloques contiguos y escribe en partials[slot] una sola vez al terminar cada goroutine.
+	// EN: Partition contiguous chunks and write to partials[slot] only once when each goroutine finishes.
 	var wg sync.WaitGroup
-	for w := 0; w < workers; w++ {
+	for w := range workers {
 		start := w * chunkSize
 		if start >= len(values) {
 			break
 		}
-		end := start + chunkSize
-		if end > len(values) {
-			end = len(values)
-		}
+		end := min(start+chunkSize, len(values))
 
 		wg.Add(1)
 		go func(slot int, slice []int) {
 			defer wg.Done()
-			localSum := 0 // Acumulador en registro/pila: evita invalidar lineas de cache entre nucleos.
+			// ES: Acumulador local en registro o pila que evita invalidar líneas de caché entre núcleos.
+			// EN: Stack/register-local accumulator avoiding cross-core cache-line invalidation.
+			localSum := 0
 			for _, v := range slice {
 				localSum += v
 			}
@@ -64,6 +70,8 @@ func ParallelChunkSum(values []int, requestedWorkers int) int {
 	}
 	wg.Wait()
 
+	// ES: Reduce los subtotales independientes tras la barrera de sincronización.
+	// EN: Reduce the independent subtotals after the synchronization barrier.
 	total := 0
 	for _, partial := range partials {
 		total += partial
@@ -71,6 +79,8 @@ func ParallelChunkSum(values []int, requestedWorkers int) int {
 	return total
 }
 
+// ES: main suma los enteros del 1 al 100 usando tantos workers como núcleos lógicos expone GOMAXPROCS.
+// EN: main sums integers 1 through 100 using as many workers as logical cores reported by GOMAXPROCS.
 func main() {
 	data := make([]int, 100)
 	for i := range data {

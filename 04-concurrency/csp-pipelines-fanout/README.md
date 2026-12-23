@@ -1,5 +1,7 @@
 # Pipelines CSP, Confinement, Fan-out/Fan-in y Future (`csp-pipelines-fanout`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 La máxima derivada de *Communicating Sequential Processes* (CSP) en Go —*"No te comuniques compartiendo memoria; comparte memoria comunicándote"*— alcanza su mayor expresividad al conectar etapas independientes mediante canales de solo lectura (`<-chan T`). Esta unidad implementa cuatro patrones estructurales de **Libro 02 (*Concurrency in Go*)** y **Libro 07 (*Cloud Native Go*)**:

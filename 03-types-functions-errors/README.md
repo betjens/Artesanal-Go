@@ -1,5 +1,7 @@
 # 03 — Tipos, funciones y errores (`03-types-functions-errors`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Modelar invariantes y APIs expresivas en Go mediante tipos definidos, árboles de errores enriquecidos (`%w`, `errors.Join`, `errors.Is`, `errors.As`), funciones de orden superior, *Functional Options*, reglas exactas de `defer`/`recover`, programación genérica con restricciones de tipos y criterios rigurosos sobre reflexión, alineación en `unsafe` y aislamiento de `cgo`.

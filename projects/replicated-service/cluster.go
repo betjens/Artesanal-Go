@@ -1,38 +1,58 @@
+// ES: Paquete main implementa un clúster replicado de tres nodos con consenso por quórum, failover y balanceo de lecturas.
+// EN: Package main implements a three-node replicated cluster with quorum consensus, failover, and read load balancing.
 package main
 
 import (
 	"errors"
+	"maps"
 	"sync"
 )
 
-// NodeRole identifica el papel actual de un nodo dentro del protocolo de consenso por terminos.
+// ES: NodeRole identifica el papel actual de un nodo dentro del protocolo de consenso por términos.
+// EN: NodeRole identifies the current role of a node within the term-based consensus protocol.
 type NodeRole string
 
+// ES: Roles posibles de un nodo dentro de una réplica de consenso.
+// EN: Possible node roles within a consensus replica group.
 const (
-	RoleFollower  NodeRole = "follower"
+	// ES: RoleFollower indica un nodo seguidor que replica entradas confirmadas y sirve lecturas balanceadas.
+	// EN: RoleFollower indicates a follower node that replicates committed entries and serves load-balanced reads.
+	RoleFollower NodeRole = "follower"
+	// ES: RoleCandidate indica un nodo candidato solicitando votos para ganar liderazgo en un nuevo término.
+	// EN: RoleCandidate indicates a candidate node requesting votes to win leadership in a new term.
 	RoleCandidate NodeRole = "candidate"
-	RoleLeader    NodeRole = "leader"
+	// ES: RoleLeader indica el nodo líder autorizado para proponer y replicar escrituras por quórum.
+	// EN: RoleLeader indicates the leader node authorized to propose and replicate writes by quorum.
+	RoleLeader NodeRole = "leader"
 )
 
+// ES: Errores centinela devueltos por operaciones de consenso, quórum y topología del clúster.
+// EN: Sentinel errors returned by cluster consensus, quorum, and topology operations.
 var (
-	// ErrNotLeader indica que se propuso una escritura sobre un nodo que no es el lider activo.
+	// ES: ErrNotLeader indica que se propuso una escritura sobre un nodo que no es el líder activo.
+	// EN: ErrNotLeader indicates a write was proposed on a node that is not the active leader.
 	ErrNotLeader = errors.New("target node is not the active leader")
-	// ErrQuorumNotReached indica que la escritura o eleccion no alcanzo mayoria (>= 2 de 3 nodos).
+	// ES: ErrQuorumNotReached indica que la escritura o elección no alcanzó mayoría (>= 2 de 3 nodos).
+	// EN: ErrQuorumNotReached indicates that the write or election failed to reach a majority (>= 2 of 3 nodes).
 	ErrQuorumNotReached = errors.New("majority quorum not reached")
-	// ErrNoHealthyNode indica que ningun nodo saludable puede atender la lectura solicitada.
+	// ES: ErrNoHealthyNode indica que ningún nodo saludable puede atender la lectura solicitada.
+	// EN: ErrNoHealthyNode indicates that no healthy node can serve the requested read.
 	ErrNoHealthyNode = errors.New("no healthy replica available")
-	// ErrUnknownNode indica un identificador de nodo inexistente en la topologia.
+	// ES: ErrUnknownNode indica un identificador de nodo inexistente en la topología.
+	// EN: ErrUnknownNode indicates a node identifier that does not exist in the topology.
 	ErrUnknownNode = errors.New("unknown cluster node")
 )
 
-// LogEntry representa una mutacion clave-valor asociada al termino en que fue propuesta.
+// ES: LogEntry representa una mutación clave-valor asociada al término en que fue propuesta.
+// EN: LogEntry represents a key-value mutation tagged with the term in which it was proposed.
 type LogEntry struct {
 	Term  uint64 `json:"term"`
 	Key   string `json:"key"`
 	Value string `json:"value"`
 }
 
-// ReplicaNode modela el estado local de consenso y almacenamiento confirmado de un miembro del cluster.
+// ES: ReplicaNode modela el estado local de consenso y almacenamiento confirmado de un miembro del clúster.
+// EN: ReplicaNode models the local consensus state and committed storage of a cluster member.
 type ReplicaNode struct {
 	ID          string
 	Role        NodeRole
@@ -45,6 +65,8 @@ type ReplicaNode struct {
 	InFlight    int
 }
 
+// ES: newReplicaNode construye un nodo seguidor saludable con registro vacío y sin entradas confirmadas.
+// EN: newReplicaNode constructs a healthy follower node with an empty log and no committed entries.
 func newReplicaNode(id string) *ReplicaNode {
 	return &ReplicaNode{
 		ID:          id,
@@ -55,6 +77,8 @@ func newReplicaNode(id string) *ReplicaNode {
 	}
 }
 
+// ES: lastLogIndexAndTerm devuelve el índice y término de la última entrada del log local, o (-1, 0) si está vacío.
+// EN: lastLogIndexAndTerm returns the index and term of the last local log entry, or (-1, 0) when empty.
 func (n *ReplicaNode) lastLogIndexAndTerm() (int, uint64) {
 	if len(n.Log) == 0 {
 		return -1, 0
@@ -63,6 +87,8 @@ func (n *ReplicaNode) lastLogIndexAndTerm() (int, uint64) {
 	return idx, n.Log[idx].Term
 }
 
+// ES: stepDownIfHigherTerm degrada el nodo a seguidor y limpia su voto si observa un término remoto superior.
+// EN: stepDownIfHigherTerm demotes the node to follower and clears its vote upon observing a higher remote term.
 func (n *ReplicaNode) stepDownIfHigherTerm(remoteTerm uint64) {
 	if remoteTerm > n.CurrentTerm {
 		n.CurrentTerm = remoteTerm
@@ -71,6 +97,8 @@ func (n *ReplicaNode) stepDownIfHigherTerm(remoteTerm uint64) {
 	}
 }
 
+// ES: rebuildCommittedStore materializa en el mapa local únicamente las entradas del log hasta CommitIndex.
+// EN: rebuildCommittedStore materializes into the local map only log entries up to CommitIndex.
 func (n *ReplicaNode) rebuildCommittedStore() {
 	clearMap := make(map[string]string, len(n.Store))
 	for i := 0; i <= n.CommitIndex && i < len(n.Log); i++ {
@@ -79,6 +107,8 @@ func (n *ReplicaNode) rebuildCommittedStore() {
 	n.Store = clearMap
 }
 
+// ES: voteRequest encapsula los parámetros de solicitud de voto durante una elección de líder.
+// EN: voteRequest encapsulates the vote request parameters during a leader election.
 type voteRequest struct {
 	term         uint64
 	candidateID  string
@@ -86,16 +116,25 @@ type voteRequest struct {
 	lastLogTerm  uint64
 }
 
+// ES: voteResponse comunica el término actual del votante y si otorgó su voto al candidato.
+// EN: voteResponse reports the voter's current term and whether it granted its vote to the candidate.
 type voteResponse struct {
 	term        uint64
 	voteGranted bool
 }
 
+// ES: handleVoteRequest evalúa una petición de voto verificando monotonía de término y frescura del log.
+// EN: handleVoteRequest evaluates a vote request checking term monotonicity and log up-to-dateness.
 func (n *ReplicaNode) handleVoteRequest(req voteRequest) voteResponse {
+	// ES: Actualiza término local si el candidato trae uno mayor y rechaza términos obsoletos.
+	// EN: Advance local term if the candidate brings a higher one and reject stale terms.
 	n.stepDownIfHigherTerm(req.term)
 	if req.term < n.CurrentTerm {
 		return voteResponse{term: n.CurrentTerm, voteGranted: false}
 	}
+
+	// ES: Concede el voto solo si aún no votó por otro candidato y el log remoto está al día.
+	// EN: Grant the vote only if not already voted for another candidate and the remote log is up to date.
 	canVote := n.VotedFor == "" || n.VotedFor == req.candidateID
 	myIdx, myTerm := n.lastLogIndexAndTerm()
 	upToDate := req.lastLogTerm > myTerm || (req.lastLogTerm == myTerm && req.lastLogIndex >= myIdx)
@@ -107,6 +146,8 @@ func (n *ReplicaNode) handleVoteRequest(req voteRequest) voteResponse {
 	return voteResponse{term: n.CurrentTerm, voteGranted: false}
 }
 
+// ES: appendRequest transporta entradas a replicar y el índice confirmado actual del líder.
+// EN: appendRequest carries log entries to replicate along with the leader's current commit index.
 type appendRequest struct {
 	term         uint64
 	leaderID     string
@@ -116,12 +157,18 @@ type appendRequest struct {
 	leaderCommit int
 }
 
+// ES: appendResponse informa si el seguidor aceptó la replicación y su término vigente.
+// EN: appendResponse reports whether the follower accepted the replication and its current term.
 type appendResponse struct {
 	term    uint64
 	success bool
 }
 
+// ES: handleAppendEntries reconcilia el log del seguidor con el líder, truncando entradas divergentes no confirmadas.
+// EN: handleAppendEntries reconciles the follower log with the leader, truncating divergent uncommitted entries.
 func (n *ReplicaNode) handleAppendEntries(req appendRequest) appendResponse {
+	// ES: Verifica el término del líder y comprueba coincidencia en la entrada previa del log.
+	// EN: Verify the leader term and check consistency at the previous log entry.
 	n.stepDownIfHigherTerm(req.term)
 	if req.term < n.CurrentTerm {
 		return appendResponse{term: n.CurrentTerm, success: false}
@@ -139,7 +186,8 @@ func (n *ReplicaNode) handleAppendEntries(req appendRequest) appendResponse {
 		pos := insertPos + i
 		if pos < len(n.Log) {
 			if n.Log[pos].Term != entry.Term {
-				// Trunca entradas divergentes no confirmadas de un lider antiguo aislado.
+				// ES: Trunca entradas divergentes no confirmadas provenientes de un líder antiguo aislado.
+				// EN: Truncate divergent uncommitted entries originating from an isolated old leader.
 				n.Log = append([]LogEntry(nil), n.Log[:pos]...)
 				n.Log = append(n.Log, entry)
 			}
@@ -148,19 +196,18 @@ func (n *ReplicaNode) handleAppendEntries(req appendRequest) appendResponse {
 		}
 	}
 
+	// ES: Avanza el índice confirmado y reconstruye el almacén clave-valor materializado.
+	// EN: Advance the commit index and rebuild the materialized key-value store.
 	if req.leaderCommit > n.CommitIndex {
 		lastIdx := len(n.Log) - 1
-		if req.leaderCommit < lastIdx {
-			n.CommitIndex = req.leaderCommit
-		} else {
-			n.CommitIndex = lastIdx
-		}
+		n.CommitIndex = min(req.leaderCommit, lastIdx)
 	}
 	n.rebuildCommittedStore()
 	return appendResponse{term: n.CurrentTerm, success: true}
 }
 
-// NodeStatus describe el estado observable de un nodo para diagnostico y pruebas.
+// ES: NodeStatus describe el estado observable de un nodo individual para diagnóstico y pruebas.
+// EN: NodeStatus describes the observable state of an individual node for diagnostics and testing.
 type NodeStatus struct {
 	ID            string            `json:"id"`
 	Role          NodeRole          `json:"role"`
@@ -172,7 +219,8 @@ type NodeStatus struct {
 	CommittedData map[string]string `json:"committed_data"`
 }
 
-// ClusterStatus resume la topologia actual del cluster replicado de 3 nodos.
+// ES: ClusterStatus resume la topología actual y el estado de consenso del clúster de tres nodos.
+// EN: ClusterStatus summarizes the current topology and consensus state of the three-node cluster.
 type ClusterStatus struct {
 	LeaderID   string       `json:"leader_id"`
 	Term       uint64       `json:"term"`
@@ -180,7 +228,8 @@ type ClusterStatus struct {
 	Nodes      []NodeStatus `json:"nodes"`
 }
 
-// WriteResult detalla el resultado confirmado por mayoria de una escritura.
+// ES: WriteResult detalla el resultado confirmado por mayoría de una escritura replicada.
+// EN: WriteResult details the majority-committed result of a replicated write.
 type WriteResult struct {
 	Key         string `json:"key"`
 	Value       string `json:"value"`
@@ -189,7 +238,8 @@ type WriteResult struct {
 	CommitIndex int    `json:"commit_index"`
 }
 
-// ReadResult detalla el valor leido y el nodo seleccionado por el balanceador del cliente.
+// ES: ReadResult detalla el valor leído y la réplica seleccionada por el balanceador de lecturas.
+// EN: ReadResult details the read value and the replica chosen by the read load balancer.
 type ReadResult struct {
 	Key      string   `json:"key"`
 	Value    string   `json:"value"`
@@ -198,7 +248,8 @@ type ReadResult struct {
 	Term     uint64   `json:"term"`
 }
 
-// Cluster coordina un conjunto determinista de 3 nodos (n1, n2, n3) con quórum, failover y balanceo de lecturas.
+// ES: Cluster coordina un conjunto determinista de tres nodos (n1, n2, n3) con quórum, failover y balanceo de lecturas.
+// EN: Cluster coordinates a deterministic three-node set (n1, n2, n3) with quorum, failover, and read balancing.
 type Cluster struct {
 	mu       sync.Mutex
 	order    []string
@@ -208,8 +259,11 @@ type Cluster struct {
 	rrCursor int
 }
 
-// NewCluster inicializa los 3 nodos (n1, n2, n3) y elige a n1 como lider inicial en el termino 1.
+// ES: NewCluster inicializa los tres nodos (n1, n2, n3) y elige a n1 como líder inicial en el término 1.
+// EN: NewCluster initializes the three nodes (n1, n2, n3) and elects n1 as the initial leader in term 1.
 func NewCluster() *Cluster {
+	// ES: Crea las instancias de nodos y dispara la elección inicial sobre n1.
+	// EN: Create the node instances and trigger the initial election on n1.
 	ids := []string{"n1", "n2", "n3"}
 	c := &Cluster{
 		order:   ids,
@@ -223,11 +277,17 @@ func NewCluster() *Cluster {
 	return c
 }
 
+// ES: quorumSize calcula el tamaño de mayoría estricta requerido para elecciones y escrituras.
+// EN: quorumSize calculates the strict majority size required for elections and writes.
 func (c *Cluster) quorumSize() int {
 	return len(c.order)/2 + 1
 }
 
+// ES: canCommunicateLocked verifica si dos nodos existen, están saludables y no sufren partición de red entre sí.
+// EN: canCommunicateLocked checks whether two nodes exist, are healthy, and have no network partition between them.
 func (c *Cluster) canCommunicateLocked(a, b string) bool {
+	// ES: Comprueba salud de ambos extremos y ausencia de bloqueo bidireccional simulado.
+	// EN: Verify health of both endpoints and absence of simulated bidirectional link blocks.
 	na, okA := c.nodes[a]
 	nb, okB := c.nodes[b]
 	if !okA || !okB || !na.Healthy || !nb.Healthy {
@@ -236,6 +296,8 @@ func (c *Cluster) canCommunicateLocked(a, b string) bool {
 	return !c.blocked[a][b] && !c.blocked[b][a]
 }
 
+// ES: isNodeIsolatedLocked determina si un nodo tiene bloqueados todos sus enlaces con el resto del clúster.
+// EN: isNodeIsolatedLocked determines whether a node has all links blocked to the rest of the cluster.
 func (c *Cluster) isNodeIsolatedLocked(id string) bool {
 	peersReachable := 0
 	for _, other := range c.order {
@@ -249,8 +311,11 @@ func (c *Cluster) isNodeIsolatedLocked(id string) bool {
 	return peersReachable == 0
 }
 
-// IsolateNode corta todos los enlaces de red entre nodeID y los demas miembros del cluster.
+// ES: IsolateNode corta todos los enlaces de red entre nodeID y los demás miembros del clúster.
+// EN: IsolateNode severs all network links between nodeID and the remaining cluster members.
 func (c *Cluster) IsolateNode(nodeID string) error {
+	// ES: Valida el nodo bajo bloqueo y registra bloqueos simétricos hacia cada par.
+	// EN: Validate the node under lock and record symmetric link blocks toward every peer.
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if _, ok := c.nodes[nodeID]; !ok {
@@ -272,8 +337,11 @@ func (c *Cluster) IsolateNode(nodeID string) error {
 	return nil
 }
 
-// ReconnectNode restaura la conectividad de red de nodeID y sincroniza el estado confirmado desde el lider vigente.
+// ES: ReconnectNode restaura la conectividad de red de nodeID y sincroniza el estado confirmado desde el líder vigente.
+// EN: ReconnectNode restores network connectivity for nodeID and syncs committed state from the active leader.
 func (c *Cluster) ReconnectNode(nodeID string) error {
+	// ES: Elimina las reglas de partición asociadas al nodo y propaga entradas desde el líder de mayor término.
+	// EN: Remove partition rules tied to the node and propagate entries from the highest-term leader.
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if _, ok := c.nodes[nodeID]; !ok {
@@ -287,16 +355,22 @@ func (c *Cluster) ReconnectNode(nodeID string) error {
 	return nil
 }
 
-// HealAll elimina todas las particiones de red y converge a todos los miembros alcanzables.
+// ES: HealAll elimina todas las particiones de red simuladas y converge a todos los miembros alcanzables.
+// EN: HealAll clears all simulated network partitions and converges all reachable members.
 func (c *Cluster) HealAll() {
+	// ES: Reinicia la matriz de enlaces bloqueados y replica el estado confirmado vigente.
+	// EN: Reset the blocked link matrix and replicate the current committed state.
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.blocked = make(map[string]map[string]bool)
 	c.syncFromHighestLeaderLocked()
 }
 
-// SetNodeHealthy modifica la disponibilidad operativa simulada de un nodo individual.
+// ES: SetNodeHealthy modifica la disponibilidad operativa simulada de un nodo individual.
+// EN: SetNodeHealthy updates the simulated operational health of an individual node.
 func (c *Cluster) SetNodeHealthy(nodeID string, healthy bool) error {
+	// ES: Actualiza la bandera de salud y resincroniza el nodo cuando vuelve a estar sano.
+	// EN: Update the health flag and resync the node when it becomes healthy again.
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	node, ok := c.nodes[nodeID]
@@ -310,8 +384,11 @@ func (c *Cluster) SetNodeHealthy(nodeID string, healthy bool) error {
 	return nil
 }
 
-// SetNodeInFlight permite simular carga en vuelo para verificar el picker Least-In-Flight en pruebas.
+// ES: SetNodeInFlight permite simular carga en vuelo para verificar el selector Least-In-Flight en pruebas.
+// EN: SetNodeInFlight allows simulating in-flight load to verify the Least-In-Flight picker in tests.
 func (c *Cluster) SetNodeInFlight(nodeID string, inFlight int) error {
+	// ES: Fija el contador de solicitudes activas sobre el nodo especificado bajo exclusión mutua.
+	// EN: Set the active in-flight request counter on the specified node under mutual exclusion.
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	node, ok := c.nodes[nodeID]
@@ -322,6 +399,8 @@ func (c *Cluster) SetNodeInFlight(nodeID string, inFlight int) error {
 	return nil
 }
 
+// ES: syncFromHighestLeaderLocked localiza al líder saludable de mayor término y difunde su log a los pares conectados.
+// EN: syncFromHighestLeaderLocked locates the highest-term healthy leader and broadcasts its log to connected peers.
 func (c *Cluster) syncFromHighestLeaderLocked() {
 	var bestLeader *ReplicaNode
 	for _, id := range c.order {
@@ -338,8 +417,11 @@ func (c *Cluster) syncFromHighestLeaderLocked() {
 	}
 }
 
-// ElectLeader dispara una eleccion determinista con candidateID en term + 1 exigiendo mayoria (>= 2 de 3).
+// ES: ElectLeader dispara una elección determinista con candidateID exigiendo mayoría (>= 2 de 3).
+// EN: ElectLeader triggers a deterministic election with candidateID requiring a majority (>= 2 of 3).
 func (c *Cluster) ElectLeader(candidateID string) (bool, error) {
+	// ES: Valida la existencia del candidato antes de ejecutar la elección bajo cerrojo.
+	// EN: Validate candidate existence before running the election under lock.
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if _, ok := c.nodes[candidateID]; !ok {
@@ -348,13 +430,16 @@ func (c *Cluster) ElectLeader(candidateID string) (bool, error) {
 	return c.electLeaderLocked(candidateID)
 }
 
+// ES: electLeaderLocked ejecuta una ronda de votación para candidateID en el siguiente término monótono.
+// EN: electLeaderLocked runs a voting round for candidateID in the next monotonic term.
 func (c *Cluster) electLeaderLocked(candidateID string) (bool, error) {
 	cand := c.nodes[candidateID]
 	if !cand.Healthy {
 		return false, ErrQuorumNotReached
 	}
 
-	// Usamos el mayor termino conocido entre los pares alcanzables + 1 para garantizar progreso monotono.
+	// ES: Usa el mayor término conocido entre los pares alcanzables más 1 para garantizar progreso monótono.
+	// EN: Use the highest known term among reachable peers plus 1 to guarantee monotonic progress.
 	nextTerm := cand.CurrentTerm + 1
 	for _, peerID := range c.order {
 		if peerID != candidateID && c.canCommunicateLocked(candidateID, peerID) {
@@ -364,6 +449,8 @@ func (c *Cluster) electLeaderLocked(candidateID string) (bool, error) {
 		}
 	}
 
+	// ES: Transiciona a candidato, vota por sí mismo y solicita votos a los nodos alcanzables.
+	// EN: Transition to candidate, vote for self, and request votes from reachable peers.
 	cand.CurrentTerm = nextTerm
 	cand.Role = RoleCandidate
 	cand.VotedFor = cand.ID
@@ -391,6 +478,8 @@ func (c *Cluster) electLeaderLocked(candidateID string) (bool, error) {
 		}
 	}
 
+	// ES: Si alcanza quórum se proclama líder y sincroniza su log; de lo contrario vuelve a seguidor.
+	// EN: Upon reaching quorum become leader and sync logs; otherwise step back to follower.
 	if cand.Role == RoleCandidate && votes >= c.quorumSize() {
 		cand.Role = RoleLeader
 		c.leaderID = cand.ID
@@ -401,7 +490,11 @@ func (c *Cluster) electLeaderLocked(candidateID string) (bool, error) {
 	return false, ErrQuorumNotReached
 }
 
+// ES: broadcastAppendLocked replica el log del líder hacia cada seguidor alcanzable retrocediendo prevLogIndex si difieren.
+// EN: broadcastAppendLocked replicates the leader log to each reachable follower, decrementing prevLogIndex on mismatch.
 func (c *Cluster) broadcastAppendLocked(leaderID string) int {
+	// ES: Verifica que el emisor siga siendo un líder saludable y cuenta su propia confirmación local.
+	// EN: Verify the sender is still a healthy leader and count its own local acknowledgment.
 	leader := c.nodes[leaderID]
 	if !leader.Healthy || leader.Role != RoleLeader {
 		return 0
@@ -412,6 +505,8 @@ func (c *Cluster) broadcastAppendLocked(leaderID string) int {
 			continue
 		}
 		peer := c.nodes[peerID]
+		// ES: Retrocede el punto de anclaje hasta encontrar el prefijo común con el seguidor.
+		// EN: Walk backward from the log tail until finding the common prefix with the follower.
 		for prev := len(leader.Log) - 1; prev >= -1; prev-- {
 			var prevTerm uint64
 			if prev >= 0 {
@@ -439,9 +534,11 @@ func (c *Cluster) broadcastAppendLocked(leaderID string) int {
 	return acks
 }
 
-// ProposeOnNode intenta replicar una escritura directamente desde nodeID sin failover automatico.
-// Util para demostrar que un lider antiguo aislado en minoria NO puede confirmar escrituras.
+// ES: ProposeOnNode intenta replicar una escritura directamente desde nodeID sin failover automático.
+// EN: ProposeOnNode attempts to replicate a write directly from nodeID without automatic failover.
 func (c *Cluster) ProposeOnNode(nodeID, key, value string) (WriteResult, error) {
+	// ES: Comprueba que el identificador pertenezca al clúster antes de proponer en ese nodo.
+	// EN: Check that the identifier belongs to the cluster before proposing on that node.
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if _, ok := c.nodes[nodeID]; !ok {
@@ -450,7 +547,11 @@ func (c *Cluster) ProposeOnNode(nodeID, key, value string) (WriteResult, error) 
 	return c.proposeOnNodeLocked(nodeID, key, value)
 }
 
+// ES: proposeOnNodeLocked añade una entrada al líder indicado y solo la confirma si obtiene quórum de réplicas.
+// EN: proposeOnNodeLocked appends an entry on the given leader and commits it only if a replica quorum acknowledges it.
 func (c *Cluster) proposeOnNodeLocked(nodeID, key, value string) (WriteResult, error) {
+	// ES: Rechaza la escritura si el nodo objetivo está caído o no ostenta el rol de líder.
+	// EN: Reject the write if the target node is unhealthy or does not hold the leader role.
 	leader := c.nodes[nodeID]
 	if !leader.Healthy || leader.Role != RoleLeader {
 		return WriteResult{}, ErrNotLeader
@@ -461,11 +562,15 @@ func (c *Cluster) proposeOnNodeLocked(nodeID, key, value string) (WriteResult, e
 		Value: value,
 	})
 
+	// ES: Difunde la entrada a los seguidores y verifica si se alcanzó mayoría de confirmaciones.
+	// EN: Broadcast the entry to followers and check whether a majority of acknowledgments was reached.
 	acks := c.broadcastAppendLocked(nodeID)
 	if leader.Role != RoleLeader || acks < c.quorumSize() {
 		return WriteResult{}, ErrQuorumNotReached
 	}
 
+	// ES: Avanza CommitIndex en el líder y notifica el nuevo índice confirmado a los seguidores.
+	// EN: Advance CommitIndex on the leader and notify followers of the newly committed index.
 	leader.CommitIndex = len(leader.Log) - 1
 	leader.rebuildCommittedStore()
 	c.broadcastAppendLocked(nodeID)
@@ -479,8 +584,8 @@ func (c *Cluster) proposeOnNodeLocked(nodeID, key, value string) (WriteResult, e
 	}, nil
 }
 
-// Write actua como coordinador/cliente con descubrimiento y failover: envia la escritura al lider activo
-// y, si este quedo aislado o caido, promueve eleccion en la mayoria restante antes de reintentar.
+// ES: Write envía la escritura al líder activo y ejecuta failover eligiendo nuevo líder en la mayoría si el actual falló.
+// EN: Write sends the write to the active leader and fails over by electing a new leader in the majority if needed.
 func (c *Cluster) Write(key, value string) (WriteResult, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -491,7 +596,8 @@ func (c *Cluster) Write(key, value string) (WriteResult, error) {
 		}
 	}
 
-	// El lider conocido fallo o quedo en minoria: intentamos elegir nuevo lider en la particion mayoritaria.
+	// ES: El líder conocido falló o quedó en minoría: intenta elegir nuevo líder en la partición mayoritaria.
+	// EN: The known leader failed or is in a minority: try electing a new leader in the majority partition.
 	previousLeader := c.leaderID
 	for _, candidateID := range c.order {
 		if candidateID == previousLeader {
@@ -501,7 +607,9 @@ func (c *Cluster) Write(key, value string) (WriteResult, error) {
 			return c.proposeOnNodeLocked(c.leaderID, key, value)
 		}
 	}
-	// Ultimo intento por si el propio previousLeader recupero quórum.
+
+	// ES: Último intento sobre el líder previo por si recuperó conectividad y quórum.
+	// EN: Final attempt on the previous leader in case it regained connectivity and quorum.
 	if previousLeader != "" {
 		if elected, _ := c.electLeaderLocked(previousLeader); elected {
 			return c.proposeOnNodeLocked(c.leaderID, key, value)
@@ -510,8 +618,11 @@ func (c *Cluster) Write(key, value string) (WriteResult, error) {
 	return WriteResult{}, ErrQuorumNotReached
 }
 
-// Read balancea lecturas entre seguidores saludables alcanzables (Least-In-Flight + round-robin) con fallback al lider.
+// ES: Read balancea lecturas entre seguidores saludables alcanzables (Least-In-Flight + round-robin) con respaldo al líder.
+// EN: Read load-balances reads across healthy reachable followers (Least-In-Flight + round-robin) with leader fallback.
 func (c *Cluster) Read(key string) (ReadResult, bool, error) {
+	// ES: Selecciona primero un seguidor elegible y recurre al líder si no hay seguidores disponibles.
+	// EN: Pick an eligible follower first and fall back to the leader if no followers are available.
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -523,6 +634,8 @@ func (c *Cluster) Read(key string) (ReadResult, bool, error) {
 		return ReadResult{}, false, ErrNoHealthyNode
 	}
 
+	// ES: Contabiliza la lectura en vuelo sobre la réplica elegida y consulta su estado confirmado.
+	// EN: Track the in-flight read on the selected replica and query its committed store.
 	target.InFlight++
 	val, exists := target.Store[key]
 	target.InFlight--
@@ -539,17 +652,20 @@ func (c *Cluster) Read(key string) (ReadResult, bool, error) {
 	}, true, nil
 }
 
+// ES: pickReadReplicaLocked escoge la réplica saludable no aislada con menor carga en vuelo avanzando el cursor circular.
+// EN: pickReadReplicaLocked picks the non-isolated healthy replica with the lowest in-flight load while advancing the round-robin cursor.
 func (c *Cluster) pickReadReplicaLocked(allowLeader bool) *ReplicaNode {
 	n := len(c.order)
 	bestIdx := -1
-	for offset := 0; offset < n; offset++ {
+	for offset := range n {
 		idx := (c.rrCursor + offset) % n
 		id := c.order[idx]
 		node := c.nodes[id]
 		if !node.Healthy {
 			continue
 		}
-		// Evita leer de un seguidor/lider completamente aislado cuando existen otros nodos en el cluster.
+		// ES: Evita leer de un nodo completamente aislado cuando existen otros miembros en el clúster.
+		// EN: Avoid reading from a completely isolated node when other cluster members exist.
 		if c.isNodeIsolatedLocked(id) {
 			continue
 		}
@@ -561,7 +677,8 @@ func (c *Cluster) pickReadReplicaLocked(allowLeader bool) *ReplicaNode {
 		}
 	}
 	if bestIdx == -1 {
-		// Si un unico nodo sano sobrevive aislado y allowLeader=true, permite fallback solo si es lider o unica replica.
+		// ES: Si solo sobrevive aislado el líder saludable y allowLeader es verdadero, permite respaldo de lectura.
+		// EN: If only the healthy leader survives in isolation and allowLeader is true, permit read fallback.
 		if allowLeader {
 			for idx, id := range c.order {
 				if c.nodes[id].Healthy && id == c.leaderID {
@@ -578,8 +695,11 @@ func (c *Cluster) pickReadReplicaLocked(allowLeader bool) *ReplicaNode {
 	return c.nodes[c.order[bestIdx]]
 }
 
-// Status devuelve una instantanea completa e inmutable del estado de los 3 nodos del cluster.
+// ES: Status devuelve una instantánea completa e inmutable del estado de los tres nodos del clúster.
+// EN: Status returns a complete, immutable snapshot of the state of all three cluster nodes.
 func (c *Cluster) Status() ClusterStatus {
+	// ES: Clona los datos confirmados y metadatos de cada nodo bajo exclusión mutua.
+	// EN: Clone committed data and metadata for each node under mutual exclusion.
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -591,9 +711,7 @@ func (c *Cluster) Status() ClusterStatus {
 			currentTerm = n.CurrentTerm
 		}
 		copiedStore := make(map[string]string, len(n.Store))
-		for k, v := range n.Store {
-			copiedStore[k] = v
-		}
+		maps.Copy(copiedStore, n.Store)
 		outNodes = append(outNodes, NodeStatus{
 			ID:            n.ID,
 			Role:          n.Role,

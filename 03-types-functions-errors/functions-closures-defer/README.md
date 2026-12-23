@@ -1,5 +1,7 @@
 # Funciones, closures, Functional Options y `defer`/`recover` (`functions-closures-defer`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Las funciones en Go son **valores de primera clase**: pueden recibirse como parámetros, devolverse desde otras funciones, capturar variables de su entorno léxico (**closures**) y aceptar argumentos variádicos (`...T`). Combinadas con **`defer`** (limpieza determinista al salir de la función) y **`recover`** (confinamiento de `panic` en fronteras de subsistema), permiten construir APIs extensibles y gestión robusta de recursos.

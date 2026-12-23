@@ -1,3 +1,5 @@
+// ES: Pruebas unitarias de handshake TLS mutuo (mTLS) verificando certificados X.509 de servidor y cliente contra una CA efimera.
+// EN: Unit tests for mutual TLS (mTLS) handshakes verifying server and client X.509 certificates against an ephemeral CA.
 package main
 
 import (
@@ -14,9 +16,12 @@ import (
 	"time"
 )
 
-// makeTestCertificate crea una credencial firmada por la CA de pruebas.
+// ES: makeTestCertificate genera un par de claves ECDSA y firma un certificado X.509 para servidor o cliente con la CA dada.
+// EN: makeTestCertificate generates an ECDSA key pair and signs a server or client X.509 certificate using the given CA.
 func makeTestCertificate(t *testing.T, ca *x509.Certificate, caKey *ecdsa.PrivateKey, serial int64, usage x509.ExtKeyUsage) tls.Certificate {
 	t.Helper()
+	// ES: Generamos la clave privada P-256 y definimos la vigencia y uso extendido del certificado.
+	// EN: Generate a P-256 private key and configure certificate validity window and extended key usage.
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatalf("generate key: %v", err)
@@ -32,6 +37,8 @@ func makeTestCertificate(t *testing.T, ca *x509.Certificate, caKey *ecdsa.Privat
 	if usage == x509.ExtKeyUsageServerAuth {
 		template.DNSNames = []string{"localhost"}
 	}
+	// ES: Emitimos el certificado DER firmado por la CA y empaquetamos certificado y clave en bloques PEM.
+	// EN: Issue the CA-signed DER certificate and package both certificate and key into PEM blocks.
 	der, err := x509.CreateCertificate(rand.Reader, template, ca, &key.PublicKey, caKey)
 	if err != nil {
 		t.Fatalf("create certificate: %v", err)
@@ -49,8 +56,11 @@ func makeTestCertificate(t *testing.T, ca *x509.Certificate, caKey *ecdsa.Privat
 	return certificate
 }
 
-// TestMutualTLS exige certificado de cliente y verifica ambos extremos con una CA de pruebas.
+// ES: TestMutualTLS exige certificado de cliente valido y verifica autenticacion bidireccional con una CA de pruebas.
+// EN: TestMutualTLS enforces a valid client certificate and verifies bidirectional authentication against a test CA.
 func TestMutualTLS(t *testing.T) {
+	// ES: Construimos la autoridad certificadora raiz autofirmada y el pool de confianza compartido.
+	// EN: Build the self-signed root certificate authority and the shared trust pool.
 	caKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatalf("generate CA key: %v", err)
@@ -76,6 +86,8 @@ func TestMutualTLS(t *testing.T) {
 	serverCertificate := makeTestCertificate(t, ca, caKey, 2, x509.ExtKeyUsageServerAuth)
 	clientCertificate := makeTestCertificate(t, ca, caKey, 3, x509.ExtKeyUsageClientAuth)
 
+	// ES: Levantamos un servidor HTTPS local que exige certificado de cliente firmado por trustedCA.
+	// EN: Start a local HTTPS server requiring a client certificate signed by trustedCA.
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("mutual TLS"))
 	}))
@@ -88,6 +100,8 @@ func TestMutualTLS(t *testing.T) {
 	server.StartTLS()
 	defer server.Close()
 
+	// ES: Configuramos el cliente HTTP con su certificado mTLS y ejecutamos una peticion GET verificada.
+	// EN: Configure the HTTP client with its mTLS certificate and execute a verified GET request.
 	client := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{
 		MinVersion:   tls.VersionTLS12,
 		RootCAs:      trustedCA,

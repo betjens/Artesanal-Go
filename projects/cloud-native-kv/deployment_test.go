@@ -1,3 +1,5 @@
+// ES: Prueba de integración de compilación, manifiestos y despliegue simulado sin demonios externos.
+// EN: Integration test for build, manifests, and simulated deployment without external daemons.
 package main
 
 import (
@@ -14,8 +16,11 @@ import (
 	"artesanal-go/internal/platformfake"
 )
 
-// TestFakeDeploymentAndCRUD comprueba el despliegue local sin Docker ni Kubernetes.
+// ES: TestFakeDeploymentAndCRUD valida Dockerfile, kubernetes.yaml, sondas /healthz y tráfico CRUD real.
+// EN: TestFakeDeploymentAndCRUD validates Dockerfile, kubernetes.yaml, /healthz probes, and live CRUD traffic.
 func TestFakeDeploymentAndCRUD(t *testing.T) {
+	// ES: Prepara rutas del repositorio, binario temporal y timeout global de compilación.
+	// EN: Prepare repository paths, temporary binary output, and overall build timeout.
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)
@@ -27,6 +32,8 @@ func TestFakeDeploymentAndCRUD(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 
+	// ES: Valida directivas del Dockerfile y compila el binario real mediante FakeDaemon.
+	// EN: Validate Dockerfile directives and compile the real binary through FakeDaemon.
 	daemon := platformfake.FakeDaemon{Root: root}
 	err = daemon.Build(
 		ctx,
@@ -39,6 +46,8 @@ func TestFakeDeploymentAndCRUD(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// ES: Reserva un puerto efímero libre y lanza el proceso compilado con variables de entorno.
+	// EN: Reserve a free ephemeral port and launch the compiled process with environment variables.
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -56,6 +65,8 @@ func TestFakeDeploymentAndCRUD(t *testing.T) {
 		_ = command.Wait()
 	})
 
+	// ES: Audita el manifiesto Kubernetes y ejecuta la sonda de readiness hasta que el servicio esté listo.
+	// EN: Audit the Kubernetes manifest and poll the readiness probe until the service becomes ready.
 	k8s := platformfake.FakeKubernetes{}
 	service, err := k8s.Apply(
 		filepath.Join(root, "projects", "cloud-native-kv", "kubernetes.yaml"),
@@ -76,6 +87,8 @@ func TestFakeDeploymentAndCRUD(t *testing.T) {
 		}
 	}
 
+	// ES: Ejecuta operaciones PUT y GET contra el proceso en ejecución verificando persistencia en memoria.
+	// EN: Execute PUT and GET requests against the running process to verify end-to-end CRUD behavior.
 	request, err := http.NewRequest(http.MethodPut, service+"/kv/deployment", strings.NewReader(`{"value":"ready"}`))
 	if err != nil {
 		t.Fatal(err)

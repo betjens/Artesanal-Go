@@ -1,5 +1,7 @@
 # 05 — Testing y calidad (`05-testing-quality`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Construir una red de verificación determinista y rápida utilizando únicamente el paquete `testing` y `net/http/httptest`: pruebas dirigidas por tablas, subtests, pruebas HTTP en memoria, fuzzing basado en propiedades, benchmarks y análisis estático.

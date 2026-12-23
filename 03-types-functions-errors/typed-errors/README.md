@@ -1,5 +1,7 @@
 # Tipos definidos, error wrapping y errores estructurados (`typed-errors`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Tratar los errores como valores explícitos permite construir cadenas ricas de diagnóstico sin perder la identidad programática de la causa raíz. Go articula este diseño mediante tres piezas complementarias:

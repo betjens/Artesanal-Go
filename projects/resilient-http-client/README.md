@@ -1,5 +1,7 @@
 # Resilient HTTP Client
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Alcance y Requisitos
 
 Cliente HTTP resiliente construido **100 % con la biblioteca estándar de Go (Go 1.27)**, sin dependencias externas ni estado global mutable. Envuelve `*http.Client` con límite estricto de reintentos, backoff exponencial cancelable mediante `context.Context`, disyuntor (*Circuit Breaker*) con reloj inyectable determinista y propagación automática de correlación W3C `traceparent` junto con `Idempotency-Key`.

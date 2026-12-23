@@ -1,3 +1,5 @@
+// ES: Pruebas de integracion HTTP para plantillas cacheadas, archivos estaticos, validacion CSRF, escape XSS y recuperacion de panics.
+// EN: HTTP integration tests for cached templates, static assets, CSRF validation, XSS escaping, and panic recovery.
 package main
 
 import (
@@ -8,7 +10,8 @@ import (
 	"testing"
 )
 
-// TestTemplateCachingStaticFilesCSRFValidationAndXSSProtection verifica el flujo completo estilo Let's Go.
+// ES: TestTemplateCachingStaticFilesCSRFValidationAndXSSProtection verifica el flujo completo estilo Let's Go.
+// EN: TestTemplateCachingStaticFilesCSRFValidationAndXSSProtection verifies the full Let's Go web workflow.
 func TestTemplateCachingStaticFilesCSRFValidationAndXSSProtection(t *testing.T) {
 	app, err := newWebApp()
 	if err != nil {
@@ -19,14 +22,16 @@ func TestTemplateCachingStaticFilesCSRFValidationAndXSSProtection(t *testing.T) 
 		t.Fatal(err)
 	}
 
-	// 1. Archivos estaticos embebidos + cabeceras de seguridad del middleware.
+	// ES: 1. Archivos estaticos embebidos + cabeceras de seguridad del middleware.
+	// EN: 1. Embedded static assets + security headers from middleware.
 	cssRec := httptest.NewRecorder()
 	h.ServeHTTP(cssRec, httptest.NewRequest(http.MethodGet, "/static/site.css", nil))
 	if cssRec.Code != http.StatusOK || cssRec.Header().Get("X-Content-Type-Options") != "nosniff" {
 		t.Fatalf("static CSS status/header = %d / %q", cssRec.Code, cssRec.Header().Get("X-Content-Type-Options"))
 	}
 
-	// 2. GET /snippets emite la cookie CSRF HttpOnly y renderiza el layout base.
+	// ES: 2. GET /snippets emite la cookie CSRF HttpOnly y renderiza el layout base.
+	// EN: 2. GET /snippets issues the HttpOnly CSRF cookie and renders the base layout.
 	getRec := httptest.NewRecorder()
 	h.ServeHTTP(getRec, httptest.NewRequest(http.MethodGet, "/snippets", nil))
 	if getRec.Code != http.StatusOK {
@@ -42,7 +47,8 @@ func TestTemplateCachingStaticFilesCSRFValidationAndXSSProtection(t *testing.T) 
 		t.Fatal("expected HttpOnly CSRF cookie on GET /snippets")
 	}
 
-	// 3. POST sin token CSRF -> bloqueado con 403 Forbidden.
+	// ES: 3. POST sin token CSRF -> bloqueado con 403 Forbidden.
+	// EN: 3. POST without CSRF token -> blocked with 403 Forbidden.
 	forgedReq := httptest.NewRequest(http.MethodPost, "/snippets", strings.NewReader("title=forged"))
 	forgedReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	forgedReq.AddCookie(csrfCookie)
@@ -52,7 +58,8 @@ func TestTemplateCachingStaticFilesCSRFValidationAndXSSProtection(t *testing.T) 
 		t.Fatalf("POST without CSRF token status = %d, want 403", forgedRec.Code)
 	}
 
-	// 4. POST con token CSRF valido pero titulo vacio -> 422 con mensaje de validacion.
+	// ES: 4. POST con token CSRF valido pero titulo vacio -> 422 con mensaje de validacion.
+	// EN: 4. POST with valid CSRF token but blank title -> 422 with validation message.
 	emptyForm := url.Values{"csrf_token": {csrfCookie.Value}, "title": {"   "}}
 	invalidReq := httptest.NewRequest(http.MethodPost, "/snippets", strings.NewReader(emptyForm.Encode()))
 	invalidReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -63,7 +70,8 @@ func TestTemplateCachingStaticFilesCSRFValidationAndXSSProtection(t *testing.T) 
 		t.Fatalf("invalid form status/body = %d / %s", invalidRec.Code, invalidRec.Body.String())
 	}
 
-	// 5. POST con intento de XSS `<script>alert(1)</script>` -> 303 Redirect y escape contextual HTML automatico!
+	// ES: 5. POST con intento de XSS `<script>alert(1)</script>` -> 303 Redirect y escape contextual HTML automatico.
+	// EN: 5. POST with XSS payload `<script>alert(1)</script>` -> 303 Redirect and automatic contextual HTML escaping.
 	xssPayload := "<script>alert(1)</script>"
 	validForm := url.Values{"csrf_token": {csrfCookie.Value}, "title": {xssPayload}}
 	postReq := httptest.NewRequest(http.MethodPost, "/snippets", strings.NewReader(validForm.Encode()))
@@ -84,7 +92,8 @@ func TestTemplateCachingStaticFilesCSRFValidationAndXSSProtection(t *testing.T) 
 		t.Fatalf("html/template did not escape XSS payload: %s", body)
 	}
 
-	// 6. Middleware recoverPanic convierte un panic en 500 + Connection: close.
+	// ES: 6. Middleware recoverPanic convierte un panic en 500 + Connection: close.
+	// EN: 6. Middleware recoverPanic converts a panic into 500 + Connection: close.
 	panicRec := httptest.NewRecorder()
 	h.ServeHTTP(panicRec, httptest.NewRequest(http.MethodGet, "/panic-demo", nil))
 	if panicRec.Code != http.StatusInternalServerError || panicRec.Header().Get("Connection") != "close" {

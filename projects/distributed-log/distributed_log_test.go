@@ -1,3 +1,5 @@
+// ES: Pruebas de rotación y recuperación de segmentos en disco, autenticación mTLS y control ACL.
+// EN: Tests for on-disk segment rotation and recovery, mTLS authentication, and ACL enforcement.
 package main
 
 import (
@@ -16,10 +18,13 @@ import (
 	"time"
 )
 
+// ES: TestSegmentedLogRotationAndReopenPersistence verifica rotación de segmentos y reapertura íntegra desde disco.
+// EN: TestSegmentedLogRotationAndReopenPersistence verifies segment rotation and intact reopen from disk.
 func TestSegmentedLogRotationAndReopenPersistence(t *testing.T) {
 	dir := t.TempDir()
 
-	// maxSegmentBytes=48 fuerza rotacion (cada entrada ocupa 8B cabecera + ~16B payload = ~24B; 3ra entrada rota).
+	// ES: Usa maxSegmentBytes=48 para forzar rotación frecuente (8B cabecera + ~16B carga útil por entrada).
+	// EN: Set maxSegmentBytes=48 to force frequent rotation (8B header + ~16B payload per record).
 	store, err := OpenSegmentedLog(dir, 48)
 	if err != nil {
 		t.Fatalf("OpenSegmentedLog: %v", err)
@@ -33,6 +38,8 @@ func TestSegmentedLogRotationAndReopenPersistence(t *testing.T) {
 		"event-04-arrived",
 	}
 
+	// ES: Anexa los eventos secuenciales validando offsets crecientes y creación de al menos 3 segmentos.
+	// EN: Append sequential events while asserting monotonic offsets and creation of at least 3 segments.
 	for i, msg := range expected {
 		off, err := store.Append([]byte(msg))
 		if err != nil {
@@ -51,7 +58,8 @@ func TestSegmentedLogRotationAndReopenPersistence(t *testing.T) {
 		t.Fatalf("Close: %v", err)
 	}
 
-	// Reabrimos desde disco y comprobamos reconstruccion integra de indices .index y .store.
+	// ES: Reabre desde disco y comprueba la reconstrucción exacta de índices .index y archivos .store.
+	// EN: Reopen from disk and verify exact reconstruction of .index and .store segment files.
 	reopened, err := OpenSegmentedLog(dir, 48)
 	if err != nil {
 		t.Fatalf("reopen OpenSegmentedLog: %v", err)
@@ -72,12 +80,18 @@ func TestSegmentedLogRotationAndReopenPersistence(t *testing.T) {
 		}
 	}
 
+	// ES: Verifica que consultar un offset inexistente devuelva ErrOffsetOutOfRange.
+	// EN: Verify that reading a non-existent offset returns ErrOffsetOutOfRange.
 	if _, err := reopened.Read(999); !errors.Is(err, ErrOffsetOutOfRange) {
 		t.Fatalf("expected ErrOffsetOutOfRange for missing offset, got %v", err)
 	}
 }
 
+// ES: TestDistributedLogMTLSAndACLEnforcement comprueba mTLS obligatorio, permisos por rol y casos de error HTTP.
+// EN: TestDistributedLogMTLSAndACLEnforcement verifies mandatory mTLS, role-based ACLs, and HTTP error cases.
 func TestDistributedLogMTLSAndACLEnforcement(t *testing.T) {
+	// ES: Levanta log segmentado temporal, PKI efímera, reglas ACL y servidor HTTPS con mTLS estricto.
+	// EN: Set up a temporary segmented log, ephemeral PKI, ACL rules, and an HTTPS server with strict mTLS.
 	dir := t.TempDir()
 	store, err := OpenSegmentedLog(dir, 64)
 	if err != nil {
@@ -125,7 +139,8 @@ func TestDistributedLogMTLSAndACLEnforcement(t *testing.T) {
 	readerClient := pki.NewMTLSClient(pki.ReaderCert)
 	defer readerClient.CloseIdleConnections()
 
-	// 1. writer-client produce 2 registros (201 Created).
+	// ES: Paso 1: writer-client produce dos registros recibiendo 201 Created y offsets correlativos.
+	// EN: Step 1: writer-client produces two records, receiving 201 Created and sequential offsets.
 	records := []string{"invoice-issued-101", "invoice-paid-101"}
 	for wantOffset, rec := range records {
 		body := fmt.Sprintf(`{"record":%q}`, rec)
@@ -148,7 +163,8 @@ func TestDistributedLogMTLSAndACLEnforcement(t *testing.T) {
 		}
 	}
 
-	// 2. writer-client tambien puede consumir (200 OK).
+	// ES: Paso 2: writer-client también tiene permiso de lectura sobre los registros publicados.
+	// EN: Step 2: writer-client is also authorized to consume published records.
 	wReadResp, err := writerClient.Get(baseURL + "/records/0")
 	if err != nil {
 		t.Fatal(err)
@@ -158,7 +174,8 @@ func TestDistributedLogMTLSAndACLEnforcement(t *testing.T) {
 		t.Fatalf("writer GET /records/0 status = %d, want 200", wReadResp.StatusCode)
 	}
 
-	// 3. reader-client autenticado por la misma CA intenta producir -> 403 Forbidden por ACL!
+	// ES: Paso 3: reader-client autenticado por la misma CA recibe 403 Forbidden al intentar escribir.
+	// EN: Step 3: reader-client authenticated by the same CA receives 403 Forbidden when attempting writes.
 	forbidResp, err := readerClient.Post(baseURL+"/records", "application/json",
 		bytes.NewBufferString(`{"record":"unauthorized-write"}`))
 	if err != nil {
@@ -169,7 +186,8 @@ func TestDistributedLogMTLSAndACLEnforcement(t *testing.T) {
 		t.Fatalf("reader POST status = %d, want 403 Forbidden", forbidResp.StatusCode)
 	}
 
-	// 4. reader-client consume registros existentes -> 200 OK con contenido exacto.
+	// ES: Paso 4: reader-client consume los registros existentes con código 200 OK y carga exacta.
+	// EN: Step 4: reader-client consumes existing records with 200 OK and exact payload fidelity.
 	for i, wantRec := range records {
 		cResp, err := readerClient.Get(fmt.Sprintf("%s/records/%d", baseURL, i))
 		if err != nil {
@@ -190,7 +208,8 @@ func TestDistributedLogMTLSAndACLEnforcement(t *testing.T) {
 		}
 	}
 
-	// 5. Offset inexistente -> 404 Not Found.
+	// ES: Paso 5: un offset fuera de rango devuelve 404 Not Found.
+	// EN: Step 5: an out-of-range offset returns 404 Not Found.
 	notFoundResp, err := readerClient.Get(baseURL + "/records/99")
 	if err != nil {
 		t.Fatal(err)
@@ -200,7 +219,8 @@ func TestDistributedLogMTLSAndACLEnforcement(t *testing.T) {
 		t.Fatalf("missing offset status = %d, want 404", notFoundResp.StatusCode)
 	}
 
-	// 6. Cliente sin certificado de cliente es rechazado por el handshake mTLS.
+	// ES: Paso 6: un cliente TLS sin certificado cliente es rechazado durante el handshake mTLS.
+	// EN: Step 6: a TLS client presenting no client certificate is rejected during the mTLS handshake.
 	noCertClient := &http.Client{
 		Timeout: 2 * time.Second,
 		Transport: &http.Transport{
@@ -216,7 +236,8 @@ func TestDistributedLogMTLSAndACLEnforcement(t *testing.T) {
 		t.Fatalf("expected TLS handshake error when client presents no certificate")
 	}
 
-	// 7. Validacion de JSON invalido, offset invalido y solicitud sin TLS (401).
+	// ES: Paso 7: valida errores 400 por JSON/offset inválido, 401 sin TLS y flujo completo de demo local.
+	// EN: Step 7: validate 400 errors on bad JSON/offset, 401 without TLS, and the full local demo flow.
 	badJSONResp, err := writerClient.Post(baseURL+"/records", "application/json", bytes.NewBufferString(`{"unknown":1}`))
 	if err != nil {
 		t.Fatal(err)

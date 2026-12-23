@@ -1,5 +1,7 @@
 # Contador sincronizado (`safe-counter`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Cuando dos o más goroutines acceden concurrentemente a la misma ubicación de memoria y al menos una realiza una escritura sin sincronización, se produce una **condición de carrera de datos (*data race*)** con resultados indefinidos o corruptos (`counter.value++` no es una operación atómica: lee, suma y escribe en pasos separados). Esta unidad demuestra cómo combinar **`sync.Mutex`** (exclusión mutua sobre el estado) y **`sync.WaitGroup`** (coordinación de finalización de goroutines).

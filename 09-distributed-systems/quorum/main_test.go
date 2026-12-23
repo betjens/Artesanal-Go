@@ -1,8 +1,11 @@
+// ES: Pruebas unitarias parametrizadas para la funcion de verificacion de quorum por mayoria.
+// EN: Table-driven unit tests for the majority quorum verification function.
 package main
 
 import "testing"
 
-// TestHasQuorum comprueba mayoria, falta de mayoria y configuraciones invalidas.
+// ES: TestHasQuorum comprueba casos de mayoria alcanzada, minoria, grupo vacio y exceso invalido de votos.
+// EN: TestHasQuorum verifies majority reached, minority, empty group, and invalid excess acknowledgement cases.
 func TestHasQuorum(t *testing.T) {
 	tests := []struct {
 		name string

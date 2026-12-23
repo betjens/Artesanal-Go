@@ -1,10 +1,13 @@
+// ES: Comparación de detección de duplicados mediante barrido cuadrático sin memoria extra frente a mapa predimensionado.
+// EN: Duplicate detection comparison pitting zero-allocation quadratic scan against a pre-sized hash map.
 package main
 
 import "fmt"
 
-// hasDuplicateQuadratic compara cada par; su trabajo crece de forma cuadrática.
+// ES: hasDuplicateQuadratic compara todos los pares posibles con coste temporal cuadrático O(n^2).
+// EN: hasDuplicateQuadratic compares every pair of elements with quadratic O(n^2) time complexity.
 func hasDuplicateQuadratic(values []int) bool {
-	for i := 0; i < len(values); i++ {
+	for i := range values {
 		for j := i + 1; j < len(values); j++ {
 			if values[i] == values[j] {
 				return true
@@ -14,7 +17,8 @@ func hasDuplicateQuadratic(values []int) bool {
 	return false
 }
 
-// hasDuplicateMap guarda los valores vistos y tiene tiempo lineal esperado con un map.
+// ES: hasDuplicateMap registra elementos vistos en un map predimensionado con tiempo lineal esperado O(n).
+// EN: hasDuplicateMap tracks seen items in a pre-sized map with expected O(n) linear time complexity.
 func hasDuplicateMap(values []int) bool {
 	seen := make(map[int]struct{}, len(values))
 	for _, value := range values {
@@ -26,7 +30,8 @@ func hasDuplicateMap(values []int) bool {
 	return false
 }
 
-// main imprime el resultado de ambos métodos con la misma entrada.
+// ES: main ejecuta ambas estrategias sobre la misma muestra con un elemento repetido.
+// EN: main runs both duplicate-detection strategies on the same sample slice containing a duplicate.
 func main() {
 	values := []int{1, 2, 3, 2}
 	fmt.Printf("duplicate: %t %t\n", hasDuplicateQuadratic(values), hasDuplicateMap(values))

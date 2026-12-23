@@ -1,5 +1,7 @@
 # Distributed Log
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Alcance y Requisitos
 
 Servicio de **Commit Log segmentado en disco** expuesto sobre **HTTPS con TLS mutuo (mTLS) y autorización ACL** basada en la identidad criptográfica X.509 (`Subject.CommonName`). Combina persistencia binaria *append-only* con índice de offsets de tamaño fijo (12 bytes) y separación criptográfica entre autenticación de transporte y autorización por operación.

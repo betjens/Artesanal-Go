@@ -1,3 +1,5 @@
+// ES: Paquete main verifica métricas, trazas W3C, sondas de salud y load shedding del microservicio observable.
+// EN: Package main verifies metrics, W3C tracing, health probes, and load shedding for the observable microservice.
 package main
 
 import (
@@ -12,6 +14,8 @@ import (
 	"time"
 )
 
+// ES: testHarness agrupa las dependencias instrumentadas en memoria para pruebas deterministas.
+// EN: testHarness groups instrumented in-memory dependencies for deterministic tests.
 type testHarness struct {
 	repo      *MemoryInventoryRepository
 	collector *TraceCollector
@@ -20,7 +24,11 @@ type testHarness struct {
 	handler   http.Handler
 }
 
+// ES: newTestHarness construye una instancia aislada del microservicio con reloj fijo y límite en vuelo configurable.
+// EN: newTestHarness builds an isolated microservice instance with a fixed clock and configurable in-flight limit.
 func newTestHarness(maxInFlight int) *testHarness {
+	// ES: Inicializa repositorio con stock semilla, recolector de spans, telemetría y búfer de logs JSON.
+	// EN: Initialize repository with seed stock, span collector, telemetry, and JSON log buffer.
 	repo := NewMemoryInventoryRepository(map[string]int{
 		"SKU-GO-BOOK": 10,
 	})
@@ -29,6 +37,8 @@ func newTestHarness(maxInFlight int) *testHarness {
 	var logBuf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&logBuf, nil))
 
+	// ES: Compone el decorador de trazas, el servicio con reloj fijo y el adaptador HTTP.
+	// EN: Compose the tracing decorator, fixed-clock domain service, and HTTP adapter.
 	tracedRepo := NewTracedInventoryRepository(repo, collector)
 	fixedTime := func() time.Time { return time.Date(2026, 7, 15, 12, 0, 0, 0, time.UTC) }
 	svc := NewReservationService(tracedRepo, fixedTime)
@@ -50,10 +60,13 @@ func newTestHarness(maxInFlight int) *testHarness {
 	}
 }
 
+// ES: TestObservableMicroserviceReservationCRUDAndMetrics valida reservas, errores de negocio, métricas y logs JSON.
+// EN: TestObservableMicroserviceReservationCRUDAndMetrics validates reservations, domain errors, metrics, and JSON logs.
 func TestObservableMicroserviceReservationCRUDAndMetrics(t *testing.T) {
 	h := newTestHarness(8)
 
-	// 1. Crear reserva exitosa (201 Created).
+	// ES: 1. Crear reserva exitosa (201 Created).
+	// EN: 1. Create a successful reservation (201 Created).
 	postReq := httptest.NewRequest(http.MethodPost, "/reservations",
 		bytes.NewBufferString(`{"sku":"SKU-GO-BOOK","customer_id":"cust-42","quantity":3}`))
 	postRec := httptest.NewRecorder()
@@ -71,7 +84,8 @@ func TestObservableMicroserviceReservationCRUDAndMetrics(t *testing.T) {
 		t.Fatalf("unexpected created reservation: %+v", created)
 	}
 
-	// 2. Consultar reserva creada (200 OK).
+	// ES: 2. Consultar reserva creada (200 OK).
+	// EN: 2. Query the created reservation (200 OK).
 	getReq := httptest.NewRequest(http.MethodGet, "/reservations/"+created.ID, nil)
 	getRec := httptest.NewRecorder()
 	h.handler.ServeHTTP(getRec, getReq)
@@ -79,7 +93,8 @@ func TestObservableMicroserviceReservationCRUDAndMetrics(t *testing.T) {
 		t.Fatalf("GET /reservations/%s status = %d, want 200", created.ID, getRec.Code)
 	}
 
-	// 3. Reserva inexistente -> 404 Not Found y stock insuficiente -> 409 Conflict.
+	// ES: 3. Reserva inexistente devuelve 404 Not Found y stock insuficiente devuelve 409 Conflict.
+	// EN: 3. Missing reservation returns 404 Not Found and insufficient stock returns 409 Conflict.
 	missRec := httptest.NewRecorder()
 	h.handler.ServeHTTP(missRec, httptest.NewRequest(http.MethodGet, "/reservations/res-999", nil))
 	if missRec.Code != http.StatusNotFound {
@@ -93,7 +108,8 @@ func TestObservableMicroserviceReservationCRUDAndMetrics(t *testing.T) {
 		t.Fatalf("insufficient stock status = %d, want 409", conflictRec.Code)
 	}
 
-	// 4. Verificar /metrics Prometheus y /debug/vars-custom expvar JSON.
+	// ES: 4. Verificar endpoints /metrics en formato Prometheus y /debug/vars-custom en JSON expvar.
+	// EN: 4. Verify /metrics in Prometheus format and /debug/vars-custom in expvar JSON.
 	metricsRec := httptest.NewRecorder()
 	h.handler.ServeHTTP(metricsRec, httptest.NewRequest(http.MethodGet, "/metrics", nil))
 	metricsBody := metricsRec.Body.String()
@@ -114,13 +130,18 @@ func TestObservableMicroserviceReservationCRUDAndMetrics(t *testing.T) {
 		t.Fatalf("expvar reservations_created = %v, want 1", expPayload["reservations_created"])
 	}
 
-	// 5. Verificar logs estructurados JSON con trace_id.
+	// ES: 5. Verificar logs estructurados JSON correlacionados con trace_id.
+	// EN: 5. Verify structured JSON logs correlated with trace_id.
 	if !strings.Contains(h.logBuf.String(), `"msg":"http_request"`) || !strings.Contains(h.logBuf.String(), `"trace_id"`) {
 		t.Fatalf("expected structured JSON logs with trace_id, got: %s", h.logBuf.String())
 	}
 }
 
+// ES: TestObservableMicroserviceParentChildSpansWithTraceparent comprueba la jerarquía padre-hijo de spans W3C.
+// EN: TestObservableMicroserviceParentChildSpansWithTraceparent verifies W3C parent-child span hierarchy.
 func TestObservableMicroserviceParentChildSpansWithTraceparent(t *testing.T) {
+	// ES: Envía una solicitud POST con cabecera traceparent entrante válida.
+	// EN: Send a POST request carrying a valid incoming traceparent header.
 	h := newTestHarness(8)
 
 	const incomingTraceID = "0af7651916cd43dd8448eb211c80319c"
@@ -136,6 +157,8 @@ func TestObservableMicroserviceParentChildSpansWithTraceparent(t *testing.T) {
 		t.Fatalf("POST /reservations status = %d, want 201", rec.Code)
 	}
 
+	// ES: Consulta /traces para inspeccionar los spans recolectados durante la petición.
+	// EN: Query /traces to inspect the spans collected during the request.
 	tracesRec := httptest.NewRecorder()
 	h.handler.ServeHTTP(tracesRec, httptest.NewRequest(http.MethodGet, "/traces", nil))
 	if tracesRec.Code != http.StatusOK {
@@ -149,6 +172,8 @@ func TestObservableMicroserviceParentChildSpansWithTraceparent(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// ES: Verifica que ambos spans compartan trace_id y encadenen correctamente sus parent_span_id.
+	// EN: Verify both spans share trace_id and properly chain their parent_span_id fields.
 	var httpSpan, repoSpan *Span
 	for i := range payload.Spans {
 		s := &payload.Spans[i]
@@ -173,10 +198,13 @@ func TestObservableMicroserviceParentChildSpansWithTraceparent(t *testing.T) {
 	}
 }
 
+// ES: TestObservableMicroserviceLivez200VsReadyz503WhenRepoDegraded verifica la separación entre liveness y readiness.
+// EN: TestObservableMicroserviceLivez200VsReadyz503WhenRepoDegraded verifies the separation between liveness and readiness.
 func TestObservableMicroserviceLivez200VsReadyz503WhenRepoDegraded(t *testing.T) {
 	h := newTestHarness(8)
 
-	// Degradamos el repositorio en memoria con setHealthy(false).
+	// ES: Degrada el repositorio en memoria con setHealthy(false) y comprueba /livez 200 frente a /readyz 503.
+	// EN: Degrade the in-memory repository with setHealthy(false) and check /livez 200 versus /readyz 503.
 	h.repo.setHealthy(false)
 
 	liveRec := httptest.NewRecorder()
@@ -198,7 +226,8 @@ func TestObservableMicroserviceLivez200VsReadyz503WhenRepoDegraded(t *testing.T)
 		t.Fatalf("POST /reservations status = %d, want 503 when repository is down", postRec.Code)
 	}
 
-	// Recuperamos la salud del repositorio.
+	// ES: Restaura la salud del repositorio y verifica que /readyz vuelva a 200 OK.
+	// EN: Restore repository health and verify /readyz returns to 200 OK.
 	h.repo.setHealthy(true)
 	readyRecovered := httptest.NewRecorder()
 	h.handler.ServeHTTP(readyRecovered, httptest.NewRequest(http.MethodGet, "/readyz", nil))
@@ -207,6 +236,8 @@ func TestObservableMicroserviceLivez200VsReadyz503WhenRepoDegraded(t *testing.T)
 	}
 }
 
+// ES: TestObservableMicroserviceLoadSheddingReturns503Deterministically verifica rechazo 503 determinista bajo saturación.
+// EN: TestObservableMicroserviceLoadSheddingReturns503Deterministically verifies deterministic 503 rejection under saturation.
 func TestObservableMicroserviceLoadSheddingReturns503Deterministically(t *testing.T) {
 	h := newTestHarness(1)
 
@@ -236,10 +267,12 @@ func TestObservableMicroserviceLoadSheddingReturns503Deterministically(t *testin
 		firstResult <- resp.StatusCode
 	}()
 
-	// Esperamos por canal a que la primera solicitud ocupe el unico slot maxInFlight=1.
+	// ES: Espera por canal a que la primera solicitud ocupe el único slot maxInFlight=1.
+	// EN: Wait on channel until the first request occupies the sole maxInFlight=1 slot.
 	<-entered
 
-	// La segunda solicitud concurrente debe ser rechazada inmediatamente por Load Shedding (503).
+	// ES: La segunda solicitud concurrente debe ser rechazada de inmediato por Load Shedding con 503 y Retry-After.
+	// EN: The second concurrent request must be immediately rejected by load shedding with 503 and Retry-After.
 	resp2, err := srv.Client().Post(
 		srv.URL+"/reservations",
 		"application/json",
@@ -261,7 +294,8 @@ func TestObservableMicroserviceLoadSheddingReturns503Deterministically(t *testin
 		t.Fatalf("expected Retry-After: 1 header on load shed response")
 	}
 
-	// Liberamos la primera solicitud y verificamos que completa con 201 Created.
+	// ES: Libera la primera solicitud y comprueba que finalice con 201 Created y contador LoadShedTotal=1.
+	// EN: Release the first request and verify it completes with 201 Created and LoadShedTotal=1.
 	close(release)
 	if firstCode := <-firstResult; firstCode != http.StatusCreated {
 		t.Fatalf("first request status = %d, want 201", firstCode)

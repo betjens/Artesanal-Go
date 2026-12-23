@@ -1,5 +1,7 @@
 # Strings, runas y UTF-8 (`strings-runes-utf8`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 En Go un `string` es una **secuencia inmutable de bytes arbitrarios** (un descriptor de 2 palabras: puntero a bytes y longitud en bytes), convencionalmente codificada en **UTF-8**. Como UTF-8 usa longitud variable (de 1 a 4 bytes por punto de código Unicode o `rune`), confundir **bytes** con **caracteres** provoca truncados corruptos, validaciones erróneas y fugas sutiles de memoria.

@@ -1,5 +1,7 @@
 # Planificador de Go (M:P:G), Work Stealing y `GOMAXPROCS` (`scheduler-runtime`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Crear hilos del sistema operativo cuesta varios megabytes de pila fija y cambios de contexto en modo kernel lentos. El runtime de Go incluye su propio **planificador cooperativo con desalojo asíncrono (*M:P:G scheduler*)** que multiplexa decenas de miles de goroutines ligeras sobre unos pocos hilos del sistema operativo utilizando **robo de trabajo (*work stealing*)**. Comprender cómo planifica Go evita dos errores opuestos: creer que "más concurrencia siempre es más rápido" y confundir el comportamiento actual del runtime con garantías del lenguaje.

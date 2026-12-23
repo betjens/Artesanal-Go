@@ -1,5 +1,7 @@
 # Flujo de pruebas y calidad (`quality-workflow`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 La biblioteca estándar de Go integra en un único binario (`go test` / `go vet`) capacidades que en otros ecosistemas requieren múltiples frameworks externos: **pruebas unitarias dirigidas por tablas (*table-driven tests*) con subtests**, **fuzzing guiado por cobertura** y **microbenchmarks con conteo de asignaciones**. Esta unidad reúne el flujo completo sobre una función determinista (`normalizeLabel`).

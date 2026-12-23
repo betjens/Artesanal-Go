@@ -1,3 +1,5 @@
+// ES: Pruebas de recursos incrustados con embed.FS, fstest.MapFS y metadatos de build tags.
+// EN: Tests for embedded assets with embed.FS, fstest.MapFS, and build tag metadata.
 package main
 
 import (
@@ -6,7 +8,8 @@ import (
 	"testing/fstest"
 )
 
-// TestLoadBannerFromEmbeddedFS verifica que el activo real quedo compilado en el binario.
+// ES: TestLoadBannerFromEmbeddedFS verifica que el activo real quedo compilado en el binario.
+// EN: TestLoadBannerFromEmbeddedFS verifies that the real asset was compiled into the binary.
 func TestLoadBannerFromEmbeddedFS(t *testing.T) {
 	got, err := loadBanner(embeddedAssets)
 	if err != nil {
@@ -17,8 +20,11 @@ func TestLoadBannerFromEmbeddedFS(t *testing.T) {
 	}
 }
 
-// TestLoadBannerWithMapFS demuestra pruebas aisladas del sistema de archivos usando fstest.
+// ES: TestLoadBannerWithMapFS demuestra pruebas aisladas del sistema de archivos usando fstest.
+// EN: TestLoadBannerWithMapFS demonstrates isolated filesystem testing using fstest.
 func TestLoadBannerWithMapFS(t *testing.T) {
+	// ES: Simulamos el archivo en memoria y verificamos que se recorten los espacios sobrantes.
+	// EN: Simulate the file in memory and verify that surrounding whitespace is trimmed.
 	fakeFS := fstest.MapFS{
 		"assets/banner.txt": &fstest.MapFile{Data: []byte("  Banner de prueba \n")},
 	}
@@ -30,12 +36,15 @@ func TestLoadBannerWithMapFS(t *testing.T) {
 		t.Fatalf("loadBanner(fakeFS) = %q, want %q", got, "Banner de prueba")
 	}
 
+	// ES: Comprobamos que un sistema de archivos vacio produzca error al buscar el banner.
+	// EN: Verify that an empty filesystem returns an error when looking up the banner.
 	if _, err := loadBanner(fstest.MapFS{}); err == nil {
 		t.Fatal("loadBanner on empty FS succeeded, want error")
 	}
 }
 
-// TestEditionAndBuildInfo comprueba el build tag activo y la lectura de metadatos del binario.
+// ES: TestEditionAndBuildInfo comprueba el build tag activo y la lectura de metadatos del binario.
+// EN: TestEditionAndBuildInfo verifies the active build tag and binary metadata reading.
 func TestEditionAndBuildInfo(t *testing.T) {
 	edition := editionName()
 	if edition != "standard" && edition != "minimal" {

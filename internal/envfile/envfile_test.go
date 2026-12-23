@@ -1,3 +1,5 @@
+// ES: Pruebas unitarias para verificar el parseo y precedencia del cargador .env.
+// EN: Unit tests verifying parsing and precedence rules of the .env loader.
 package envfile
 
 import (
@@ -7,8 +9,11 @@ import (
 	"testing"
 )
 
-// TestLoadFileParsesEntriesAndPreservesExistingEnv verifica carga, comentarios y precedencia.
+// ES: TestLoadFileParsesEntriesAndPreservesExistingEnv verifica carga, comentarios y precedencia.
+// EN: TestLoadFileParsesEntriesAndPreservesExistingEnv verifies loading, comments, and environment precedence.
 func TestLoadFileParsesEntriesAndPreservesExistingEnv(t *testing.T) {
+	// ES: Creamos un archivo .env temporal con comentarios, espacios y valores vacios.
+	// EN: Create a temporary .env file containing comments, whitespace, and empty values.
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".env")
 	content := "# comentario\n\nAPP_PORT = 9090 \nEXISTING_KEY=from_file\nEMPTY_VAL=\n"
@@ -16,6 +21,8 @@ func TestLoadFileParsesEntriesAndPreservesExistingEnv(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// ES: Preparamos el estado del entorno para comprobar que las claves existentes no se sobrescriben.
+	// EN: Prepare environment state to verify that existing keys are not overwritten.
 	t.Setenv("EXISTING_KEY", "from_env")
 	_ = os.Unsetenv("APP_PORT")
 	_ = os.Unsetenv("EMPTY_VAL")
@@ -24,6 +31,8 @@ func TestLoadFileParsesEntriesAndPreservesExistingEnv(t *testing.T) {
 		_ = os.Unsetenv("EMPTY_VAL")
 	})
 
+	// ES: Ejecutamos LoadFile y validamos cada variable resultante en el entorno.
+	// EN: Execute LoadFile and validate each resulting variable in the environment.
 	if err := LoadFile(path); err != nil {
 		t.Fatalf("LoadFile returned error: %v", err)
 	}
@@ -38,9 +47,12 @@ func TestLoadFileParsesEntriesAndPreservesExistingEnv(t *testing.T) {
 	}
 }
 
-// TestLoadFileRejectsMalformedLine comprueba el rechazo de lineas sin clave o separador.
+// ES: TestLoadFileRejectsMalformedLine comprueba el rechazo de lineas sin clave o separador.
+// EN: TestLoadFileRejectsMalformedLine verifies rejection of lines missing a key or separator.
 func TestLoadFileRejectsMalformedLine(t *testing.T) {
 	for _, sample := range []string{"NO_EQUALS_SIGN\n", " =value\n"} {
+		// ES: Escribimos la entrada invalida y confirmamos que LoadFile devuelva error.
+		// EN: Write the invalid entry and confirm that LoadFile returns an error.
 		path := filepath.Join(t.TempDir(), ".env")
 		if err := os.WriteFile(path, []byte(sample), 0o600); err != nil {
 			t.Fatal(err)
@@ -51,7 +63,8 @@ func TestLoadFileRejectsMalformedLine(t *testing.T) {
 	}
 }
 
-// TestLoadMissingDefaultFileReturnsNotExist comprueba el error estandar cuando no hay archivo.
+// ES: TestLoadMissingDefaultFileReturnsNotExist comprueba el error estandar cuando no hay archivo.
+// EN: TestLoadMissingDefaultFileReturnsNotExist verifies the standard error when the file is missing.
 func TestLoadMissingDefaultFileReturnsNotExist(t *testing.T) {
 	err := LoadFile(filepath.Join(t.TempDir(), "missing.env"))
 	if !errors.Is(err, os.ErrNotExist) {

@@ -1,3 +1,5 @@
+// ES: Paquete main ejecuta una demostración autónoma de extremo a extremo del cliente HTTP resiliente.
+// EN: Package main runs a self-contained end-to-end demonstration of the resilient HTTP client.
 package main
 
 import (
@@ -17,10 +19,14 @@ import (
 	"time"
 )
 
+// ES: demoServerState contabiliza los intentos recibidos por el servidor local de demostración.
+// EN: demoServerState counts the attempts received by the local demonstration server.
 type demoServerState struct {
 	hits atomic.Int32
 }
 
+// ES: handler simula un servicio de cobros que falla transitoriamente con 503 en el primer intento y confirma en el segundo.
+// EN: handler simulates a billing service that transiently fails with 503 on the first attempt and confirms on the second.
 func (s *demoServerState) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /charges", func(w http.ResponseWriter, r *http.Request) {
@@ -52,7 +58,11 @@ func (s *demoServerState) handler() http.Handler {
 	return mux
 }
 
+// ES: runDemo levanta un servidor efímero en localhost, ejecuta un cobro resiliente e imprime las métricas resultantes.
+// EN: runDemo starts an ephemeral localhost server, executes a resilient charge request, and prints resulting metrics.
 func runDemo(ctx context.Context, out io.Writer) error {
+	// ES: Abre un puerto efímero local e inicia el servidor HTTP simulado en segundo plano.
+	// EN: Open a local ephemeral port and start the simulated HTTP server in the background.
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return err
@@ -72,6 +82,8 @@ func runDemo(ctx context.Context, out io.Writer) error {
 		serverErrs <- server.Serve(listener)
 	}()
 
+	// ES: Configura el cliente resiliente y envía una petición POST /charges con cuerpo JSON.
+	// EN: Configure the resilient client and send a POST /charges request with a JSON body.
 	client, err := NewResilientClient(ClientConfig{
 		HTTPClient:       &http.Client{Timeout: 3 * time.Second},
 		MaxAttempts:      3,
@@ -104,6 +116,8 @@ func runDemo(ctx context.Context, out io.Writer) error {
 		return err
 	}
 
+	// ES: Imprime el resumen de intentos/reintentos y apaga ordenadamente el servidor local.
+	// EN: Print the attempts/retries summary and gracefully shut down the local server.
 	snap := client.Snapshot()
 	_, _ = fmt.Fprintf(out, "status=%d attempts=%d retries=%d body=%s",
 		resp.StatusCode, snap.AttemptsTotal, snap.RetriesTotal, string(payload))
@@ -119,6 +133,8 @@ func runDemo(ctx context.Context, out io.Writer) error {
 	return nil
 }
 
+// ES: main gestiona señales del sistema operativo y lanza la demostración sobre la salida estándar.
+// EN: main handles operating system signals and runs the demonstration to standard output.
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

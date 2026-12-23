@@ -1,3 +1,5 @@
+// ES: Paquete main verifica reintentos, reproducción de cuerpos, circuit breaker, cancelación y cabeceras W3C.
+// EN: Package main verifies retries, body replay, circuit breaker behavior, cancellation, and W3C headers.
 package main
 
 import (
@@ -13,7 +15,11 @@ import (
 	"time"
 )
 
+// ES: TestResilientClientRecoversAfterTwo503Then200 comprueba recuperación tras dos fallos 503 preservando cuerpo e idempotencia.
+// EN: TestResilientClientRecoversAfterTwo503Then200 verifies recovery after two 503 failures while preserving body and idempotency.
 func TestResilientClientRecoversAfterTwo503Then200(t *testing.T) {
+	// ES: Levanta un servidor de prueba que falla con 503 en los dos primeros intentos y responde 200 al tercero.
+	// EN: Spin up a test server that fails with 503 on the first two attempts and responds 200 on the third.
 	var hits atomic.Int32
 	var mu sync.Mutex
 	var seenIdemKeys []string
@@ -37,6 +43,8 @@ func TestResilientClientRecoversAfterTwo503Then200(t *testing.T) {
 	}))
 	defer srv.Close()
 
+	// ES: Ejecuta una petición POST con cuerpo JSON a través del cliente resiliente.
+	// EN: Execute a POST request with a JSON payload through the resilient client.
 	client, err := NewResilientClient(ClientConfig{
 		HTTPClient:       srv.Client(),
 		MaxAttempts:      4,
@@ -60,6 +68,8 @@ func TestResilientClientRecoversAfterTwo503Then200(t *testing.T) {
 	defer resp.Body.Close()
 	gotBody, _ := io.ReadAll(resp.Body)
 
+	// ES: Verifica código 200, métricas exactas, misma Idempotency-Key y reproducción íntegra del cuerpo.
+	// EN: Verify 200 status, exact metrics, identical Idempotency-Key, and full payload replay.
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want 200", resp.StatusCode)
 	}
@@ -88,7 +98,11 @@ func TestResilientClientRecoversAfterTwo503Then200(t *testing.T) {
 	}
 }
 
+// ES: TestResilientClientDoesNotRetryNonRetryable4xx comprueba que errores 400, 401 y 404 no provoquen reintentos.
+// EN: TestResilientClientDoesNotRetryNonRetryable4xx checks that 400, 401, and 404 errors do not trigger retries.
 func TestResilientClientDoesNotRetryNonRetryable4xx(t *testing.T) {
+	// ES: Prueba cada código 4xx no reintentable verificando que el servidor reciba una única llamada.
+	// EN: Test each non-retryable 4xx code verifying that the server receives only a single request.
 	codes := []int{http.StatusBadRequest, http.StatusUnauthorized, http.StatusNotFound}
 	for _, code := range codes {
 		var hits atomic.Int32
@@ -127,6 +141,8 @@ func TestResilientClientDoesNotRetryNonRetryable4xx(t *testing.T) {
 	}
 }
 
+// ES: TestResilientClientCircuitBreakerOpensAndRecoversWithInjectableClock verifica apertura, corte rápido y sonda half-open con reloj inyectado.
+// EN: TestResilientClientCircuitBreakerOpensAndRecoversWithInjectableClock verifies opening, fast-fail, and half-open probe with an injected clock.
 func TestResilientClientCircuitBreakerOpensAndRecoversWithInjectableClock(t *testing.T) {
 	currentNow := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
 	nowFn := func() time.Time { return currentNow }
@@ -156,7 +172,8 @@ func TestResilientClientCircuitBreakerOpensAndRecoversWithInjectableClock(t *tes
 		t.Fatal(err)
 	}
 
-	// Primera llamada: intento 1 -> 502, intento 2 -> 502 => alcanza FailureThreshold=2 y abre el circuito inmediatamente.
+	// ES: Primera llamada: dos respuestas 502 consecutivas alcanzan FailureThreshold=2 y abren el circuito de inmediato.
+	// EN: First call: two consecutive 502 responses reach FailureThreshold=2 and immediately open the circuit.
 	req1, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, srv.URL+"/api", nil)
 	_, err = client.Do(req1)
 	if !errors.Is(err, ErrCircuitOpen) {
@@ -166,7 +183,8 @@ func TestResilientClientCircuitBreakerOpensAndRecoversWithInjectableClock(t *tes
 		t.Fatalf("hits = %d, want 2 before breaker opened", hits.Load())
 	}
 
-	// Mientras no avance el reloj inyectado, el circuito rechaza en memoria sin tocar el servidor.
+	// ES: Antes de vencer OpenDuration, el circuito rechaza en memoria sin golpear al servidor remoto.
+	// EN: Before OpenDuration elapses, the circuit fast-fails in memory without hitting the remote server.
 	currentNow = currentNow.Add(10 * time.Second)
 	req2, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, srv.URL+"/api", nil)
 	_, err = client.Do(req2)
@@ -177,7 +195,8 @@ func TestResilientClientCircuitBreakerOpensAndRecoversWithInjectableClock(t *tes
 		t.Fatalf("server should not be hit while circuit is open; hits = %d", hits.Load())
 	}
 
-	// Avanzamos el reloj mas alla de OpenDuration (30s) y restauramos salud del backend -> sonda half-open cierra el circuito.
+	// ES: Avanza el reloj más allá de 30s y restaura el backend para que la sonda half-open cierre el circuito.
+	// EN: Advance the clock past 30s and restore the backend so the half-open probe closes the circuit.
 	currentNow = currentNow.Add(25 * time.Second)
 	healthy.Store(true)
 
@@ -192,6 +211,8 @@ func TestResilientClientCircuitBreakerOpensAndRecoversWithInjectableClock(t *tes
 	}
 }
 
+// ES: TestResilientClientRespectsContextCancellationDuringBackoff comprueba que la espera de backoff se aborte al cancelar el contexto.
+// EN: TestResilientClientRespectsContextCancellationDuringBackoff verifies that backoff waiting aborts immediately on context cancellation.
 func TestResilientClientRespectsContextCancellationDuringBackoff(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -199,7 +220,8 @@ func TestResilientClientRespectsContextCancellationDuringBackoff(t *testing.T) {
 	var hits atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		hits.Add(1)
-		// Cancelamos el contexto justo al responder 429; el cliente debe abortar el backoff de 1 hora al instante.
+		// ES: Cancela el contexto al responder 429 para que el cliente aborte el backoff de 1 hora al instante.
+		// EN: Cancel the context when returning 429 so the client aborts the 1-hour backoff immediately.
 		cancel()
 		w.WriteHeader(http.StatusTooManyRequests)
 	}))
@@ -226,7 +248,11 @@ func TestResilientClientRespectsContextCancellationDuringBackoff(t *testing.T) {
 	}
 }
 
+// ES: TestResilientClientPropagatesW3CTraceparentAndCustomIdempotencyKey verifica preservación de traceID e Idempotency-Key personalizada.
+// EN: TestResilientClientPropagatesW3CTraceparentAndCustomIdempotencyKey verifies traceID preservation and custom Idempotency-Key forwarding.
 func TestResilientClientPropagatesW3CTraceparentAndCustomIdempotencyKey(t *testing.T) {
+	// ES: Configura un servidor que captura las cabeceras de correlación recibidas.
+	// EN: Configure a server that captures the incoming correlation headers.
 	const incomingTraceID = "4bf92f3577b34da6a3ce929d0e0e4736"
 	const incomingSpanID = "00f067aa0ba902b7"
 	incomingHeader := FormatTraceparent(incomingTraceID, incomingSpanID)
@@ -250,6 +276,8 @@ func TestResilientClientPropagatesW3CTraceparentAndCustomIdempotencyKey(t *testi
 		t.Fatal(err)
 	}
 
+	// ES: Inyecta traceparent en el contexto y fija una Idempotency-Key explícita en la petición.
+	// EN: Inject traceparent into the context and set an explicit Idempotency-Key on the request.
 	ctx := WithTraceparent(context.Background(), incomingHeader)
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, srv.URL+"/pay", nil)
 	req.Header.Set("Idempotency-Key", "order-2026-xyz")
@@ -260,6 +288,8 @@ func TestResilientClientPropagatesW3CTraceparentAndCustomIdempotencyKey(t *testi
 	}
 	_ = resp.Body.Close()
 
+	// ES: Comprueba que Idempotency-Key y traceID se conserven generando un nuevo spanID hijo.
+	// EN: Verify that Idempotency-Key and traceID are preserved while generating a new child spanID.
 	if gotIdempotency != "order-2026-xyz" {
 		t.Fatalf("Idempotency-Key = %q, want order-2026-xyz", gotIdempotency)
 	}
@@ -275,12 +305,16 @@ func TestResilientClientPropagatesW3CTraceparentAndCustomIdempotencyKey(t *testi
 	}
 }
 
+// ES: TestNewResilientClientRejectsInvalidConfig verifica que configuraciones fuera de rango devuelvan ErrInvalidConfig.
+// EN: TestNewResilientClientRejectsInvalidConfig verifies that out-of-range configurations return ErrInvalidConfig.
 func TestNewResilientClientRejectsInvalidConfig(t *testing.T) {
 	if _, err := NewResilientClient(ClientConfig{MaxAttempts: 0, FailureThreshold: 2}); !errors.Is(err, ErrInvalidConfig) {
 		t.Fatalf("expected ErrInvalidConfig, got %v", err)
 	}
 }
 
+// ES: TestRunDemoEndToEndAndNetworkFailureRetry ejecuta la demostración completa y verifica reintentos ante error de red.
+// EN: TestRunDemoEndToEndAndNetworkFailureRetry runs the end-to-end demo and verifies retries on transport network failure.
 func TestRunDemoEndToEndAndNetworkFailureRetry(t *testing.T) {
 	var out bytes.Buffer
 	if err := runDemo(context.Background(), &out); err != nil {
@@ -290,7 +324,8 @@ func TestRunDemoEndToEndAndNetworkFailureRetry(t *testing.T) {
 		t.Fatalf("unexpected demo output: %s", out.String())
 	}
 
-	// Verifica fallo de transporte (servidor cerrado) + backoff corto > 0.
+	// ES: Verifica fallo de transporte contra un servidor cerrado con backoff positivo corto.
+	// EN: Verify transport failure against a closed server using a short positive backoff.
 	closedSrv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	closedURL := closedSrv.URL
 	closedSrv.Close()

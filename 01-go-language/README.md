@@ -1,5 +1,7 @@
 # 01 — Lenguaje Go (`01-go-language`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Dominar las construcciones centrales de Go para expresar reglas de control de flujo limpias sin errores de *shadowing* ni copias inadvertidas en `for-range`, manipular texto Unicode/UTF-8 con seguridad y desacoplar comportamiento mediante interfaces implícitas evitando trampas de punteros `nil` tipados.

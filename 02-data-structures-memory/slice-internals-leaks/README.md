@@ -1,5 +1,7 @@
 # Capacidad de slices, aliasing y fugas de memoria (`slice-internals-leaks`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 El diseño de slices en Go (`ptr`, `len`, `cap`) permite crear vistas de costo casi cero sin copiar memoria. Sin embargo, esa misma virtud genera tres de los defectos más sutiles en servicios Go de larga ejecución: **corrupción silenciosa al hacer `append` sobre un sub-slice**, **retención accidental de buffers enormes en el heap** y **fugas de objetos referenciados desde elementos descartados de un slice de punteros**.

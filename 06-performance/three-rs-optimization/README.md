@@ -1,5 +1,7 @@
 # Optimización "Three Rs": Streaming, Reutilización y `sync.Pool` (`three-rs-optimization`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 En servicios Go intensivos en datos, la presión sobre el asignador de memoria y el Garbage Collector suele dominar la latencia y el consumo de RAM. **Libro 04 (*Efficient Go*, Cap. 09 y 10)** sistematiza la optimización de recursos mediante el método de las **Tres Erres (*Three Rs*)**:
@@ -14,7 +16,7 @@ En [main.go](main.go) y [main_test.go](main_test.go):
 - **Reduce + Reuse (`SummarizeLogsStreaming`):** lee incrementalmente con `bufio.Scanner` apoyado en un `scratchBuf` preasignado e inspecciona `scanner.Bytes()` directamente (parseando código HTTP y bytes en ASCII sin convertir a `string`). Realiza **`0 allocs/op` (`0 B/op`)** con equivalencia funcional idéntica verificada por tests.
 - **Recycle (`SummaryFormatter` con `sync.Pool`):** obtiene un `*bytes.Buffer` temporal con `pool.Get()`, lo limpia obligatoriamente con `buf.Reset()`, escribe usando `strconv.AppendInt` sobre un array local `[20]byte` en pila, copia el resultado final desacoplado y devuelve el buffer al pool **solo si `buf.Cap() <= 16 KiB`**.
 
-## 3. Reglas críticas de `sync.Pool` (Contrato `AUDIT.md` 2.4)
+## 3. Reglas críticas de `sync.Pool`
 
 > **Advertencia fundamental:** `sync.Pool` **NO es una caché persistente, NO es un pool de conexiones y NO ofrece ninguna garantía de reutilización**.
 

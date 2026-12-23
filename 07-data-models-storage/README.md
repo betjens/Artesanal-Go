@@ -1,5 +1,7 @@
 # 07 — Modelos de datos y almacenamiento (`07-data-models-storage`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Comprender e implementar en Go puro los mecanismos internos de los motores de almacenamiento modernos: indexación secundaria consistente, *commit logs* segmentados con índice binario de offsets, comparación práctica entre motores **LSM-Tree** y **B-Tree**, almacenamiento **OLTP (filas) vs OLAP (columnar)** con cálculo de percentiles de latencia ($p_{50}, p_{95}, p_{99}$) y evolución compatible de esquemas (*backward* y *forward*).

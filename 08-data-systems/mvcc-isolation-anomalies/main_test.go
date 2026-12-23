@@ -1,3 +1,5 @@
+// ES: Pruebas unitarias de lecturas por instantanea MVCC, prevencion de Lost Updates y deteccion de Write Skew en SSI.
+// EN: Unit tests for MVCC snapshot reads, Lost Update prevention, and Write Skew detection under SSI.
 package main
 
 import (
@@ -5,8 +7,11 @@ import (
 	"testing"
 )
 
-// TestSnapshotReadsAndLostUpdatePrevention verifica fotos consistentes y prevencion de Lost Updates.
+// ES: TestSnapshotReadsAndLostUpdatePrevention verifica instantaneas consistentes y bloqueo de actualizaciones perdidas.
+// EN: TestSnapshotReadsAndLostUpdatePrevention verifies consistent snapshots and prevention of lost updates.
 func TestSnapshotReadsAndLostUpdatePrevention(t *testing.T) {
+	// ES: Inicializamos un contador confirmado con valor 10.
+	// EN: Initialize a committed counter with value 10.
 	store := NewMVCCStore()
 	initTx := store.Begin(IsolationSnapshot)
 	initTx.Set("counter", "10")
@@ -14,6 +19,8 @@ func TestSnapshotReadsAndLostUpdatePrevention(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// ES: Abrimos dos transacciones concurrentes que observan la misma foto consistente.
+	// EN: Open two concurrent transactions observing the exact same consistent snapshot.
 	tx1 := store.Begin(IsolationSnapshot)
 	tx2 := store.Begin(IsolationSnapshot)
 
@@ -23,7 +30,8 @@ func TestSnapshotReadsAndLostUpdatePrevention(t *testing.T) {
 		t.Fatalf("snapshots = %q, %q", v1, v2)
 	}
 
-	// Ambas transacciones intentan actualizar la MISMA clave concurrentemente (Lost Update scenario).
+	// ES: Ambas transacciones intentan modificar la misma clave; solo la primera puede confirmar (First-Committer-Wins).
+	// EN: Both transactions attempt to modify the same key; only the first committer succeeds (First-Committer-Wins).
 	tx1.Set("counter", "11")
 	tx2.Set("counter", "12")
 	if err := tx1.Commit(); err != nil {
@@ -34,8 +42,11 @@ func TestSnapshotReadsAndLostUpdatePrevention(t *testing.T) {
 	}
 }
 
-// TestWriteSkewOccursInSnapshotIsolationButIsPreventedInSerializable demuestra la anomalia Write Skew (DDIA Cap. 08).
+// ES: TestWriteSkewOccursInSnapshotIsolationButIsPreventedInSerializable demuestra Write Skew en SI y su prevencion en SSI.
+// EN: TestWriteSkewOccursInSnapshotIsolationButIsPreventedInSerializable demonstrates Write Skew under SI and its prevention under SSI.
 func TestWriteSkewOccursInSnapshotIsolationButIsPreventedInSerializable(t *testing.T) {
+	// ES: Definimos el escenario donde siempre debe permanecer al menos 1 medico de guardia activo.
+	// EN: Define the shift-leave scenario where at least 1 doctor must remain on call at all times.
 	runShiftLeaveScenario := func(level IsolationLevel) (err1, err2 error, alice, bob string) {
 		store := NewMVCCStore()
 		seed := store.Begin(level)
@@ -43,14 +54,15 @@ func TestWriteSkewOccursInSnapshotIsolationButIsPreventedInSerializable(t *testi
 		seed.Set("doctor:bob", "on")
 		_ = seed.Commit()
 
-		// Regla de negocio: siempre debe quedar >= 1 medico de guardia ("on").
 		txAlice := store.Begin(level)
 		txBob := store.Begin(level)
 
+		// ES: Alice y Bob ven a ambos activos en su foto y actualizan claves disjuntas.
+		// EN: Alice and Bob see both doctors active in their snapshot and update disjoint keys.
 		a1, _ := txAlice.Get("doctor:alice")
 		b1, _ := txAlice.Get("doctor:bob")
 		if a1 == "on" && b1 == "on" {
-			txAlice.Set("doctor:alice", "off") // Escribe en clave distinta a txBob!
+			txAlice.Set("doctor:alice", "off")
 		}
 
 		a2, _ := txBob.Get("doctor:alice")
@@ -68,13 +80,15 @@ func TestWriteSkewOccursInSnapshotIsolationButIsPreventedInSerializable(t *testi
 		return err1, err2, alice, bob
 	}
 
-	// 1. Bajo Snapshot Isolation puro, AMBAS transacciones hacen commit (claves escritas disjuntas) -> 0 medicos de guardia!
+	// ES: 1. Bajo Snapshot Isolation puro, ambas transacciones confirman sobre claves distintas dejando 0 medicos de guardia.
+	// EN: 1. Under pure Snapshot Isolation, both transactions commit on disjoint keys leaving 0 doctors on call.
 	e1, e2, aliceSI, bobSI := runShiftLeaveScenario(IsolationSnapshot)
 	if e1 != nil || e2 != nil || aliceSI != "off" || bobSI != "off" {
 		t.Fatalf("expected Write Skew under Snapshot Isolation, got errs=(%v,%v) states=(%s,%s)", e1, e2, aliceSI, bobSI)
 	}
 
-	// 2. Bajo Serializable (SSI), la segunda transaccion detecta que su readSet fue invalidado y aborta!
+	// ES: 2. Bajo Serializable (SSI), la segunda transaccion detecta que su readSet quedo obsoleto y aborta.
+	// EN: 2. Under Serializable (SSI), the second transaction detects its readSet was invalidated and aborts.
 	e1, e2, aliceSer, bobSer := runShiftLeaveScenario(IsolationSerializable)
 	if e1 != nil || !errors.Is(e2, ErrSerializationConflict) {
 		t.Fatalf("expected SSI conflict on second tx, got errs=(%v,%v)", e1, e2)

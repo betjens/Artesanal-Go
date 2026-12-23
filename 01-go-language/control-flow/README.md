@@ -1,5 +1,7 @@
 # Control de flujo, alcance y `for-range` (`control-flow`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Go mantiene las estructuras de control en un conjunto reducido (`if`, `for`, `switch`) gobernado por **alcance léxico estricto por bloques `{}`**. Comprender cómo interactúan los bloques con la declaración corta `:=`, cómo `for-range` copia valores y cómo funcionan las etiquetas de bucle evita errores silenciosos muy frecuentes en código de producción.

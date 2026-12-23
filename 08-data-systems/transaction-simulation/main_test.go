@@ -1,3 +1,5 @@
+// ES: Pruebas unitarias de atomicidad todo-o-nada y validacion de errores en transferencias de saldo.
+// EN: Unit tests for all-or-nothing atomicity and error validation in balance transfers.
 package main
 
 import (
@@ -5,7 +7,8 @@ import (
 	"testing"
 )
 
-// TestTransferCommitsBothBalances comprueba que una transferencia modifica ambas cuentas.
+// ES: TestTransferCommitsBothBalances comprueba que una transferencia valida actualiza origen y destino.
+// EN: TestTransferCommitsBothBalances verifies that a valid transfer updates both source and destination.
 func TestTransferCommitsBothBalances(t *testing.T) {
 	balances := map[string]int{"alice": 100, "bob": 20}
 	if err := transfer(balances, "alice", "bob", 30); err != nil {
@@ -16,7 +19,8 @@ func TestTransferCommitsBothBalances(t *testing.T) {
 	}
 }
 
-// TestTransferFailureLeavesBalancesUnchanged comprueba el rechazo sin mutaciones parciales.
+// ES: TestTransferFailureLeavesBalancesUnchanged comprueba que un fallo por fondos insuficientes no deja mutaciones parciales.
+// EN: TestTransferFailureLeavesBalancesUnchanged verifies that an insufficient-funds failure leaves no partial mutations.
 func TestTransferFailureLeavesBalancesUnchanged(t *testing.T) {
 	balances := map[string]int{"alice": 10, "bob": 20}
 	if err := transfer(balances, "alice", "bob", 30); !errors.Is(err, ErrInsufficientFunds) {
@@ -27,7 +31,8 @@ func TestTransferFailureLeavesBalancesUnchanged(t *testing.T) {
 	}
 }
 
-// TestTransferRejectsInvalidAmount comprueba que cero no produce una operacion vacia valida.
+// ES: TestTransferRejectsInvalidAmount comprueba que un monto cero es rechazado como transferencia invalida.
+// EN: TestTransferRejectsInvalidAmount verifies that a zero amount is rejected as an invalid transfer.
 func TestTransferRejectsInvalidAmount(t *testing.T) {
 	balances := map[string]int{"alice": 10, "bob": 20}
 	if err := transfer(balances, "alice", "bob", 0); !errors.Is(err, ErrInvalidTransfer) {

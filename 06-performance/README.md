@@ -1,5 +1,7 @@
 # 06 — Rendimiento (`06-performance`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Evaluar y optimizar software Go con rigor empírico: distinguir complejidad asintótica (Big-O) de mediciones reales, diseñar benchmarks reproducibles libres de trampas del compilador o mutaciones *in-place*, perfilar CPU y memoria con `pprof` comparando antes/después, aplicar el método **Three Rs** (*Reduce, Reuse, Recycle* con `sync.Pool`) y optimizar la disposición física en cachés de CPU (AoS vs SoA y eliminación de *false sharing*).

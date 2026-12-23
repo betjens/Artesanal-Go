@@ -1,5 +1,7 @@
 # Background Email Worker
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Alcance
 
 API HTTP que encola correos en un canal acotado y los procesa en segundo plano con un pool de workers, **reintentos inmediatos acotados** ante fallos transitorios y una **Dead-Letter Queue (DLQ) acotada en memoria** consultable por HTTP. El sender incluido simula la entrega escribiendo logs estructurados sin requerir SMTP ni credenciales externas.
@@ -27,7 +29,7 @@ Desde la raíz del repositorio:
 go run ./projects/background-email-worker
 ```
 
-Escucha en `:8088` (`ReadHeaderTimeout: 5s`) y ejecuta dos workers con una cola de 16 trabajos, hasta 3 intentos por correo y DLQ de 64 entradas.
+Escucha en `:8088` (configurable con `WORKER_ADDR`, `ReadHeaderTimeout: 5s`) y ejecuta dos workers con una cola de 16 trabajos, hasta 3 intentos por correo y DLQ de 64 entradas.
 
 ```powershell
 curl.exe -X POST http://localhost:8088/emails -H "Content-Type: application/json" -d '{"to":"ana@example.com","subject":"Hola","body":"Mensaje de prueba"}'

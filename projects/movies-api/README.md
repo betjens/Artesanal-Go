@@ -1,5 +1,7 @@
 # Movies REST API
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Alcance
 
 API REST CRUD para películas con filtros, paginación con conteo total, actualización parcial (`PATCH`) y **Optimistic Concurrency Control (OCC)** mediante versión entera por registro. Usa únicamente la biblioteca estándar de Go y un almacén concurrente en memoria.
@@ -22,7 +24,7 @@ Desde la raíz del repositorio:
 go run ./projects/movies-api
 ```
 
-Escucha en `:8086` con `ReadHeaderTimeout: 5s`. La colección inicia vacía y los datos se pierden al detener el proceso.
+Escucha en `:8086` (configurable con `MOVIES_ADDR`) con `ReadHeaderTimeout: 5s`. La colección inicia vacía y los datos se pierden al detener el proceso.
 
 | Método | Ruta | Acción |
 | --- | --- | --- |

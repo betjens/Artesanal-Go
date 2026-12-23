@@ -1,5 +1,7 @@
 # Generics, restricciones y conjuntos de tipos (`generics`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Antes de Go 1.18, reutilizar una estructura de datos (como un conjunto, pila o caché) o un algoritmo sobre colecciones (`Filter`, `Min`, `Sum`) obligaba a elegir entre tres malas opciones: duplicar la función por cada tipo concreto, usar `any` perdiendo verificación en compilación (con *boxing* y type assertions), o recurrir a `reflect` lento. Los **parámetros de tipo (*Generics*)** permiten parametrizar funciones y tipos verificados estáticamente mediante **interfaces de restricción (*type constraints*)**.

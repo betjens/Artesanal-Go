@@ -1,6 +1,8 @@
 # Avanzado: Reflexión, `unsafe` (alineación) y notas sobre `cgo` (`reflection-unsafe-notes`)
 
-> **Advertencia pedagógica obligatoria ([AUDIT.md Sección 2.1](../../AUDIT.md)):** `reflect`, `unsafe` y `cgo` son mecanismos de último recurso. Sacrifican verificaciones en tiempo de compilación, rendimiento o garantías de seguridad de memoria/portabilidad de Go. En aplicaciones de negocio casi siempre deben preferirse tipos concretos, interfaces, código generado o [Generics](../generics/README.md).
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
+> **Advertencia pedagógica:** `reflect`, `unsafe` y `cgo` son mecanismos de último recurso. Sacrifican verificaciones en tiempo de compilación, rendimiento o garantías de seguridad de memoria/portabilidad de Go. En aplicaciones de negocio casi siempre deben preferirse tipos concretos, interfaces, código generado o [Generics](../generics/README.md).
 
 ## 1. Definición y por qué existen
 

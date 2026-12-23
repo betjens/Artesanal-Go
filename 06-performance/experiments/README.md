@@ -1,5 +1,7 @@
 # Experimentos de rendimiento (`experiments`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Las intuiciones sobre rendimiento suelen fallar si no se contrastan con el coste real de CPU, memoria caché y Garbage Collector. Este paquete demuestra con experimentos reproducibles cuatro pilares de la ingeniería de rendimiento en Go: **complejidad algorítmica vs asignaciones**, **construcción eficiente de strings**, **localidad espacial en cachés de CPU** y **escape analysis del compilador**.

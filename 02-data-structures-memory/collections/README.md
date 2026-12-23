@@ -1,5 +1,7 @@
 # Arrays, slices, maps y punteros (`collections`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Go expone con transparencia la disposición en memoria de sus estructuras de datos nativas para que el desarrollador controle copias, asignaciones y mutabilidad sin sorpresas ocultas:

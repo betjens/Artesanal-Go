@@ -1,8 +1,10 @@
 # Referencias Bibliográficas — Artesanal Go
 
+> 🌐 **Idioma / Language:** **Español** | [English](books.en.md)
+
 Este catálogo registra las **nueve fuentes bibliográficas** cuyo índice maestro de conceptos reside en [CONTEXT.md](../CONTEXT.md). En Artesanal Go los libros actúan como fuentes de verdad técnica y pedagógica, mientras que el repositorio se estructura por **dominios de ingeniería** (`00-foundations` a `15-configuration-deployment` y `projects/`).
 
-Para consultar la relación exacta entre cada unidad implementada, los temas pendientes por hito y las omisiones justificadas, revisa la [Matriz de Trazabilidad Bibliográfica](traceability.md).
+Para consultar la relación exacta entre cada unidad implementada y las omisiones justificadas, revisa la [Matriz de Trazabilidad Bibliográfica](traceability.md).
 
 ---
 
@@ -58,4 +60,4 @@ Para consultar la relación exacta entre cada unidad implementada, los temas pen
 ## Criterio de citación y ampliaciones
 
 1. Cada README de concepto identifica explícitamente el libro y capítulo de `CONTEXT.md` que respalda su diseño.
-2. Cuando Artesanal Go adapta una tecnología externa mostrada en un libro (por ejemplo, MySQL/PostgreSQL, Serf, Docker/GKE, Caddy o routers de terceros) a una **interfaz Go + implementación Fake de biblioteca estándar**, se documenta expresamente como adaptación local bajo el contrato de [AUDIT.md](../AUDIT.md).
+2. Cuando Artesanal Go adapta una tecnología externa mostrada en un libro (por ejemplo, MySQL/PostgreSQL, Serf, Docker/GKE, Caddy o routers de terceros) a una **interfaz Go + implementación Fake de biblioteca estándar**, se documenta expresamente como adaptación local reproducible en Go puro.

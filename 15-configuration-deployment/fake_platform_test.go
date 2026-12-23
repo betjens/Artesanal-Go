@@ -1,3 +1,5 @@
+// ES: Valida manifiestos de despliegue (Dockerfile, Kubernetes y Nginx) ejecutando el binario real sobre dobles locales de plataforma.
+// EN: Validates deployment manifests (Dockerfile, Kubernetes, and Nginx) by running the real binary on local platform fakes.
 package deployment
 
 import (
@@ -15,8 +17,11 @@ import (
 	"artesanal-go/internal/platformfake"
 )
 
-// TestFakeDaemonAndFakeKubernetes valida compilacion, arranque, probes y proxy inverso local.
+// ES: TestFakeDaemonAndFakeKubernetes valida compilacion, arranque de proceso, sondas de salud y proxy inverso local.
+// EN: TestFakeDaemonAndFakeKubernetes validates container build checks, process startup, health probes, and local reverse proxying.
 func TestFakeDaemonAndFakeKubernetes(t *testing.T) {
+	// ES: Validar directivas del Dockerfile y compilar el binario de observable-api en un directorio temporal.
+	// EN: Validate Dockerfile directives and compile the observable-api binary into a temporary directory.
 	root, err := filepath.Abs("..")
 	if err != nil {
 		t.Fatal(err)
@@ -40,6 +45,8 @@ func TestFakeDaemonAndFakeKubernetes(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// ES: Reservar un puerto local libre y arrancar el binario con configuracion inyectada por variables de entorno.
+	// EN: Reserve a free local TCP port and start the compiled binary with environment-injected configuration.
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -56,6 +63,8 @@ func TestFakeDaemonAndFakeKubernetes(t *testing.T) {
 		_ = command.Wait()
 	})
 
+	// ES: Validar el manifiesto de Kubernetes, esperar la sonda /healthz y verificar /version y /feature.
+	// EN: Validate the Kubernetes manifest, wait for the /healthz probe, and assert /version and /feature responses.
 	kubernetes := platformfake.FakeKubernetes{}
 	service, err := kubernetes.Apply(
 		filepath.Join(root, "15-configuration-deployment", "kubernetes.yaml"),
@@ -87,6 +96,8 @@ func TestFakeDaemonAndFakeKubernetes(t *testing.T) {
 		}
 	}
 
+	// ES: Levantar el proxy inverso simulado de Nginx y comprobar la propagacion de X-Trace-ID hacia el servicio.
+	// EN: Spin up the simulated Nginx reverse proxy and verify X-Trace-ID header injection to the upstream service.
 	reverseProxy, err := (platformfake.FakeNginx{}).Proxy(
 		filepath.Join(root, "15-configuration-deployment", "nginx.conf"),
 		service,

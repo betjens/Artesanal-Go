@@ -1,5 +1,7 @@
 # 04 — Concurrencia (`04-concurrency`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Diseñar código concurrente seguro, acotado, componible y cancelable en Go dominando tanto la sincronización por memoria compartida (`sync.Mutex`, `RWMutex`, `Once`, `Cond`, `sync/atomic` y modelo de memoria) como la composición estilo CSP (pipelines, confinamiento, `fan-out`/`fan-in`, `Future`, `or`, `orDone`, `tee`, `bridge`), los patrones de resiliencia concurrente a escala (grupos de error, *heartbeats*, *hedging*, *token bucket*) y el planificador M:P:G del runtime.

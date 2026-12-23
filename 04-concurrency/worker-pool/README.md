@@ -1,5 +1,7 @@
 # Worker pool y cancelación (`worker-pool`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Aunque las goroutines son ligeras (~2 KB de pila inicial), lanzar una goroutine sin límite por cada tarea entrante puede agotar memoria, descriptores de archivo o conexiones hacia una base de datos aguas abajo. Un **worker pool** acota el grado máximo de concurrencia mediante un conjunto fijo de goroutines que consumen trabajos de un canal de entrada, publican resultados en un canal de salida y responden inmediatamente a señales de cancelación vía **`context.Context`**.

@@ -1,5 +1,7 @@
 # Observable Microservice
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Alcance y Requisitos
 
 Microservicio HTTP de catálogo y reserva de inventario diseñado bajo **Arquitectura Hexagonal (Puertos y Adaptadores)** con los tres pilares de observabilidad (*logging* estructurado JSON, métricas Prometheus/`expvar` y trazado distribuido local W3C `traceparent`), separación estricta de sondas `/livez` frente a `/readyz` y protección contra sobrecarga (*Load Shedding*).
@@ -88,7 +90,7 @@ go test -v -race -cover ./projects/observable-microservice
 ## Límites explícitos del modo local/fake
 
 - `MemoryInventoryRepository` y `TraceCollector` residen en la memoria del proceso: el stock, las reservas y el buffer circular de spans se reinician al detener el binario.
-- `TraceCollector` sustituye localmente a un agente/collector OTLP o Jaeger externo conforme a la sección `0.4` de `AUDIT.md`; en producción los spans se exportarían asíncronamente fuera del proceso.
+- `TraceCollector` sustituye localmente a un agente/collector OTLP o Jaeger externo para mantener ejecución 100 % autónoma en Go; en producción los spans se exportarían asíncronamente fuera del proceso.
 
 ## Bibliografía
 

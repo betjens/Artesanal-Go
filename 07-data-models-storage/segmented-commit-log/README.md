@@ -1,5 +1,7 @@
 # Commit Log Segmentado con Índice Binario (`segmented-commit-log`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 El ejemplo básico [append-log](../append-log/README.md) muestra dos limitaciones que impiden escalarlo a un motor real como Kafka, Raft o un WAL de producción: un único archivo crece hasta agotar el disco y leer el registro $k$ obliga a recorrer las $k-1$ líneas anteriores ($O(N)$). Siguiendo **Libro 03 (*Distributed Services with Go*, Cap. 03)**, un **commit log segmentado** divide el registro en **segmentos acotados** donde cada segmento empareja un archivo de datos (`.store`) con un **archivo de índice binario de ancho fijo (`.index`)** para lecturas aleatorias en tiempo constante.

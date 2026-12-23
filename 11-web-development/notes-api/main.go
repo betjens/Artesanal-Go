@@ -1,3 +1,5 @@
+// ES: Punto de entrada de la API de notas con carga de entorno y apagado ordenado ante senales del sistema.
+// EN: Entry point for the notes API featuring environment loading and graceful shutdown on OS signals.
 package main
 
 import (
@@ -13,8 +15,11 @@ import (
 	"artesanal-go/internal/envfile"
 )
 
-// run carga configuracion, selecciona el almacenamiento y atiende HTTP.
+// ES: run carga configuracion, inicializa el servidor HTTP y coordina el cierre limpio (graceful shutdown).
+// EN: run loads configuration, initializes the HTTP server, and coordinates graceful shutdown.
 func run() error {
+	// ES: Cargar archivo .env opcional y construir el servidor HTTP con ReadHeaderTimeout.
+	// EN: Load optional .env file and build the HTTP server with ReadHeaderTimeout.
 	if err := envfile.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -25,6 +30,9 @@ func run() error {
 		Handler:           newHandler(newFakeDB(), logger),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
+
+	// ES: Escuchar senales SIGINT/SIGTERM y arrancar ListenAndServe en una goroutine dedicada.
+	// EN: Listen for SIGINT/SIGTERM signals and start ListenAndServe in a dedicated goroutine.
 	serverContext, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	serverErrors := make(chan error, 1)
@@ -32,6 +40,8 @@ func run() error {
 		serverErrors <- server.ListenAndServe()
 	}()
 
+	// ES: Esperar un fallo inmediato o drenar conexiones activas con timeout al recibir senal de parada.
+	// EN: Await an immediate server error or drain active connections with a timeout on shutdown signal.
 	select {
 	case err := <-serverErrors:
 		if errors.Is(err, http.ErrServerClosed) {
@@ -52,7 +62,8 @@ func run() error {
 	}
 }
 
-// envOr devuelve una variable configurada o el valor local predeterminado.
+// ES: envOr devuelve una variable configurada o el valor local predeterminado.
+// EN: envOr returns a configured environment variable or the local fallback default.
 func envOr(key, fallback string) string {
 	if value := os.Getenv(key); value != "" {
 		return value
@@ -60,7 +71,8 @@ func envOr(key, fallback string) string {
 	return fallback
 }
 
-// main informa errores de inicio o cierre del servidor.
+// ES: main informa errores fatales de inicio o cierre del servidor.
+// EN: main logs fatal server startup or shutdown errors.
 func main() {
 	if err := run(); err != nil {
 		log.Fatal(err)

@@ -1,5 +1,7 @@
 # Authentication Service
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Alcance
 
 Servicio de autenticación con registro, **activación de cuenta mediante token de un solo uso hasheado con SHA-256**, outbox fake verificable en memoria, login, sesiones opacas revocables y endpoint de identidad. Usa `crypto/pbkdf2`, `crypto/sha256` y `crypto/rand` de la biblioteca estándar sin dependencias externas.
@@ -30,7 +32,7 @@ Desde la raíz del repositorio:
 go run ./projects/authentication-service
 ```
 
-Escucha en `:8087` con `ReadHeaderTimeout: 5s`. Prueba manual:
+Escucha en `:8087` (configurable con `AUTH_ADDR`) con `ReadHeaderTimeout: 5s`. Prueba manual:
 
 ```powershell
 $reg = Invoke-RestMethod -Method Post -Uri http://localhost:8087/users -ContentType 'application/json' -Body '{"username":"ana","password":"correct-horse-42"}'

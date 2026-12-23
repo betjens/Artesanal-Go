@@ -1,3 +1,5 @@
+// ES: Pruebas unitarias de eleccion Raft, particiones de red, truncamiento de entradas sin quorum y seguridad de voto.
+// EN: Unit tests for Raft elections, network partitions, truncation of minority entries, and voter log safety.
 package main
 
 import (
@@ -5,11 +7,13 @@ import (
 	"testing"
 )
 
-// TestRaftElectionReplicationPartitionAndStepDown verifica las invariantes esenciales de Raft sobre red fake.
+// ES: TestRaftElectionReplicationPartitionAndStepDown verifica eleccion, bloqueo en minoria, cambio de lider y convergencia.
+// EN: TestRaftElectionReplicationPartitionAndStepDown verifies election, minority blocking, leader failover, and convergence.
 func TestRaftElectionReplicationPartitionAndStepDown(t *testing.T) {
 	cluster := NewFakeCluster("n1", "n2", "n3")
 
-	// 1. Eleccion inicial en Term 1 y replicacion con mayoria (3/3).
+	// ES: 1. Eleccion inicial en Term 1 y confirmacion de cmd-1 con quorum completo (3 de 3).
+	// EN: 1. Initial Term 1 election and cmd-1 commit across a full quorum (3 of 3).
 	if !cluster.TriggerElection("n1") {
 		t.Fatal("expected n1 to win Term 1 election")
 	}
@@ -20,14 +24,15 @@ func TestRaftElectionReplicationPartitionAndStepDown(t *testing.T) {
 		t.Fatalf("Propose(cmd-1) = (%t, %v), want (true, nil)", ok, err)
 	}
 
-	// 2. Particion de red: n1 queda aislado en minoria (1 de 3).
+	// ES: 2. Particion de red: n1 queda aislado en minoria y no puede confirmar cmd-stale-minority.
+	// EN: 2. Network partition: n1 gets isolated in a minority and cannot commit cmd-stale-minority.
 	cluster.Isolate("n1")
-	// n1 intenta aceptar cmd-stale: se añade a su log local pero NO alcanza quórum (committed == false!).
 	if ok, err := cluster.Propose("n1", "cmd-stale-minority"); err != nil || ok {
 		t.Fatalf("isolated old leader committed without quorum: ok=%t err=%v", ok, err)
 	}
 
-	// 3. La mayoria {n2, n3} elige a n2 como nuevo lider en Term 2 y confirma cmd-2.
+	// ES: 3. La mayoria {n2, n3} elige a n2 en Term 2 y confirma cmd-2.
+	// EN: 3. Majority partition {n2, n3} elects n2 in Term 2 and commits cmd-2.
 	if !cluster.TriggerElection("n2") {
 		t.Fatal("expected majority {n2, n3} to elect n2 in Term 2")
 	}
@@ -35,8 +40,8 @@ func TestRaftElectionReplicationPartitionAndStepDown(t *testing.T) {
 		t.Fatalf("new leader n2 Propose(cmd-2) = (%t, %v)", ok, err)
 	}
 
-	// 4. Se repara la particion de red: n1 descubre Term 2, cede liderazgo (step-down),
-	// trunca `cmd-stale-minority` y converge exactamente a [cmd-1, cmd-2]!
+	// ES: 4. Al sanar la red, n1 cede liderazgo, trunca la entrada sin quorum y todos convergen a [cmd-1, cmd-2].
+	// EN: 4. Once healed, n1 steps down, truncates the uncommitted minority entry, and all nodes converge on [cmd-1, cmd-2].
 	cluster.HealAll()
 	cluster.BroadcastAppend("n2")
 
@@ -51,17 +56,20 @@ func TestRaftElectionReplicationPartitionAndStepDown(t *testing.T) {
 	}
 }
 
-// TestRaftVoterRejectsCandidateWithOutdatedLog verifica la regla de seguridad §5.4.1 de Raft.
+// ES: TestRaftVoterRejectsCandidateWithOutdatedLog verifica la regla de seguridad 5.4.1 que impide elegir logs atrasados.
+// EN: TestRaftVoterRejectsCandidateWithOutdatedLog verifies Raft section 5.4.1 safety preventing stale logs from winning elections.
 func TestRaftVoterRejectsCandidateWithOutdatedLog(t *testing.T) {
+	// ES: Aislamos a n3 mientras {n1, n2} confirman cmd-1 en Term 1.
+	// EN: Isolate n3 while majority {n1, n2} commits cmd-1 in Term 1.
 	cluster := NewFakeCluster("n1", "n2", "n3")
 	cluster.TriggerElection("n1")
-	cluster.Isolate("n3") // n3 queda atrasado sin recibir cmd-1
+	cluster.Isolate("n3")
 	if ok, _ := cluster.Propose("n1", "cmd-1"); !ok {
 		t.Fatal("expected {n1, n2} quorum to commit cmd-1")
 	}
 
-	// Sanamos la red y n3 (con log vacio!) intenta ganar una eleccion en Term 2:
-	// n1 y n2 tienen entradas de Term 1 que n3 no posee, por lo que DEBEN negarle el voto!
+	// ES: Al restaurar conectividad, n3 (con log vacio) intenta ganar en Term 2 pero n1 y n2 le niegan el voto.
+	// EN: After healing connectivity, n3 (with an empty log) campaigns in Term 2, but n1 and n2 deny their votes.
 	cluster.HealAll()
 	if cluster.TriggerElection("n3") {
 		t.Fatal("safety violation: outdated candidate n3 won election over nodes with committed entries!")

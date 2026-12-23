@@ -1,3 +1,5 @@
+// ES: Composición declarativa de canales con los combinadores or, orDone, tee y bridge.
+// EN: Declarative channel composition using the or, orDone, tee, and bridge combinators.
 package main
 
 import (
@@ -6,8 +8,11 @@ import (
 	"sync"
 )
 
-// or combina N canales de señalizacion y se cierra en cuanto CUALQUIERA de ellos se cierra.
+// ES: or combina N canales de señalización y se cierra en cuanto cualquiera de ellos se cierra.
+// EN: or combines N signal channels and closes as soon as any one of them closes.
 func or(channels ...<-chan struct{}) <-chan struct{} {
+	// ES: Casos base de la recursión cuando hay cero o un único canal de entrada.
+	// EN: Base cases of recursion when zero or a single input channel is provided.
 	switch len(channels) {
 	case 0:
 		return nil
@@ -16,6 +21,8 @@ func or(channels ...<-chan struct{}) <-chan struct{} {
 	}
 
 	orDone := make(chan struct{})
+	// ES: Lanza una goroutine que espera la primera señal y cierra orDone para propagar la cancelación al árbol.
+	// EN: Launch a goroutine that awaits the first signal and closes orDone to propagate cancellation across the tree.
 	go func() {
 		defer close(orDone)
 		switch len(channels) {
@@ -36,7 +43,8 @@ func or(channels ...<-chan struct{}) <-chan struct{} {
 	return orDone
 }
 
-// orDone encapsula la verificacion de ctx.Done() para que los consumidores iteren con un simple `for v := range`.
+// ES: orDone encapsula la verificación de ctx.Done() para que los consumidores iteren con un simple for-range.
+// EN: orDone encapsulates ctx.Done() checks so consumers can iterate using a plain for-range loop.
 func orDone[T any](ctx context.Context, in <-chan T) <-chan T {
 	out := make(chan T)
 	go func() {
@@ -59,22 +67,26 @@ func orDone[T any](ctx context.Context, in <-chan T) <-chan T {
 	return out
 }
 
-// tee bifurca cada elemento de `in` hacia dos canales de salida independientes.
-// Usa variables locales puestas a `nil` dentro de `select` para deshabilitar el brazo ya entregado.
+// ES: tee bifurca cada elemento de entrada hacia dos canales de salida independientes usando canales nil en select.
+// EN: tee splits each input item into two independent output channels using nil channels inside select.
 func tee[T any](ctx context.Context, in <-chan T) (<-chan T, <-chan T) {
 	out1 := make(chan T)
 	out2 := make(chan T)
+	// ES: Copia cada valor leído hacia ambas salidas, anulando cada copia local tras su envío para no repetirlo.
+	// EN: Copy each read value to both outputs, nil-ing each local channel variable after send so it does not fire twice.
 	go func() {
 		defer close(out1)
 		defer close(out2)
 		for val := range orDone(ctx, in) {
 			ch1, ch2 := out1, out2
-			for i := 0; i < 2; i++ {
+			for range 2 {
 				select {
 				case <-ctx.Done():
 					return
 				case ch1 <- val:
-					ch1 = nil // Un canal nil en select queda deshabilitado en la segunda vuelta.
+					// ES: Un canal nil en select queda deshabilitado en la segunda iteración.
+					// EN: A nil channel in select is disabled on the second iteration.
+					ch1 = nil
 				case ch2 <- val:
 					ch2 = nil
 				}
@@ -84,7 +96,8 @@ func tee[T any](ctx context.Context, in <-chan T) (<-chan T, <-chan T) {
 	return out1, out2
 }
 
-// bridge aplana secuencialmente un canal de canales `<-chan (<-chan T)` en un unico flujo continuo `<-chan T`.
+// ES: bridge aplana secuencialmente un canal de canales en un único flujo continuo de valores.
+// EN: bridge sequentially flattens a channel of channels into a single continuous stream of values.
 func bridge[T any](ctx context.Context, chanStream <-chan (<-chan T)) <-chan T {
 	out := make(chan T)
 	go func() {
@@ -112,10 +125,14 @@ func bridge[T any](ctx context.Context, chanStream <-chan (<-chan T)) <-chan T {
 	return out
 }
 
+// ES: main demuestra la composición de bridge y tee drenando dos sub-flujos en paralelo.
+// EN: main demonstrates composing bridge and tee by draining two substreams in parallel.
 func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
+	// ES: Construye y cierra una secuencia de dos sub-canales con enteros de prueba.
+	// EN: Build and close a sequence of two sub-channels seeded with sample integers.
 	streams := make(chan (<-chan int), 2)
 	s1 := make(chan int, 2)
 	s1 <- 1
@@ -128,6 +145,8 @@ func main() {
 	streams <- s2
 	close(streams)
 
+	// ES: Conecta bridge con tee y consume ambas ramas concurrentemente con WaitGroup.
+	// EN: Pipe bridge into tee and consume both branches concurrently using a WaitGroup.
 	left, right := tee(ctx, bridge(ctx, streams))
 	var sumLeft, sumRight int
 	var wg sync.WaitGroup

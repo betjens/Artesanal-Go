@@ -1,8 +1,11 @@
+// ES: Pruebas unitarias sobre semantica de copia en arrays, memoria compartida en slices, maps y punteros.
+// EN: Unit tests covering array copy semantics, slice shared storage, map lookups, and pointers.
 package main
 
 import "testing"
 
-// TestAddTag comprueba que addTag devuelve una coleccion con el elemento nuevo.
+// ES: TestAddTag comprueba que addTag devuelve una coleccion con el elemento nuevo agregado.
+// EN: TestAddTag verifies that addTag returns a collection containing the newly appended element.
 func TestAddTag(t *testing.T) {
 	got := addTag([]string{"go"}, "backend")
 	if len(got) != 2 || got[1] != "backend" {
@@ -10,7 +13,8 @@ func TestAddTag(t *testing.T) {
 	}
 }
 
-// TestArrayArgumentIsCopied comprueba que la funcion no altera el array del llamador.
+// ES: TestArrayArgumentIsCopied comprueba que replaceFirst no altera el array del llamador.
+// EN: TestArrayArgumentIsCopied verifies that replaceFirst does not alter the caller's array.
 func TestArrayArgumentIsCopied(t *testing.T) {
 	pair := [2]string{"Go", "slices"}
 	_ = replaceFirst(pair, "changed")
@@ -19,7 +23,8 @@ func TestArrayArgumentIsCopied(t *testing.T) {
 	}
 }
 
-// TestSliceArgumentSharesElements comprueba que el cambio de un elemento es visible al llamador.
+// ES: TestSliceArgumentSharesElements comprueba que el cambio de un elemento del slice es visible al llamador.
+// EN: TestSliceArgumentSharesElements verifies that mutating a slice element is visible to the caller.
 func TestSliceArgumentSharesElements(t *testing.T) {
 	tags := []string{"Go", "slices"}
 	setFirst(tags, "go")
@@ -28,7 +33,8 @@ func TestSliceArgumentSharesElements(t *testing.T) {
 	}
 }
 
-// TestStockFor distingue una clave presente de una clave ausente.
+// ES: TestStockFor distingue una clave presente en el map de una clave ausente.
+// EN: TestStockFor distinguishes a key present in the map from a missing key.
 func TestStockFor(t *testing.T) {
 	stock := map[string]int{"book": 3}
 
@@ -40,7 +46,8 @@ func TestStockFor(t *testing.T) {
 	}
 }
 
-// TestIncrement comprueba que el puntero permite cambiar la variable original.
+// ES: TestIncrement comprueba que pasar un puntero permite modificar la variable original.
+// EN: TestIncrement verifies that passing a pointer allows modifying the original variable.
 func TestIncrement(t *testing.T) {
 	value := 2
 	increment(&value)

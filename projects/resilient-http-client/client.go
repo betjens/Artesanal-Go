@@ -1,3 +1,5 @@
+// ES: Paquete main implementa un cliente HTTP resiliente con reintentos, circuit breaker, idempotencia y trazas W3C.
+// EN: Package main implements a resilient HTTP client with retries, circuit breaker, idempotency, and W3C tracing.
 package main
 
 import (
@@ -14,26 +16,39 @@ import (
 	"time"
 )
 
+// ES: Errores centinela devueltos por la construcción y ejecución del cliente HTTP resiliente.
+// EN: Sentinel errors returned when constructing and executing the resilient HTTP client.
 var (
-	// ErrCircuitOpen indica que el disyuntor rechaza llamadas temporalmente para proteger al destino degradado.
+	// ES: ErrCircuitOpen indica que el disyuntor rechaza llamadas temporalmente para proteger al destino degradado.
+	// EN: ErrCircuitOpen indicates that the circuit breaker temporarily rejects calls to protect a degraded upstream.
 	ErrCircuitOpen = errors.New("circuit breaker is open")
-	// ErrInvalidConfig indica parametros invalidos al construir el cliente resiliente.
+	// ES: ErrInvalidConfig indica parámetros inválidos al construir el cliente resiliente.
+	// EN: ErrInvalidConfig indicates invalid parameters when building the resilient client.
 	ErrInvalidConfig = errors.New("maxAttempts and failureThreshold must be >= 1 and durations >= 0")
 )
 
+// ES: traceContextKey es la clave privada para almacenar un encabezado traceparent en context.Context.
+// EN: traceContextKey is the private key used to store a traceparent header in context.Context.
 type traceContextKey struct{}
 
-// WithTraceparent asocia un encabezado W3C traceparent entrante al contexto para propagarlo aguas abajo.
+// ES: WithTraceparent asocia un encabezado W3C traceparent entrante al contexto para propagarlo aguas abajo.
+// EN: WithTraceparent attaches an incoming W3C traceparent header to the context for downstream propagation.
 func WithTraceparent(ctx context.Context, traceparent string) context.Context {
 	return context.WithValue(ctx, traceContextKey{}, traceparent)
 }
 
-// ParseTraceparent valida y extrae traceID (32 hex) y spanID (16 hex) segun W3C Trace Context nivel 1.
+// ES: ParseTraceparent valida y extrae traceID (32 hex) y spanID (16 hex) según W3C Trace Context nivel 1.
+// EN: ParseTraceparent validates and extracts traceID (32 hex) and spanID (16 hex) per W3C Trace Context level 1.
 func ParseTraceparent(header string) (traceID, parentSpanID string, ok bool) {
+	// ES: Comprueba estructura de cuatro segmentos separados por guion y versión 00.
+	// EN: Check four hyphen-separated segments and version 00 structure.
 	parts := strings.Split(strings.TrimSpace(header), "-")
 	if len(parts) != 4 || parts[0] != "00" || len(parts[1]) != 32 || len(parts[2]) != 16 || len(parts[3]) != 2 {
 		return "", "", false
 	}
+
+	// ES: Valida que traceID, spanID y flags sean hexadecimales válidos y no completamente ceros.
+	// EN: Validate that traceID, spanID, and flags are valid hex and not all zeros.
 	if _, err := hex.DecodeString(parts[1]); err != nil || parts[1] == strings.Repeat("0", 32) {
 		return "", "", false
 	}
@@ -46,12 +61,17 @@ func ParseTraceparent(header string) (traceID, parentSpanID string, ok bool) {
 	return strings.ToLower(parts[1]), strings.ToLower(parts[2]), true
 }
 
-// FormatTraceparent serializa un encabezado W3C traceparent con sampled flag 01.
+// ES: FormatTraceparent serializa un encabezado W3C traceparent con bandera sampled 01.
+// EN: FormatTraceparent serializes a W3C traceparent header with sampled flag 01.
 func FormatTraceparent(traceID, spanID string) string {
 	return "00-" + traceID + "-" + spanID + "-01"
 }
 
+// ES: randomHexNonZero genera una cadena hexadecimal aleatoria de byteLen bytes que nunca es todo ceros.
+// EN: randomHexNonZero generates a random hex string of byteLen bytes guaranteed not to be all zeros.
 func randomHexNonZero(byteLen int) string {
+	// ES: Obtiene bytes aleatorios criptográficos y corrige el caso degenerado de todos los bytes en cero.
+	// EN: Read cryptographic random bytes and fix the degenerate all-zero byte case.
 	buf := make([]byte, byteLen)
 	_, _ = rand.Read(buf)
 	allZero := true
@@ -67,7 +87,8 @@ func randomHexNonZero(byteLen int) string {
 	return hex.EncodeToString(buf)
 }
 
-// ClientMetrics encapsula contadores atomicos de observabilidad sin estado global mutable.
+// ES: ClientMetrics encapsula contadores atómicos de observabilidad sin estado global mutable.
+// EN: ClientMetrics encapsulates atomic observability counters without mutable global state.
 type ClientMetrics struct {
 	AttemptsTotal      atomic.Uint64
 	RetriesTotal       atomic.Uint64
@@ -76,7 +97,8 @@ type ClientMetrics struct {
 	TransientFailTotal atomic.Uint64
 }
 
-// MetricsSnapshot captura una vista inmutable de los contadores del cliente.
+// ES: MetricsSnapshot captura una vista inmutable de los contadores acumulados del cliente.
+// EN: MetricsSnapshot captures an immutable view of the client's accumulated counters.
 type MetricsSnapshot struct {
 	AttemptsTotal      uint64
 	RetriesTotal       uint64
@@ -85,7 +107,8 @@ type MetricsSnapshot struct {
 	TransientFailTotal uint64
 }
 
-// ClientConfig configura reintentos, backoff, circuit breaker y reloj inyectable de ResilientClient.
+// ES: ClientConfig configura reintentos, backoff, circuit breaker y reloj inyectable de ResilientClient.
+// EN: ClientConfig configures retries, backoff, circuit breaker, and injectable clock for ResilientClient.
 type ClientConfig struct {
 	HTTPClient       *http.Client
 	MaxAttempts      int
@@ -95,6 +118,8 @@ type ClientConfig struct {
 	Now              func() time.Time
 }
 
+// ES: circuitBreaker mantiene el conteo de fallos consecutivos y la ventana temporal de circuito abierto.
+// EN: circuitBreaker tracks consecutive failures and the open-circuit cooldown window.
 type circuitBreaker struct {
 	mu               sync.Mutex
 	failures         int
@@ -103,6 +128,8 @@ type circuitBreaker struct {
 	openUntil        time.Time
 }
 
+// ES: allow indica si una llamada puede ejecutarse o si debe rechazarse por circuito abierto.
+// EN: allow reports whether a call may proceed or must be rejected due to an open circuit.
 func (cb *circuitBreaker) allow(now time.Time) bool {
 	cb.mu.Lock()
 	defer cb.mu.Unlock()
@@ -110,21 +137,30 @@ func (cb *circuitBreaker) allow(now time.Time) bool {
 		if now.Before(cb.openUntil) {
 			return false
 		}
-		// Ventana de enfriamiento cumplida: permite sonda half-open.
+		// ES: Ventana de enfriamiento cumplida: permite una sonda half-open.
+		// EN: Cooldown window elapsed: allow a half-open probe request.
 		cb.openUntil = time.Time{}
 		cb.failures = cb.failureThreshold - 1
 	}
 	return true
 }
 
+// ES: recordSuccess restablece el contador de fallos y cierra completamente el disyuntor.
+// EN: recordSuccess resets the failure counter and fully closes the circuit breaker.
 func (cb *circuitBreaker) recordSuccess() {
+	// ES: Limpia fallos acumulados y marca de apertura bajo exclusión mutua.
+	// EN: Clear accumulated failures and open timestamp under mutual exclusion.
 	cb.mu.Lock()
 	defer cb.mu.Unlock()
 	cb.failures = 0
 	cb.openUntil = time.Time{}
 }
 
+// ES: recordFailure incrementa los fallos consecutivos y abre el disyuntor al alcanzar el umbral configurado.
+// EN: recordFailure increments consecutive failures and opens the breaker once the configured threshold is reached.
 func (cb *circuitBreaker) recordFailure(now time.Time) {
+	// ES: Incrementa el conteo bajo cerrojo y agenda openUntil si llega a failureThreshold.
+	// EN: Increment count under lock and schedule openUntil when failureThreshold is reached.
 	cb.mu.Lock()
 	defer cb.mu.Unlock()
 	cb.failures++
@@ -133,7 +169,8 @@ func (cb *circuitBreaker) recordFailure(now time.Time) {
 	}
 }
 
-// ResilientClient envuelve *http.Client con backoff cancelable, circuit breaker y propagacion de cabeceras.
+// ES: ResilientClient envuelve *http.Client con backoff cancelable, circuit breaker y propagación de cabeceras.
+// EN: ResilientClient wraps *http.Client with cancelable backoff, circuit breaker, and header propagation.
 type ResilientClient struct {
 	httpClient  *http.Client
 	maxAttempts int
@@ -143,8 +180,11 @@ type ResilientClient struct {
 	metrics     ClientMetrics
 }
 
-// NewResilientClient valida la configuracion y construye un ResilientClient aislado.
+// ES: NewResilientClient valida la configuración y construye un ResilientClient aislado.
+// EN: NewResilientClient validates configuration and constructs an isolated ResilientClient.
 func NewResilientClient(cfg ClientConfig) (*ResilientClient, error) {
+	// ES: Verifica invariantes numéricas y asigna cliente HTTP y reloj por defecto si son nulos.
+	// EN: Check numeric invariants and assign default HTTP client and clock when nil.
 	if cfg.MaxAttempts < 1 || cfg.FailureThreshold < 1 || cfg.BaseDelay < 0 || cfg.OpenDuration < 0 {
 		return nil, ErrInvalidConfig
 	}
@@ -168,7 +208,8 @@ func NewResilientClient(cfg ClientConfig) (*ResilientClient, error) {
 	}, nil
 }
 
-// Snapshot devuelve las metricas acumuladas por esta instancia de cliente.
+// ES: Snapshot devuelve las métricas acumuladas por esta instancia de cliente.
+// EN: Snapshot returns the metrics accumulated by this client instance.
 func (c *ResilientClient) Snapshot() MetricsSnapshot {
 	return MetricsSnapshot{
 		AttemptsTotal:      c.metrics.AttemptsTotal.Load(),
@@ -179,6 +220,8 @@ func (c *ResilientClient) Snapshot() MetricsSnapshot {
 	}
 }
 
+// ES: isRetryableStatus identifica códigos HTTP transitorios aptos para reintento (429, 502, 503 y 504).
+// EN: isRetryableStatus identifies transient HTTP status codes eligible for retry (429, 502, 503, and 504).
 func isRetryableStatus(statusCode int) bool {
 	switch statusCode {
 	case http.StatusTooManyRequests,
@@ -191,6 +234,8 @@ func isRetryableStatus(statusCode int) bool {
 	}
 }
 
+// ES: resolveTraceID extrae el traceID desde la solicitud o su contexto, o genera uno nuevo si no existe.
+// EN: resolveTraceID extracts the traceID from the request or its context, or generates a new one if absent.
 func (c *ResilientClient) resolveTraceID(req *http.Request) string {
 	if tid, _, ok := ParseTraceparent(req.Header.Get("traceparent")); ok {
 		return tid
@@ -203,7 +248,11 @@ func (c *ResilientClient) resolveTraceID(req *http.Request) string {
 	return randomHexNonZero(16)
 }
 
+// ES: bufferBody captura en memoria los bytes del cuerpo HTTP para poder reproducirlo en cada reintento.
+// EN: bufferBody buffers the HTTP request body bytes in memory so they can be replayed across retries.
 func bufferBody(req *http.Request) ([]byte, error) {
+	// ES: Omite lectura si no hay cuerpo; usa GetBody si está definido o consume req.Body una sola vez.
+	// EN: Skip reading when body is empty; use GetBody if available or read req.Body once.
 	if req.Body == nil || req.Body == http.NoBody {
 		return nil, nil
 	}
@@ -219,8 +268,11 @@ func bufferBody(req *http.Request) ([]byte, error) {
 	return io.ReadAll(req.Body)
 }
 
-// Do ejecuta la solicitud HTTP con propagacion de Idempotency-Key y traceparent, circuit breaker y reintentos.
+// ES: Do ejecuta la solicitud HTTP con propagación de Idempotency-Key y traceparent, circuit breaker y reintentos.
+// EN: Do executes the HTTP request with Idempotency-Key and traceparent propagation, circuit breaker, and retries.
 func (c *ResilientClient) Do(req *http.Request) (*http.Response, error) {
+	// ES: Verifica el contexto inicial, almacena el cuerpo para reintentos y fija claves de correlación.
+	// EN: Check initial context, buffer the body for retries, and establish correlation keys.
 	ctx := req.Context()
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -240,6 +292,8 @@ func (c *ResilientClient) Do(req *http.Request) (*http.Response, error) {
 	var lastResp *http.Response
 	var lastErr error
 
+	// ES: Ejecuta hasta maxAttempts intentos consultando el circuit breaker antes de cada envío.
+	// EN: Execute up to maxAttempts attempts while checking the circuit breaker before each dispatch.
 	for attempt := 0; attempt < c.maxAttempts; attempt++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -275,7 +329,8 @@ func (c *ResilientClient) Do(req *http.Request) (*http.Response, error) {
 			lastResp = resp
 			lastErr = nil
 		} else {
-			// Respuestas 2xx/3xx y errores de cliente no reintentables (400/401/404) no abren el disyuntor.
+			// ES: Respuestas 2xx/3xx y errores 4xx no reintentables no abren el disyuntor.
+			// EN: 2xx/3xx responses and non-retryable 4xx client errors do not trip the circuit breaker.
 			if resp.StatusCode < 500 {
 				c.breaker.recordSuccess()
 			}
@@ -288,7 +343,8 @@ func (c *ResilientClient) Do(req *http.Request) (*http.Response, error) {
 		if attempt+1 == c.maxAttempts {
 			break
 		}
-		// Si la ultima falla abrio el circuit breaker, cortamos inmediatamente sin esperar backoff inutil.
+		// ES: Si la última falla abrió el circuit breaker, corta de inmediato sin esperar backoff inútil.
+		// EN: If the latest failure tripped the circuit breaker, short-circuit immediately without waiting backoff.
 		if !c.breaker.allow(c.now()) {
 			if lastResp != nil {
 				_, _ = io.Copy(io.Discard, lastResp.Body)
@@ -316,6 +372,8 @@ func (c *ResilientClient) Do(req *http.Request) (*http.Response, error) {
 	return lastResp, nil
 }
 
+// ES: waitWithContext espera la duración de backoff indicada o aborta de inmediato si el contexto se cancela.
+// EN: waitWithContext waits for the given backoff duration or aborts immediately if the context is canceled.
 func waitWithContext(ctx context.Context, delay time.Duration) error {
 	if delay <= 0 {
 		select {

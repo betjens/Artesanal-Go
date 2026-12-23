@@ -1,5 +1,7 @@
 # Composición avanzada de canales: `or`, `orDone`, `tee` y `bridge` (`channel-composition`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 A medida que los pipelines concurrentes crecen, repetir bucles `for { select { case <-ctx.Done(): ... } }` en cada consumidor oscurece la lógica del dominio. **Libro 02 (*Concurrency in Go*, Cap. 05)** define cuatro combinadores de orden superior sobre canales —junto con la técnica de **canales `nil` en `select`**— que permiten componer flujos asíncronos con la misma limpieza que los pipes de Unix.

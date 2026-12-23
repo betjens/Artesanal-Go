@@ -1,3 +1,5 @@
+// ES: Paquete main verifica replicación por quórum, balanceo de lecturas, failover y convergencia tras particiones.
+// EN: Package main verifies quorum replication, read balancing, leader failover, and post-partition convergence.
 package main
 
 import (
@@ -9,6 +11,8 @@ import (
 	"testing"
 )
 
+// ES: TestClusterQuorumReplicationAndFollowerReadBalancing prueba confirmación en 3 nodos, Least-In-Flight y respaldo al líder.
+// EN: TestClusterQuorumReplicationAndFollowerReadBalancing tests 3-node commit, Least-In-Flight, and leader fallback.
 func TestClusterQuorumReplicationAndFollowerReadBalancing(t *testing.T) {
 	cluster := NewCluster()
 
@@ -20,7 +24,8 @@ func TestClusterQuorumReplicationAndFollowerReadBalancing(t *testing.T) {
 		t.Fatalf("unexpected WriteResult: %+v", wRes)
 	}
 
-	// Verifica que los 3 nodos confirmaron el comando en su estado materializado.
+	// ES: Verifica que los 3 nodos confirmaron el comando en su estado materializado.
+	// EN: Verify all 3 nodes committed the command in their materialized state.
 	status := cluster.Status()
 	for _, node := range status.Nodes {
 		if node.CommittedData["config.region"] != "eu-west-1" {
@@ -28,9 +33,10 @@ func TestClusterQuorumReplicationAndFollowerReadBalancing(t *testing.T) {
 		}
 	}
 
-	// Las lecturas se balancean entre seguidores saludables (n2 y n3) sin sobrecargar al lider n1.
+	// ES: Las lecturas se balancean entre seguidores saludables (n2 y n3) sin sobrecargar al líder n1.
+	// EN: Reads are balanced across healthy followers (n2 and n3) without overloading leader n1.
 	seen := make(map[string]int)
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		rRes, found, err := cluster.Read("config.region")
 		if err != nil || !found {
 			t.Fatalf("Read(%d): found=%t err=%v", i, found, err)
@@ -44,7 +50,8 @@ func TestClusterQuorumReplicationAndFollowerReadBalancing(t *testing.T) {
 		t.Fatalf("expected balanced round-robin reads across followers n2=2 n3=2, got %v", seen)
 	}
 
-	// Si n2 tiene mayor carga en vuelo (InFlight=5), Least-In-Flight elige a n3 (InFlight=0).
+	// ES: Si n2 tiene mayor carga en vuelo (InFlight=5), Least-In-Flight elige a n3 (InFlight=0).
+	// EN: When n2 has higher in-flight load (InFlight=5), Least-In-Flight selects n3 (InFlight=0).
 	if err := cluster.SetNodeInFlight("n2", 5); err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +61,8 @@ func TestClusterQuorumReplicationAndFollowerReadBalancing(t *testing.T) {
 	}
 	_ = cluster.SetNodeInFlight("n2", 0)
 
-	// Si ambos seguidores caen, el balanceador hace fallback transparente al lider n1.
+	// ES: Si ambos seguidores caen, el balanceador hace respaldo transparente al líder n1.
+	// EN: When both followers go down, the balancer transparently falls back to leader n1.
 	_ = cluster.SetNodeHealthy("n2", false)
 	_ = cluster.SetNodeHealthy("n3", false)
 	rFallback, found, err := cluster.Read("config.region")
@@ -66,6 +74,8 @@ func TestClusterQuorumReplicationAndFollowerReadBalancing(t *testing.T) {
 	}
 }
 
+// ES: TestClusterRejectsMinorityWriteLeaderFailoverAndPartitionConvergence prueba rechazo en minoría, elección y truncado al reconectar.
+// EN: TestClusterRejectsMinorityWriteLeaderFailoverAndPartitionConvergence tests minority rejection, election, and truncation on reconnect.
 func TestClusterRejectsMinorityWriteLeaderFailoverAndPartitionConvergence(t *testing.T) {
 	cluster := NewCluster()
 
@@ -73,12 +83,14 @@ func TestClusterRejectsMinorityWriteLeaderFailoverAndPartitionConvergence(t *tes
 		t.Fatal(err)
 	}
 
-	// 1. Aislamos al lider actual n1 en una particion minoritaria {n1} vs {n2, n3}.
+	// ES: 1. Aísla al líder actual n1 en una partición minoritaria {n1} frente a {n2, n3}.
+	// EN: 1. Isolate current leader n1 in a minority partition {n1} versus {n2, n3}.
 	if err := cluster.IsolateNode("n1"); err != nil {
 		t.Fatal(err)
 	}
 
-	// Una escritura directa sobre n1 aislado DEBE fallar por falta de quórum y no confirmar el valor fantasma.
+	// ES: Una escritura directa sobre n1 aislado debe fallar por falta de quórum sin confirmar el valor.
+	// EN: A direct write on isolated n1 must fail for lack of quorum without committing the value.
 	if _, err := cluster.ProposeOnNode("n1", "k1", "stale-minority-write"); !errors.Is(err, ErrQuorumNotReached) {
 		t.Fatalf("expected ErrQuorumNotReached on isolated leader n1, got %v", err)
 	}
@@ -88,8 +100,8 @@ func TestClusterRejectsMinorityWriteLeaderFailoverAndPartitionConvergence(t *tes
 		}
 	}
 
-	// 2. El cliente escribe a traves del coordinador: detecta que n1 no alcanza quórum,
-	// promueve nuevo lider en {n2, n3} con term=2 y confirma la escritura en la mayoria!
+	// ES: 2. El coordinador detecta falta de quórum en n1, elige líder en {n2, n3} con término 2 y confirma en mayoría.
+	// EN: 2. The coordinator detects lack of quorum on n1, elects a leader in {n2, n3} at term 2, and commits in the majority.
 	failoverWrite, err := cluster.Write("k1", "majority-v2")
 	if err != nil {
 		t.Fatalf("expected transparent client failover on majority {n2, n3}, got %v", err)
@@ -105,8 +117,8 @@ func TestClusterRejectsMinorityWriteLeaderFailoverAndPartitionConvergence(t *tes
 		t.Fatal(err)
 	}
 
-	// 3. Reconectamos al antiguo lider n1: debe hacer step-down a follower en term=2,
-	// truncar su entrada no confirmada ("stale-minority-write") y converger al estado confirmado.
+	// ES: 3. Reconecta al antiguo líder n1: debe pasar a follower en término 2, truncar su entrada divergente y converger.
+	// EN: 3. Reconnect former leader n1: it must step down to follower at term 2, truncate its divergent entry, and converge.
 	if err := cluster.ReconnectNode("n1"); err != nil {
 		t.Fatal(err)
 	}
@@ -125,11 +137,14 @@ func TestClusterRejectsMinorityWriteLeaderFailoverAndPartitionConvergence(t *tes
 	}
 }
 
+// ES: TestReplicatedServiceHTTPAPIWithHttptest verifica los endpoints HTTP de estado, escritura por quórum y lectura balanceada.
+// EN: TestReplicatedServiceHTTPAPIWithHttptest verifies the HTTP endpoints for status, quorum writes, and balanced reads.
 func TestReplicatedServiceHTTPAPIWithHttptest(t *testing.T) {
 	cluster := NewCluster()
 	handler := NewClusterHTTPHandler(cluster)
 
-	// 1. GET /cluster/status -> 200 OK con leader_id=n1 y quorum_size=2.
+	// ES: 1. GET /cluster/status devuelve 200 OK con leader_id=n1 y quorum_size=2.
+	// EN: 1. GET /cluster/status returns 200 OK with leader_id=n1 and quorum_size=2.
 	statusRec := httptest.NewRecorder()
 	handler.ServeHTTP(statusRec, httptest.NewRequest(http.MethodGet, "/cluster/status", nil))
 	if statusRec.Code != http.StatusOK {
@@ -143,7 +158,8 @@ func TestReplicatedServiceHTTPAPIWithHttptest(t *testing.T) {
 		t.Fatalf("unexpected cluster status: %+v", st)
 	}
 
-	// 2. PUT /items/session-1 -> 200 OK replicado por quórum.
+	// ES: 2. PUT /items/session-1 devuelve 200 OK replicado por quórum.
+	// EN: 2. PUT /items/session-1 returns 200 OK replicated by quorum.
 	putReq := httptest.NewRequest(http.MethodPut, "/items/session-1", bytes.NewBufferString(`{"value":"active"}`))
 	putRec := httptest.NewRecorder()
 	handler.ServeHTTP(putRec, putReq)
@@ -151,7 +167,8 @@ func TestReplicatedServiceHTTPAPIWithHttptest(t *testing.T) {
 		t.Fatalf("PUT /items/session-1 = %d, want 200; body=%s", putRec.Code, putRec.Body.String())
 	}
 
-	// 3. GET /items/session-1 -> 200 OK servido por un seguidor.
+	// ES: 3. GET /items/session-1 devuelve 200 OK servido por un nodo seguidor.
+	// EN: 3. GET /items/session-1 returns 200 OK served by a follower node.
 	getRec := httptest.NewRecorder()
 	handler.ServeHTTP(getRec, httptest.NewRequest(http.MethodGet, "/items/session-1", nil))
 	if getRec.Code != http.StatusOK {
@@ -165,14 +182,16 @@ func TestReplicatedServiceHTTPAPIWithHttptest(t *testing.T) {
 		t.Fatalf("unexpected GET /items/session-1 response: %+v", readOut)
 	}
 
-	// 4. GET /items/missing -> 404 Not Found.
+	// ES: 4. GET /items/missing devuelve 404 Not Found.
+	// EN: 4. GET /items/missing returns 404 Not Found.
 	missRec := httptest.NewRecorder()
 	handler.ServeHTTP(missRec, httptest.NewRequest(http.MethodGet, "/items/missing", nil))
 	if missRec.Code != http.StatusNotFound {
 		t.Fatalf("GET /items/missing = %d, want 404", missRec.Code)
 	}
 
-	// 5. Si caen 2 de 3 nodos (sin mayoria posible), PUT devuelve 503 Service Unavailable.
+	// ES: 5. Si caen 2 de 3 nodos (sin mayoría posible), PUT devuelve 503 Service Unavailable.
+	// EN: 5. If 2 of 3 nodes go down (no majority possible), PUT returns 503 Service Unavailable.
 	_ = cluster.SetNodeHealthy("n2", false)
 	_ = cluster.SetNodeHealthy("n3", false)
 	noQuorumRec := httptest.NewRecorder()

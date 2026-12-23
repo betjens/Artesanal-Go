@@ -1,5 +1,7 @@
 # Motores de almacenamiento: LSM-Tree vs B-Tree (`lsm-vs-btree`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Prácticamente todas las bases de datos transaccionales y almacenes clave-valor modernos se dividen en dos grandes familias de motores según **Libro 05 (*Designing Data-Intensive Applications*, Cap. 04)**:

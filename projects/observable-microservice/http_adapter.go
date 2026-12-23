@@ -1,3 +1,5 @@
+// ES: Paquete main implementa el adaptador HTTP entrante con load shedding, sondas, métricas y trazas.
+// EN: Package main implements the inbound HTTP adapter with load shedding, probes, metrics, and traces.
 package main
 
 import (
@@ -10,7 +12,8 @@ import (
 	"time"
 )
 
-// ServerConfig agrupa las dependencias necesarias para componer el adaptador HTTP entrante.
+// ES: ServerConfig agrupa las dependencias necesarias para componer el adaptador HTTP entrante.
+// EN: ServerConfig groups the dependencies required to compose the inbound HTTP adapter.
 type ServerConfig struct {
 	Service     *ReservationService
 	Collector   *TraceCollector
@@ -19,16 +22,22 @@ type ServerConfig struct {
 	MaxInFlight int
 }
 
+// ES: statusCapturingWriter intercepta el código de estado HTTP escrito por el manejador.
+// EN: statusCapturingWriter intercepts the HTTP status code written by the handler.
 type statusCapturingWriter struct {
 	http.ResponseWriter
 	status int
 }
 
+// ES: WriteHeader captura el código de estado antes de delegarlo al ResponseWriter subyacente.
+// EN: WriteHeader captures the status code before delegating to the underlying ResponseWriter.
 func (w *statusCapturingWriter) WriteHeader(status int) {
 	w.status = status
 	w.ResponseWriter.WriteHeader(status)
 }
 
+// ES: Write fija implícitamente 200 OK si aún no se escribió cabecera y envía los bytes de respuesta.
+// EN: Write implicitly sets 200 OK if no header was written yet and writes the response bytes.
 func (w *statusCapturingWriter) Write(b []byte) (int, error) {
 	if w.status == 0 {
 		w.WriteHeader(http.StatusOK)
@@ -36,12 +45,16 @@ func (w *statusCapturingWriter) Write(b []byte) (int, error) {
 	return w.ResponseWriter.Write(b)
 }
 
+// ES: createReservationRequest modela el cuerpo JSON esperado en POST /reservations.
+// EN: createReservationRequest models the expected JSON payload for POST /reservations.
 type createReservationRequest struct {
 	SKU        string `json:"sku"`
 	CustomerID string `json:"customer_id"`
 	Quantity   int    `json:"quantity"`
 }
 
+// ES: reservationResponse representa la proyección JSON pública de una reserva creada o consultada.
+// EN: reservationResponse represents the public JSON projection of a created or queried reservation.
 type reservationResponse struct {
 	ID         string `json:"id"`
 	SKU        string `json:"sku"`
@@ -50,6 +63,8 @@ type reservationResponse struct {
 	CreatedAt  string `json:"created_at"`
 }
 
+// ES: toReservationResponse convierte una entidad Reservation del dominio a su DTO HTTP JSON.
+// EN: toReservationResponse converts a domain Reservation entity into its HTTP JSON DTO.
 func toReservationResponse(res Reservation) reservationResponse {
 	return reservationResponse{
 		ID:         res.ID,
@@ -60,8 +75,11 @@ func toReservationResponse(res Reservation) reservationResponse {
 	}
 }
 
-// NewHTTPHandler construye el arbol de rutas HTTP con Load Shedding, trazas W3C, slog JSON y metricas.
+// ES: NewHTTPHandler construye el árbol de rutas HTTP con Load Shedding, trazas W3C, slog JSON y métricas.
+// EN: NewHTTPHandler builds the HTTP route tree with load shedding, W3C tracing, JSON slog, and metrics.
 func NewHTTPHandler(cfg ServerConfig) http.Handler {
+	// ES: Aplica valores predeterminados seguros para telemetría, trazas, logger y concurrencia máxima.
+	// EN: Apply safe defaults for telemetry, tracing, logger, and maximum concurrency.
 	collector := cfg.Collector
 	if collector == nil {
 		collector = NewTraceCollector(128)
@@ -79,6 +97,8 @@ func NewHTTPHandler(cfg ServerConfig) http.Handler {
 		maxInFlight = 32
 	}
 
+	// ES: Crea un semáforo acotado para rechazar exceso de carga con 503 y Retry-After.
+	// EN: Create a bounded semaphore to shed excess load with 503 and Retry-After.
 	sem := make(chan struct{}, maxInFlight)
 	withLoadShedding := func(next http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
@@ -103,12 +123,14 @@ func NewHTTPHandler(cfg ServerConfig) http.Handler {
 
 	mux := http.NewServeMux()
 
-	// Liveness probe: siempre 200 OK si el proceso responde, evitando reinicios en cascada ante fallos de BD.
+	// ES: Sonda de liveness: devuelve siempre 200 OK si el proceso responde, evitando reinicios en cascada ante fallos de BD.
+	// EN: Liveness probe: always returns 200 OK if the process responds, preventing cascading restarts on DB failures.
 	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "alive"})
 	})
 
-	// Readiness probe: 200 OK solo si el repositorio de inventario esta saludable; 503 en caso contrario.
+	// ES: Sonda de readiness: devuelve 200 OK solo si el repositorio está saludable o 503 en caso contrario.
+	// EN: Readiness probe: returns 200 OK only if the repository is healthy, or 503 otherwise.
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
 		if !cfg.Service.Ready(r.Context()) {
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "not_ready"})
@@ -117,6 +139,8 @@ func NewHTTPHandler(cfg ServerConfig) http.Handler {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
 	})
 
+	// ES: Expone contadores en formato texto Prometheus y variables expvar JSON aisladas.
+	// EN: Expose counters in Prometheus text format and isolated JSON expvar variables.
 	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 		_, _ = fmt.Fprintf(w,
@@ -151,6 +175,8 @@ func NewHTTPHandler(cfg ServerConfig) http.Handler {
 		})
 	})
 
+	// ES: Registra los endpoints de negocio protegidos por control de concurrencia máxima en vuelo.
+	// EN: Register business endpoints protected by max in-flight concurrency control.
 	mux.HandleFunc("POST /reservations", withLoadShedding(func(w http.ResponseWriter, r *http.Request) {
 		var req createReservationRequest
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
@@ -196,6 +222,8 @@ func NewHTTPHandler(cfg ServerConfig) http.Handler {
 		writeJSON(w, http.StatusOK, toReservationResponse(res))
 	}))
 
+	// ES: Envuelve todo el multiplexor con propagación W3C traceparent, medición de latencia y logging estructurado.
+	// EN: Wrap the entire mux with W3C traceparent propagation, latency measurement, and structured logging.
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		if tid, pid, ok := ParseTraceparent(r.Header.Get("traceparent")); ok {
@@ -225,6 +253,8 @@ func NewHTTPHandler(cfg ServerConfig) http.Handler {
 	})
 }
 
+// ES: writeJSON codifica un valor en JSON fijando código de estado y cabecera Content-Type.
+// EN: writeJSON encodes a value as JSON while setting status code and Content-Type header.
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

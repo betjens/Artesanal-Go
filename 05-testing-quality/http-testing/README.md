@@ -1,5 +1,7 @@
 # Pruebas HTTP en memoria (`http-testing`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Abrir puertos TCP reales en pruebas unitarias introduce lentitud, conflictos de puertos ocupados y fragilidad de red. El paquete estándar `net/http/httptest` permite construir solicitudes (`httptest.NewRequest`) y capturar respuestas (`httptest.NewRecorder`) invocando directamente `ServeHTTP` en memoria, verificando el contrato HTTP completo en microsegundos.

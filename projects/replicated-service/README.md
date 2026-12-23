@@ -1,5 +1,7 @@
 # Replicated Service
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Alcance y Requisitos
 
 Servicio HTTP clave-valor respaldado por un **clúster local determinista de 3 nodos (`n1`, `n2`, `n3`)** con elección de líder por términos monótonos, replicación por quórum de mayoría (`>= 2 de 3`), detección de aislamiento con *failover* transparente del coordinador/cliente, *step-down* y convergencia al sanar particiones de red, y balanceo de lecturas *Least-In-Flight* / *round-robin* sobre seguidores saludables.
@@ -69,7 +71,7 @@ go test -v -race -cover ./projects/replicated-service
 
 ## Límites explícitos del modo local/fake
 
-- Los tres nodos (`n1`, `n2`, `n3`) y su matriz de red se ejecutan en memoria dentro de un único proceso Go para permitir pruebas deterministas de particiones y consenso sin contenedores externos (conforme a `AUDIT.md` sección `0.4` y `5`).
+- Los tres nodos (`n1`, `n2`, `n3`) y su matriz de red se ejecutan en memoria dentro de un único proceso Go para permitir pruebas deterministas de particiones y consenso sin contenedores externos.
 - No persiste el log de consenso ni `VotedFor` en disco (`fsync`), ni utiliza transporte RPC TCP entre procesos distintos, ni implementa compactación por *snapshots* o cambios dinámicos de membresía.
 - Las lecturas servidas por seguidores reflejan el estado confirmado en memoria pero, en un sistema distribuido real con latencia de red asíncrona, requerirían *ReadIndex* o *leader leases* para garantizar linearizabilidad estricta.
 

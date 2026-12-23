@@ -1,3 +1,5 @@
+// ES: Paquete main que simula una transferencia atomica todo-o-nada validando precondiciones antes de mutar saldos.
+// EN: Package main simulating an all-or-nothing atomic transfer by validating preconditions before mutating balances.
 package main
 
 import (
@@ -6,16 +8,22 @@ import (
 )
 
 var (
-	// ErrInvalidTransfer indica un monto que no se puede transferir.
+	// ES: ErrInvalidTransfer indica que el monto solicitado no es estrictamente positivo.
+	// EN: ErrInvalidTransfer indicates that the requested transfer amount is not strictly positive.
 	ErrInvalidTransfer = errors.New("transfer amount must be positive")
-	// ErrAccountNotFound indica que una de las cuentas no existe.
+	// ES: ErrAccountNotFound indica que la cuenta de origen o destino no existe.
+	// EN: ErrAccountNotFound indicates that either the source or destination account does not exist.
 	ErrAccountNotFound = errors.New("account not found")
-	// ErrInsufficientFunds indica que la cuenta de origen no cubre el monto.
+	// ES: ErrInsufficientFunds indica que la cuenta de origen carece de saldo suficiente.
+	// EN: ErrInsufficientFunds indicates that the source account lacks sufficient balance.
 	ErrInsufficientFunds = errors.New("insufficient funds")
 )
 
-// transfer valida todos los requisitos antes de cambiar cualquiera de los saldos.
+// ES: transfer valida todas las invariantes de negocio antes de aplicar el debito y credito juntos.
+// EN: transfer validates all business invariants before applying both the debit and credit together.
 func transfer(balances map[string]int, from, to string, amount int) error {
+	// ES: Comprobamos monto positivo, existencia de ambas cuentas y fondos disponibles sin mutar nada aun.
+	// EN: Check positive amount, existence of both accounts, and available funds without mutating anything yet.
 	if amount <= 0 {
 		return ErrInvalidTransfer
 	}
@@ -28,13 +36,18 @@ func transfer(balances map[string]int, from, to string, amount int) error {
 		return ErrInsufficientFunds
 	}
 
+	// ES: Aplicamos las dos mutaciones juntas garantizando conservacion del saldo total.
+	// EN: Apply both mutations together ensuring total balance conservation.
 	balances[from] -= amount
 	balances[to] += amount
 	return nil
 }
 
-// main muestra un commit exitoso y un intento rechazado antes de mutar datos.
+// ES: main ejecuta una transferencia exitosa seguida de otra rechazada que preserva los saldos intactos.
+// EN: main executes a successful transfer followed by a rejected one that leaves balances untouched.
 func main() {
+	// ES: Ejecutamos un commit valido de 30 unidades y luego intentamos un sobregiro de 1000.
+	// EN: Execute a valid 30-unit commit and then attempt an overdraft of 1000.
 	balances := map[string]int{"alice": 100, "bob": 20}
 	if err := transfer(balances, "alice", "bob", 30); err != nil {
 		fmt.Println("transfer failed:", err)

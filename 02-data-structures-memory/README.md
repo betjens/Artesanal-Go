@@ -1,5 +1,7 @@
 # 02 — Estructuras de datos y memoria (`02-data-structures-memory`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Entender con precisión cómo Go representa y pasa valores en memoria: copias de arrays frente a almacenamiento compartido en slices y maps, control de capacidad con expresiones de tres índices (`s[a:b:c]`), prevención de fugas en el Garbage Collector, receptores `nil`, enumeraciones seguras con `iota` y composición mediante *struct embedding*.

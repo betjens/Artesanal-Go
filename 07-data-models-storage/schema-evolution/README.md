@@ -1,5 +1,7 @@
 # Codificación y evolución de esquemas (`schema-evolution`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 En cualquier sistema de larga vida, despliegues graduales (*rolling upgrades*) hacen que instancias con código antiguo (**V1**) e instancias con código nuevo (**V2**) coexistan leyendo y escribiendo en la misma base de datos o cola de mensajes. Según **Libro 05 (*Designing Data-Intensive Applications*, Cap. 05)**, evolucionar sin caídas exige mantener dos propiedades simétricas:

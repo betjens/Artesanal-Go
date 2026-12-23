@@ -1,5 +1,7 @@
 # Metodología y trampas de Benchmarks (`benchmark-pitfalls`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Un benchmark mal escrito es peor que no tener ningún benchmark: induce a tomar decisiones arquitectónicas complejas basándose en números falsos. Según **Libro 04 (*Efficient Go*, Cap. 06 y 07)** y **Libro 06 (*100 Go Mistakes*, Cap. 10)**, antes de optimizar es imprescindible distinguir niveles de evaluación y evitar las trampas clásicas de medición en Go.

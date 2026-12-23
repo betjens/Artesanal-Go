@@ -1,3 +1,5 @@
+// ES: Pruebas HTTP de encolado asíncrono, validación, métricas y Dead-Letter Queue.
+// EN: HTTP tests for asynchronous queueing, validation, metrics, and the Dead-Letter Queue.
 package main
 
 import (
@@ -10,8 +12,11 @@ import (
 	"time"
 )
 
-// TestEmailAPIQueuesAndValidates comprueba respuesta 202 y entrada inválida.
+// ES: TestEmailAPIQueuesAndValidates comprueba la respuesta 202, el rechazo 400 y las métricas expuestas.
+// EN: TestEmailAPIQueuesAndValidates verifies the 202 response, 400 rejection, and exposed metrics.
 func TestEmailAPIQueuesAndValidates(t *testing.T) {
+	// ES: Encola un correo válido y verifica que el worker lo entregue asíncronamente.
+	// EN: Enqueue a valid email and verify that the worker delivers it asynchronously.
 	sender := recordingSender{jobs: make(chan emailJob, 1)}
 	pool := newWorkerPool(1, 2, sender)
 	defer pool.shutdown()
@@ -31,6 +36,8 @@ func TestEmailAPIQueuesAndValidates(t *testing.T) {
 		t.Fatal("queued email was not sent")
 	}
 
+	// ES: Envía una carga inválida y comprueba el rechazo con código 400 Bad Request.
+	// EN: Submit an invalid payload and check rejection with HTTP 400 Bad Request.
 	invalid := httptest.NewRequest(http.MethodPost, "/emails", strings.NewReader(`{"to":"bad","subject":"","body":""}`))
 	invalidResponse := httptest.NewRecorder()
 	handler.ServeHTTP(invalidResponse, invalid)
@@ -38,6 +45,8 @@ func TestEmailAPIQueuesAndValidates(t *testing.T) {
 		t.Fatalf("invalid request status = %d, want %d", invalidResponse.Code, http.StatusBadRequest)
 	}
 
+	// ES: Verifica que el endpoint /metrics incluya la serie email_jobs_accepted_total.
+	// EN: Verify that the /metrics endpoint includes the email_jobs_accepted_total series.
 	metrics := httptest.NewRecorder()
 	handler.ServeHTTP(metrics, httptest.NewRequest(http.MethodGet, "/metrics", nil))
 	if !strings.Contains(metrics.Body.String(), "email_jobs_accepted_total") {
@@ -45,8 +54,11 @@ func TestEmailAPIQueuesAndValidates(t *testing.T) {
 	}
 }
 
-// TestHealthIsIndependentOfMailSender comprueba el endpoint de salud.
+// ES: TestHealthIsIndependentOfMailSender comprueba que /healthz responda 200 OK sin depender del transporte SMTP.
+// EN: TestHealthIsIndependentOfMailSender verifies that /healthz returns 200 OK independently of the mail sender.
 func TestHealthIsIndependentOfMailSender(t *testing.T) {
+	// ES: Inicializa el pool y realiza una petición GET /healthz directa.
+	// EN: Initialize the pool and perform a direct GET /healthz request.
 	pool := newWorkerPool(1, 1, recordingSender{jobs: make(chan emailJob, 1)})
 	defer pool.shutdown()
 	handler := newHandler(pool)
@@ -57,8 +69,11 @@ func TestHealthIsIndependentOfMailSender(t *testing.T) {
 	}
 }
 
-// TestDeadLettersEndpointExposesExhaustedJobs verifica GET /dead-letters tras fallos permanentes.
+// ES: TestDeadLettersEndpointExposesExhaustedJobs verifica GET /dead-letters tras agotarse los reintentos.
+// EN: TestDeadLettersEndpointExposesExhaustedJobs verifies GET /dead-letters after retry attempts are exhausted.
 func TestDeadLettersEndpointExposesExhaustedJobs(t *testing.T) {
+	// ES: Configura un emisor con fallo permanente y envía un trabajo por HTTP.
+	// EN: Configure a sender with a permanent error and submit a job via HTTP.
 	sender := &flakySender{
 		calls:        make(map[string]int),
 		permanentErr: errors.New("550 recipient does not exist"),
@@ -73,9 +88,12 @@ func TestDeadLettersEndpointExposesExhaustedJobs(t *testing.T) {
 		t.Fatalf("post status = %d, want %d", postRes.Code, http.StatusAccepted)
 	}
 
-	// shutdown drena la cola de manera determinista sin usar sleeps.
+	// ES: Drena la cola de manera determinista con shutdown antes de inspeccionar /dead-letters.
+	// EN: Drain the queue deterministically via shutdown before inspecting /dead-letters.
 	pool.shutdown()
 
+	// ES: Consulta el endpoint de DLQ y valida destinatario, número de intentos y causa de error.
+	// EN: Query the DLQ endpoint and validate recipient, attempt count, and error reason.
 	dlqRes := httptest.NewRecorder()
 	handler.ServeHTTP(dlqRes, httptest.NewRequest(http.MethodGet, "/dead-letters", nil))
 	if dlqRes.Code != http.StatusOK {

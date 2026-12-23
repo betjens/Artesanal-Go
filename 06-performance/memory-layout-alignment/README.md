@@ -1,5 +1,7 @@
 # Layout de memoria en CPU: AoS vs SoA y False Sharing (`memory-layout-alignment`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Las CPUs modernas no leen ni invalidan bytes sueltos de la memoria RAM: transfieren bloques contiguos llamados **líneas de caché (*cache lines*)**, cuyo tamaño estándar en arquitecturas x86-64 y ARM64 habituales es de **64 bytes**. Ignorar esa unidad física produce dos cuellos de botella invisibles a nivel de complejidad Big-O:

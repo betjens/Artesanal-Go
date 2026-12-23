@@ -1,5 +1,7 @@
 # Sistemas OLTP vs OLAP Columnar y Percentiles de Latencia (`oltp-vs-olap-columnar`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Según **Libro 05 (*Designing Data-Intensive Applications*, Cap. 01, 02 y 04)**, intentar ejecutar consultas analíticas masivas sobre la misma estructura física que atiende transacciones de usuario en vivo degrada ambos mundos:

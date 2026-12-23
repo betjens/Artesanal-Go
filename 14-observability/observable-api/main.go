@@ -1,3 +1,5 @@
+// ES: Expone una API HTTP observable con logging estructurado JSON, propagacion de X-Trace-ID, metricas de texto y feature flags.
+// EN: Exposes an observable HTTP API with structured JSON logging, X-Trace-ID propagation, text metrics, and feature flags.
 package main
 
 import (
@@ -17,26 +19,34 @@ import (
 	"artesanal-go/internal/envfile"
 )
 
+// ES: version define la version por defecto del binario cuando no se inyecta APP_VERSION ni ldflags.
+// EN: version defines the default binary version when neither APP_VERSION nor ldflags override it.
 var version = "dev"
 
+// ES: config agrupa la direccion de escucha, version reportada y bandera de funcionalidad activa.
+// EN: config holds the listen address, reported build version, and active feature flag state.
 type config struct {
 	address         string
 	version         string
 	greetingEnabled bool
 }
 
+// ES: statusWriter envuelve http.ResponseWriter para capturar el codigo de estado enviado al cliente.
+// EN: statusWriter wraps http.ResponseWriter to capture the HTTP status code sent to the client.
 type statusWriter struct {
 	http.ResponseWriter
 	status int
 }
 
-// WriteHeader conserva el estado HTTP para el log y las metricas.
+// ES: WriteHeader conserva el codigo de estado HTTP para registrarlo en logs y contadores de metricas.
+// EN: WriteHeader records the HTTP status code for structured logs and metric counters.
 func (writer *statusWriter) WriteHeader(status int) {
 	writer.status = status
 	writer.ResponseWriter.WriteHeader(status)
 }
 
-// Write registra el estado implicito antes de escribir el cuerpo.
+// ES: Write fija el estado implicito 200 OK si aun no se escribio cabecera antes de enviar el cuerpo.
+// EN: Write records an implicit 200 OK status if no header was written yet before sending the body.
 func (writer *statusWriter) Write(body []byte) (int, error) {
 	if writer.status == 0 {
 		writer.WriteHeader(http.StatusOK)
@@ -44,8 +54,11 @@ func (writer *statusWriter) Write(body []byte) (int, error) {
 	return writer.ResponseWriter.Write(body)
 }
 
-// loadConfig carga las opciones del archivo .env y el entorno del proceso.
+// ES: loadConfig carga las opciones desde un archivo .env opcional y las variables de entorno del proceso.
+// EN: loadConfig loads settings from an optional .env file and the process environment variables.
 func loadConfig() (config, error) {
+	// ES: Cargar el archivo .env si existe e hidratar los valores con respaldos seguros.
+	// EN: Load the .env file when present and populate configuration fields with safe fallbacks.
 	if err := envfile.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return config{}, err
 	}
@@ -60,8 +73,11 @@ func loadConfig() (config, error) {
 	}, nil
 }
 
-// newHandler registra endpoints de estado, metricas, version y feature flag.
+// ES: newHandler registra los endpoints de salud, version, feature flag y metricas junto al middleware de observabilidad.
+// EN: newHandler registers the health, version, feature flag, and metrics endpoints wrapped in observability middleware.
 func newHandler(settings config, logger *slog.Logger) http.Handler {
+	// ES: Declarar contadores atomicos y registrar las rutas HTTP de diagnostico y negocio.
+	// EN: Declare atomic counters and register diagnostic and feature HTTP routes.
 	var requestCount atomic.Uint64
 	var errorCount atomic.Uint64
 	mux := http.NewServeMux()
@@ -82,6 +98,9 @@ func newHandler(settings config, logger *slog.Logger) http.Handler {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 		_, _ = fmt.Fprintf(w, "# TYPE http_requests_total counter\nhttp_requests_total %d\n# TYPE http_errors_total counter\nhttp_errors_total %d\n", requestCount.Load(), errorCount.Load())
 	})
+
+	// ES: Propagar o generar X-Trace-ID, contabilizar codigos de estado y emitir un registro estructurado por solicitud.
+	// EN: Propagate or generate X-Trace-ID, update status counters, and emit a structured log entry per request.
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		traceID := validTraceID(r.Header.Get("X-Trace-ID"))
 		if traceID == "" {
@@ -103,7 +122,8 @@ func newHandler(settings config, logger *slog.Logger) http.Handler {
 	})
 }
 
-// validTraceID acepta entre 16 y 64 caracteres hexadecimales.
+// ES: validTraceID acepta unicamente cadenas hexadecimales validas de entre 16 y 64 caracteres.
+// EN: validTraceID accepts only valid hexadecimal strings between 16 and 64 characters long.
 func validTraceID(value string) string {
 	if len(value) < 16 || len(value) > 64 {
 		return ""
@@ -114,7 +134,8 @@ func validTraceID(value string) string {
 	return value
 }
 
-// newTraceID genera un identificador aleatorio de 128 bits.
+// ES: newTraceID genera un identificador de traza aleatorio de 128 bits codificado en hexadecimal.
+// EN: newTraceID generates a random 128-bit hex-encoded trace identifier.
 func newTraceID() string {
 	var value [16]byte
 	if _, err := rand.Read(value[:]); err != nil {
@@ -123,14 +144,16 @@ func newTraceID() string {
 	return hex.EncodeToString(value[:])
 }
 
-// writeJSON serializa respuestas de la API con Content-Type JSON.
+// ES: writeJSON serializa respuestas de la API estableciendo Content-Type application/json y el estado HTTP.
+// EN: writeJSON serializes API responses setting Content-Type application/json and the HTTP status code.
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
 }
 
-// envOr devuelve una variable configurada o el valor local predeterminado.
+// ES: envOr devuelve el valor de una variable de entorno configurada o el valor predeterminado indicado.
+// EN: envOr returns the value of a configured environment variable or the provided fallback string.
 func envOr(key, fallback string) string {
 	if value := os.Getenv(key); value != "" {
 		return value
@@ -138,7 +161,11 @@ func envOr(key, fallback string) string {
 	return fallback
 }
 
+// ES: main carga la configuracion, inicializa el logger JSON y arranca el servidor HTTP observable.
+// EN: main loads configuration, initializes the JSON logger, and starts the observable HTTP server.
 func main() {
+	// ES: Inicializar configuracion y logger estructurado antes de escuchar conexiones entrantes.
+	// EN: Initialize configuration and structured logger before listening for incoming connections.
 	settings, err := loadConfig()
 	if err != nil {
 		log.Fatal(err)

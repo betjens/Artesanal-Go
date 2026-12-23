@@ -1,5 +1,7 @@
 # Modelo e índice secundario (`model-index`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Un almacén indexado únicamente por su clave primaria (`ID`) obliga a realizar un escaneo completo $O(N)$ cada vez que una consulta busca por otro atributo del dominio (como `Name` o `Email`). Un **índice secundario** es una estructura auxiliar derivada que mapea ese atributo alternativo hacia la clave primaria para resolver lecturas en $O(1)$ esperado (con tabla hash) u $O(\log N)$ (con árbol ordenado).

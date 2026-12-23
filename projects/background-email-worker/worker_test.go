@@ -1,3 +1,5 @@
+// ES: Pruebas unitarias de entrega, backpressure, reintentos y Dead-Letter Queue del worker pool.
+// EN: Unit tests for worker pool delivery, backpressure, retries, and Dead-Letter Queue behavior.
 package main
 
 import (
@@ -8,13 +10,16 @@ import (
 	"time"
 )
 
+// ES: recordingSender captura trabajos entregados y permite sincronizar pausas deterministas en pruebas.
+// EN: recordingSender captures delivered jobs and allows deterministic pause synchronization in tests.
 type recordingSender struct {
 	jobs    chan emailJob
 	started chan struct{}
 	release chan struct{}
 }
 
-// Send registra el trabajo y puede pausarlo para llenar la cola en una prueba.
+// ES: Send registra el trabajo enviado y opcionalmente bloquea hasta recibir señal de liberación.
+// EN: Send records the dispatched job and optionally blocks until receiving a release signal.
 func (sender recordingSender) Send(_ context.Context, job emailJob) error {
 	if sender.started != nil {
 		sender.started <- struct{}{}
@@ -24,8 +29,11 @@ func (sender recordingSender) Send(_ context.Context, job emailJob) error {
 	return nil
 }
 
-// TestWorkerDeliversAcceptedJob comprueba que un worker procesa un trabajo.
+// ES: TestWorkerDeliversAcceptedJob comprueba que un worker procesa y entrega un trabajo aceptado.
+// EN: TestWorkerDeliversAcceptedJob verifies that a worker processes and delivers an accepted job.
 func TestWorkerDeliversAcceptedJob(t *testing.T) {
+	// ES: Inicia un pool con un worker y envía un mensaje de prueba.
+	// EN: Start a single-worker pool and submit a test email job.
 	sender := recordingSender{jobs: make(chan emailJob, 1)}
 	pool := newWorkerPool(1, 1, sender)
 	defer pool.shutdown()
@@ -33,6 +41,9 @@ func TestWorkerDeliversAcceptedJob(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	// ES: Espera la entrega por canal verificando que coincidan ID, destinatario y asunto.
+	// EN: Wait for channel delivery and verify matching ID, recipient, and subject.
 	select {
 	case job := <-sender.jobs:
 		if job.ID != id || job.To != "ana@example.com" || job.Subject != "Hola" {
@@ -43,8 +54,11 @@ func TestWorkerDeliversAcceptedJob(t *testing.T) {
 	}
 }
 
-// TestQueueFullAndShutdown comprueba backpressure y cierre del pool.
+// ES: TestQueueFullAndShutdown comprueba el rechazo por cola llena y el drenaje completo al cerrar.
+// EN: TestQueueFullAndShutdown verifies full-queue backpressure rejection and full drain on shutdown.
 func TestQueueFullAndShutdown(t *testing.T) {
+	// ES: Retiene al único worker en ejecución para saturar determinísticamente el canal de tamaño 1.
+	// EN: Hold the single running worker so the capacity-1 queue saturates deterministically.
 	sender := recordingSender{jobs: make(chan emailJob, 2), started: make(chan struct{}, 1), release: make(chan struct{})}
 	pool := newWorkerPool(1, 1, sender)
 	if _, err := pool.submit("a@example.com", "uno", "body"); err != nil {
@@ -55,12 +69,18 @@ func TestQueueFullAndShutdown(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("worker did not start")
 	}
+
+	// ES: Llena el único hueco en cola y verifica que el tercer envío falle con errQueueFull.
+	// EN: Fill the sole queue slot and verify that the third submission fails with errQueueFull.
 	if _, err := pool.submit("b@example.com", "dos", "body"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.submit("c@example.com", "tres", "body"); !errors.Is(err, errQueueFull) {
 		t.Fatalf("submit on full queue error = %v", err)
 	}
+
+	// ES: Libera al worker, cierra el pool y comprueba errPoolStopped y total de entregas.
+	// EN: Release the worker, shut down the pool, and assert errPoolStopped and total deliveries.
 	close(sender.release)
 	pool.shutdown()
 	if _, err := pool.submit("d@example.com", "cuatro", "body"); !errors.Is(err, errPoolStopped) {
@@ -71,6 +91,8 @@ func TestQueueFullAndShutdown(t *testing.T) {
 	}
 }
 
+// ES: flakySender simula fallos transitorios por ID o errores SMTP permanentes de forma segura.
+// EN: flakySender thread-safely simulates per-ID transient failures or permanent SMTP errors.
 type flakySender struct {
 	mu           sync.Mutex
 	failAttempts map[string]int
@@ -79,7 +101,11 @@ type flakySender struct {
 	delivered    chan emailJob
 }
 
+// ES: Send contabiliza cada intento y falla según la política transitoria o permanente configurada.
+// EN: Send counts each attempt and fails according to the configured transient or permanent policy.
 func (sender *flakySender) Send(_ context.Context, job emailJob) error {
+	// ES: Incrementa el número de llamadas bajo mutex y lee umbrales de fallo para el trabajo.
+	// EN: Increment the call count under mutex and read failure thresholds for the job.
 	sender.mu.Lock()
 	sender.calls[job.ID]++
 	attempt := sender.calls[job.ID]
@@ -87,6 +113,8 @@ func (sender *flakySender) Send(_ context.Context, job emailJob) error {
 	permanent := sender.permanentErr
 	sender.mu.Unlock()
 
+	// ES: Devuelve error permanente o transitorio cuando corresponde, o notifica entrega exitosa.
+	// EN: Return permanent or transient errors when applicable, or notify successful delivery.
 	if permanent != nil {
 		return permanent
 	}
@@ -99,8 +127,11 @@ func (sender *flakySender) Send(_ context.Context, job emailJob) error {
 	return nil
 }
 
-// TestWorkerTransientFailureRecoversOnRetry verifica recuperacion en el segundo intento sin llegar a la DLQ.
+// ES: TestWorkerTransientFailureRecoversOnRetry verifica recuperación en el segundo intento sin tocar la DLQ.
+// EN: TestWorkerTransientFailureRecoversOnRetry verifies recovery on the second attempt without hitting the DLQ.
 func TestWorkerTransientFailureRecoversOnRetry(t *testing.T) {
+	// ES: Configura un fallo transitorio en el primer intento de email-1.
+	// EN: Configure a single transient failure on the first attempt of email-1.
 	sender := &flakySender{
 		failAttempts: map[string]int{"email-1": 1},
 		calls:        make(map[string]int),
@@ -111,6 +142,9 @@ func TestWorkerTransientFailureRecoversOnRetry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	// ES: Espera la entrega tras el reintento y cierra el pool para consolidar contadores.
+	// EN: Await delivery after retry and shut down the pool to settle counters.
 	select {
 	case job := <-sender.delivered:
 		if job.ID != id {
@@ -121,6 +155,8 @@ func TestWorkerTransientFailureRecoversOnRetry(t *testing.T) {
 	}
 	pool.shutdown()
 
+	// ES: Verifica contadores exactos (1 entregado, 1 reintento, 0 fallidos) y DLQ vacía.
+	// EN: Verify exact counters (1 delivered, 1 retried, 0 failed) and an empty DLQ.
 	if pool.delivered.Load() != 1 || pool.retried.Load() != 1 || pool.failed.Load() != 0 {
 		t.Fatalf("counters delivered=%d retried=%d failed=%d", pool.delivered.Load(), pool.retried.Load(), pool.failed.Load())
 	}
@@ -129,8 +165,11 @@ func TestWorkerTransientFailureRecoversOnRetry(t *testing.T) {
 	}
 }
 
-// TestWorkerPermanentFailurePopulatesBoundedDLQ comprueba agotamiento de intentos y cota de memoria en la DLQ.
+// ES: TestWorkerPermanentFailurePopulatesBoundedDLQ comprueba agotamiento de intentos y rotación circular de la DLQ.
+// EN: TestWorkerPermanentFailurePopulatesBoundedDLQ verifies retry exhaustion and circular eviction in the bounded DLQ.
 func TestWorkerPermanentFailurePopulatesBoundedDLQ(t *testing.T) {
+	// ES: Crea un pool con cota de DLQ igual a 2 y envía 3 trabajos destinados a fallar.
+	// EN: Create a pool with a DLQ cap of 2 and submit 3 jobs destined to fail permanently.
 	sender := &flakySender{
 		calls:        make(map[string]int),
 		permanentErr: errors.New("mailbox rejected permanently"),
@@ -143,6 +182,8 @@ func TestWorkerPermanentFailurePopulatesBoundedDLQ(t *testing.T) {
 	}
 	pool.shutdown()
 
+	// ES: Comprueba que los 3 trabajos fallaron y que la DLQ retuvo únicamente los 2 más recientes.
+	// EN: Verify all 3 jobs failed and that the bounded DLQ retained only the 2 newest entries.
 	if pool.failed.Load() != 3 || pool.delivered.Load() != 0 {
 		t.Fatalf("counters failed=%d delivered=%d", pool.failed.Load(), pool.delivered.Load())
 	}

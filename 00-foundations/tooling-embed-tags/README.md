@@ -1,5 +1,7 @@
 # Tooling, `embed.FS` y Build Tags (`tooling-embed-tags`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Distribuir una aplicación Go junto con carpetas sueltas de plantillas, migraciones SQL o activos estáticos introduce fallos operativos cuando el binario se ejecuta desde otro directorio de trabajo. Go resuelve esto en el propio compilador mediante:

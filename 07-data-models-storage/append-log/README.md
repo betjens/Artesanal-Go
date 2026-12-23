@@ -1,5 +1,7 @@
 # Log JSON append-only (`append-log`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Un **log append-only** es la estructura de persistencia más simple y fundamental de los sistemas de almacenamiento: en lugar de sobrescribir registros en su sitio (*in-place*), cada evento o cambio se añade secuencialmente al final de un archivo. Este patrón sustenta los *Write-Ahead Logs* (WAL) de bases relacionales, motores LSM-Tree y brokers de eventos distribuidos.

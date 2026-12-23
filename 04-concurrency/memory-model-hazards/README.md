@@ -1,5 +1,7 @@
 # Modelo de memoria y patologías concurrentes (`memory-model-hazards`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Escribir código sin *data races* no basta para que un sistema concurrente sea correcto y progrese. Según **Libro 02 (*Concurrency in Go*, Cap. 01)**, todo diseño concurrente debe comprender la garantía *happens-before* del **Go Memory Model** y defenderse frente a cuatro patologías clásicas:

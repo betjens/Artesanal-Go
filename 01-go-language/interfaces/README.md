@@ -1,5 +1,7 @@
 # Interfaces, composición y trampa de `nil` (`interfaces`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Una interfaz en Go describe un conjunto de métodos satisfechos mediante **tipado estructural implícito**. Además de desacoplar paquetes consumidores de implementaciones concretas, Go permite componer interfaces pequeñas en contratos mayores (`NamedShape`) e inspeccionar capacidades opcionales en tiempo de ejecución mediante aserciones seguras (`value, ok := x.(T)`).
