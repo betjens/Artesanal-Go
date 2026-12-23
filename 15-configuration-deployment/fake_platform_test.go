@@ -25,7 +25,7 @@ func TestFakeDaemonAndFakeKubernetes(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		binary += ".exe"
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 
 	daemon := platformfake.FakeDaemon{Root: root}

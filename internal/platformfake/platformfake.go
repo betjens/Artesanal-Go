@@ -33,6 +33,7 @@ func (d FakeDaemon) Build(ctx context.Context, dockerfilePath, targetPkg, output
 	}
 	command := exec.CommandContext(ctx, "go", "build", "-trimpath", "-o", outputBinary, targetPkg)
 	command.Dir = d.Root
+	command.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if result, err := command.CombinedOutput(); err != nil {
 		return fmt.Errorf("compile service: %w: %s", err, result)
 	}
