@@ -2,15 +2,17 @@
 
 ## Objetivo pedagógico
 
-Estudiar los bloques fundamentales de coordinación entre múltiples nodos: cómo los clientes descubren y reparten tráfico entre instancias dinámicas y qué garantiza (y qué no garantiza por sí sola) una mayoría estricta (*quorum*).
+Dominar los mecanismos de coordinación, tiempo lógico, consenso y enrutamiento en sistemas distribuidos con Go: descubrimiento de servicios, quórums de mayoría estricta, relojes de Lamport y **fencing tokens** frente a pausas de proceso/GC, la máquina de estados del protocolo de consenso **Raft** verificada sobre una red fake determinista con particiones, y balanceo de carga del lado cliente con *pickers* conscientes de liderazgo y carga en vuelo.
 
 ## Conceptos y orden recomendado
 
 | Orden | Concepto | Nivel | Estado |
 |---|---|---|---|
-| 1 | [Descubrimiento de servicios y round-robin](service-discovery/README.md) | Fundamentos / Profundización | Implementado y probado |
-| 2 | [Quorum](quorum/README.md) | Fundamentos | Implementado y probado |
-| 3 | Relojes lógicos, fencing tokens, consenso Raft sobre red fake determinista y balanceo client-side con pickers | Avanzado | Planificado (Hito 6) |
+| 1 | [Descubrimiento de servicios y round-robin (`service-discovery`)](service-discovery/README.md) | Fundamentos | Implementado y probado |
+| 2 | [Quorum (`quorum`)](quorum/README.md) | Fundamentos | Implementado y probado |
+| 3 | [Relojes lógicos, pausas y Fencing Tokens (`logical-clocks-leases`)](logical-clocks-leases/README.md) | Profundización | Implementado y probado |
+| 4 | [Consenso Raft sobre red fake determinista (`raft-consensus-sim`)](raft-consensus-sim/README.md) | Avanzado | Implementado y probado |
+| 5 | [Balanceo del lado cliente y Pickers (`client-load-balancer`)](client-load-balancer/README.md) | Profundización / Avanzado | Implementado y probado |
 
 ## Prerrequisitos
 
@@ -18,31 +20,30 @@ Estudiar los bloques fundamentales de coordinación entre múltiples nodos: cóm
 
 ## Casos de uso
 
-- Registros de endpoints y balanceadores del lado cliente en arquitecturas de microservicios RPC/HTTP.
-- Cálculo de umbrales de confirmación en lecturas/escrituras replicadas y elección de líder.
+- Protección contra corrupción por escritores pausados (*zombie leaders*) mediante *fencing tokens* monotónicos.
+- Comprensión y verificación de invariantes de elección de líder y replicación por mayoría bajo particiones de red reales.
+- Enrutamiento inteligente en clientes RPC/HTTP que envían mutaciones al líder y reparten lecturas entre seguidores sanos menos cargados.
 
 ## Pensamiento de arquitectura
 
-Distribuir un sistema multiplica los modos de fallo: particiones de red, pausas de proceso/GC, relojes desincronizados y nodos lentos. Por ello:
-- Un **registro de descubrimiento** sin health checks ni expiración (TTL) terminará enviando tráfico a instancias caídas.
-- Un **quorum** ($n/2 + 1$) garantiza intersección entre dos mayorías para una membresía fija, pero no constituye por sí mismo un protocolo de consenso completo (como Raft), que además requiere términos/épocas, orden total de log y reglas seguras de cambio de membresía.
+Distribuir un sistema introduce **fallos parciales, retrasos no acotados de red y pausas impredecibles**:
+1. Nunca confíes en `time.Now()` físico entre máquinas distintas para decidir causalidad o seguridad de un bloqueo; usa relojes lógicos/términos monotónicos y *fencing tokens* validados por el almacenamiento destino.
+2. Desacopla la máquina de estados del protocolo (ej. `RaftNode`) del transporte de red para poder probar particiones, pérdidas de paquetes y reelecciones de forma 100 % determinista en microsegundos sin `time.Sleep`.
 
 ## Ejecución y pruebas
 
 Desde la raíz del repositorio:
 
 ```powershell
-go run ./09-distributed-systems/service-discovery
-go run ./09-distributed-systems/quorum
-go test -cover ./09-distributed-systems/...
+go test -v -cover ./09-distributed-systems/...
 ```
 
 ## Dependencias externas y fakes
 
-- **Dependencias externas:** Ninguna.
-- **Fakes / Simulaciones locales:** `Registry` actúa como fake en memoria de un catálogo de descubrimiento (alternativa local a Serf/Consul para estudiar el contrato de registro y selección).
+- **Dependencias externas:** Ninguna (100 % biblioteca estándar).
+- **Fakes incluidos:** `Registry` (descubrimiento en memoria), `FakeCluster` (transporte de red simulado con corte bidireccional `Isolate` y restauración `HealAll` para Raft) y `ClientBalancer` (topología local).
 
 ## Secciones relacionadas y referencias
 
-- Relacionado con: [08 — Particionado y replicación](../08-data-systems/partition-replication/README.md), [10 — Redes y comunicación](../10-networking-communication/README.md) y [13 — Resiliencia y escalabilidad](../13-resilience-scalability/README.md).
-- **Bibliografía:** [Libro 03 — *Distributed Services with Go*](../references/books.md) (Cap. 01, 07, 08 y 09); [Libro 05 — *Designing Data-Intensive Applications*](../references/books.md) (Cap. 09 y 10).
+- Relacionado con: [07 — Commit Log segmentado](../07-data-models-storage/segmented-commit-log/README.md), [08 — Replicación asíncrona](../08-data-systems/async-replication-conflicts/README.md), [10 — Redes y comunicación](../10-networking-communication/README.md) y [13 — Resiliencia](../13-resilience-scalability/README.md).
+- **Bibliografía:** [Libro 03 — *Distributed Services with Go*](../references/books.md) (Cap. 01, 07, 08 y 09); [Libro 05 — *Designing Data-Intensive Applications*](../references/books.md) (Cap. 08, 09 y 10).

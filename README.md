@@ -83,9 +83,9 @@ make check
 
 ## 4. Política de dependencias
 
-1. **Prioridad absoluta a la biblioteca estándar de Go:** hoy el módulo [go.mod](go.mod) cuenta con **`0` dependencias externas** (`net/http`, `log/slog`, `crypto/tls`, `crypto/pbkdf2`, `crypto/hmac`, `testing`, `net/http/httptest`, `net/http/httputil`, `sync`, `sync/atomic`).
+1. **Prioridad absoluta a la biblioteca estándar de Go:** 49 de los 51 paquetes del repositorio utilizan **exclusivamente la biblioteca estándar** (`net/http`, `log/slog`, `crypto/tls`, `crypto/pbkdf2`, `crypto/hmac`, `testing`, `net/http/httptest`, `net/http/httputil`, `sync`, `sync/atomic`).
 2. **Restricción estricta de terceros:** no se incorporan frameworks, routers, ORMs ni librerías ajenas al ecosistema oficial de Google.
-3. **Excepción documentada y acotada:** únicamente cuando el objeto de estudio sea Protocol Buffers y gRPC ([10-networking-communication/grpc-protobuf](10-networking-communication/grpc-protobuf/README.md), planificado para su integración ejecutable en el Hito 6), se autorizan los módulos oficiales de Google `google.golang.org/protobuf` y `google.golang.org/grpc` con versiones fijadas y transporte en memoria (`bufconn`).
+3. **Única dependencia externa permitida y auditada (Regla `0.3` de [AUDIT.md](AUDIT.md)):** únicamente en [10-networking-communication/grpc-protobuf](10-networking-communication/grpc-protobuf/README.md) se utilizan los módulos oficiales de Google `google.golang.org/protobuf v1.36.12` y `google.golang.org/grpc v1.86.0` (cuyas únicas dependencias transitivas en [go.mod](go.mod) son `google.golang.org/genproto/googleapis/rpc` y `golang.org/x/{net,sys,text}`, todas oficiales de Google / The Go Authors), con stubs versionados y transporte en memoria `bufconn` para ejecutar sin `protoc` ni puertos de red.
 
 ---
 
@@ -116,8 +116,8 @@ Cuando un concepto interactúa con bases de datos, brokers, correo, contenedores
 | [06-performance](06-performance/README.md) | Complejidad, trampas de benchmark, *Three Rs* (`sync.Pool`), AoS/SoA y *false sharing* | `experiments`, `benchmark-pitfalls`, `three-rs-optimization`, `memory-layout-alignment` | Completado y verificado (Hito 4) |
 | [07-data-models-storage](07-data-models-storage/README.md) | Índices, commit log segmentado, LSM vs B-Tree, OLTP/OLAP y esquemas | `model-index`, `append-log`, `segmented-commit-log`, `lsm-vs-btree`, `oltp-vs-olap-columnar`, `schema-evolution` | Completado y verificado (Hito 5) |
 | [08-data-systems](08-data-systems/README.md) | MVCC/SSI, replicación con lag/vectores, consistent hashing y CDC/Event-Time | `transaction-simulation`, `mvcc-isolation-anomalies`, `partition-replication`, `async-replication-conflicts`, `consistent-hashing-rebalance`, `batch-stream`, `stream-windows-cdc` | Completado y verificado (Hito 5) |
-| [09-distributed-systems](09-distributed-systems/README.md) | Descubrimiento de servicios, balanceo, quórums y consenso | `service-discovery`, `quorum` | Base operativa (relojes lógicos y Raft fake en Hito 6) |
-| [10-networking-communication](10-networking-communication/README.md) | HTTP/JSON, esquemas Protocol Buffers/gRPC y TLS/mTLS | `http-json`, `grpc-protobuf`, `tls` | `http-json` y `tls` operativos; `grpc-protobuf` solo esquema `.proto` (ejecución Go en Hito 6) |
+| [09-distributed-systems](09-distributed-systems/README.md) | Descubrimiento, quórums, relojes/fencing, consenso Raft y pickers | `service-discovery`, `quorum`, `logical-clocks-leases`, `raft-consensus-sim`, `client-load-balancer` | Completado y verificado (Hito 6) |
+| [10-networking-communication](10-networking-communication/README.md) | HTTP/JSON, gRPC + Protobuf (`bufconn`), TLS/mTLS y autorización ACL | `http-json`, `grpc-protobuf`, `tls`, `mtls-acl-authz` | Completado y verificado (Hito 6) |
 | [11-web-development](11-web-development/README.md) | APIs REST, validación, `fakeDB`, sesiones HTTP y cierre limpio | `notes-api`, `session-cookie` | Operativo (templates HTML, CSRF, migraciones y OCC en Hito 7) |
 | [12-security](12-security/README.md) | PBKDF2, JWT HMAC, RBAC, CORS preflight y rate limiting | `secure-api` | Operativo (flujo de tokens de activación/reset en Hito 7) |
 | [13-resilience-scalability](13-resilience-scalability/README.md) | Health checks, idempotencia, retries, circuit breaker y failover | `resilient-api` | Operativo (throttle, debounce y arquitectura hexagonal en Hito 7) |
