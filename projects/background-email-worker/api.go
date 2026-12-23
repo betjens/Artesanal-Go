@@ -19,7 +19,17 @@ func newHandler(pool *workerPool) http.Handler {
 	})
 	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
-		_, _ = fmt.Fprintf(w, "# TYPE email_jobs_accepted_total counter\nemail_jobs_accepted_total %d\n# TYPE email_jobs_delivered_total counter\nemail_jobs_delivered_total %d\n# TYPE email_jobs_failed_total counter\nemail_jobs_failed_total %d\n", acceptedCount.Load(), pool.delivered.Load(), pool.failed.Load())
+		_, _ = fmt.Fprintf(
+			w,
+			"# TYPE email_jobs_accepted_total counter\nemail_jobs_accepted_total %d\n# TYPE email_jobs_delivered_total counter\nemail_jobs_delivered_total %d\n# TYPE email_jobs_retried_total counter\nemail_jobs_retried_total %d\n# TYPE email_jobs_failed_total counter\nemail_jobs_failed_total %d\n",
+			acceptedCount.Load(),
+			pool.delivered.Load(),
+			pool.retried.Load(),
+			pool.failed.Load(),
+		)
+	})
+	mux.HandleFunc("GET /dead-letters", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, pool.deadLetterSnapshot())
 	})
 	mux.HandleFunc("POST /emails", func(w http.ResponseWriter, r *http.Request) {
 		var input struct {

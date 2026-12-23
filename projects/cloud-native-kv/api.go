@@ -81,7 +81,10 @@ func newHandler(apiKey string, storage *store, logger *slog.Logger) http.Handler
 			http.Error(w, "request must contain one JSON object", http.StatusBadRequest)
 			return
 		}
-		storage.put(key, input.Value)
+		if err := storage.put(key, input.Value); err != nil {
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+			return
+		}
 		writeJSON(w, http.StatusOK, map[string]string{"key": key, "value": input.Value})
 	})
 	protected.HandleFunc("DELETE /kv/{key}", func(w http.ResponseWriter, r *http.Request) {

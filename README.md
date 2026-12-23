@@ -122,9 +122,9 @@ Cuando un concepto interactúa con bases de datos, brokers, correo, contenedores
 | [12-security](12-security/README.md) | PBKDF2, JWT HMAC, RBAC, CORS, rate limit y tokens SHA-256 de activación/reset | `secure-api`, `token-activation-reset` | Completado y verificado (Hito 7) |
 | [13-resilience-scalability](13-resilience-scalability/README.md) | Idempotencia, retry, circuit breaker, throttle/debounce, load shedding, `/livez` vs `/readyz` y Hexagonal | `resilient-api`, `throttle-debounce-shedding`, `hexagonal-service` | Completado y verificado (Hito 7) |
 | [14-observability](14-observability/README.md) | `log/slog` JSON, `/metrics`, `expvar`, W3C `traceparent` + spans locales y flags | `observable-api`, `tracing-expvar` | Completado y verificado (Hito 7) |
-| [15-configuration-deployment](15-configuration-deployment/README.md) | Dockerfile `scratch`, Kubernetes probes y Nginx verificados con fakes | `fake_platform_test.go` | Operativo y verificado con `internal/platformfake` |
-| [projects](projects/README.md) | Sistemas completos que integran múltiples dominios | `cloud-native-kv`, `movies-api`, `authentication-service`, `background-email-worker` | 4 proyectos operativos (4 adicionales planificados en Hito 8) |
-| [references](references/books.md) | Catálogo de los 9 libros, matriz de trazabilidad y omisiones | `books.md`, `traceability.md` | Documentado |
+| [15-configuration-deployment](15-configuration-deployment/README.md) | Dockerfile `scratch`, Kubernetes probes y Nginx verificados con fakes | `fake_platform_test.go` | Completado y verificado con `internal/platformfake` |
+| [projects](projects/README.md) | Los 8 sistemas integrados completos combinando los 16 dominios | `cloud-native-kv`, `movies-api`, `authentication-service`, `background-email-worker`, `resilient-http-client`, `observable-microservice`, `distributed-log`, `replicated-service` | 8/8 proyectos completados y verificados (Hito 8) |
+| [references](references/books.md) | Catálogo de los 9 libros, matriz de trazabilidad y omisiones | `books.md`, `traceability.md` | Completado y verificado |
 
 ### Mapa de puertos locales (ejecución manual sin colisiones)
 
@@ -142,6 +142,9 @@ Cuando un concepto interactúa con bases de datos, brokers, correo, contenedores
 | `:8089` | `HTTP_JSON_ADDR` | `./10-networking-communication/http-json` |
 | `:8090` | `HTTP_TEST_ADDR` | `./05-testing-quality/http-testing` |
 | `:8091` | *(fijo local)* | `./11-web-development/html-templates-forms-csrf` |
+| `:8092` | `MICROSERVICE_ADDR` | `./projects/observable-microservice` |
+| `:8093` | `DISTLOG_ADDR` (`DISTLOG_SERVE=true`) | `./projects/distributed-log` |
+| `:8094` | `REPLICATED_ADDR` | `./projects/replicated-service` |
 
 ---
 

@@ -2,25 +2,27 @@
 
 ## Requisitos
 
-Go 1.27. No requiere paquetes externos.
+Go 1.27. No requiere paquetes externos (100 % biblioteca estándar).
 
 ## Arquitectura
 
-Una API HTTP protege las rutas de datos con una clave Bearer. El almacenamiento asigna cada clave a una de ocho particiones usando FNV-1a. Cada escritura actualiza un mapa primario y una réplica local bajo el mismo mutex de partición.
+Una API HTTP protege las rutas de datos con una clave Bearer. El almacenamiento en [store.go](store.go) asigna cada clave a una de ocho particiones usando FNV-1a. Cada escritura actualiza un mapa primario y una réplica local bajo el mismo mutex de partición.
+
+De forma opcional, cuando se configura `KV_WAL_PATH` (o se construye el almacén con `newStoreWithWAL`), [wal.go](wal.go) mantiene un **Transaction Log / Write-Ahead Log (WAL) append-only** en formato JSON Lines (`.jsonl`) para operaciones `put` y `delete`. Al iniciar el servicio, reproduce secuencialmente el archivo para reconstruir tanto `primary` como `replica`, y persiste cada mutación nueva con `file.Sync()` antes de aplicarla en memoria y responder al cliente. Si `KV_WAL_PATH` está vacío, el almacén funciona 100 % en memoria.
 
 ```text
-Cliente --Bearer--> API HTTP --> particion(key) --> primario
-                                               \-> replica local
+Cliente --Bearer--> API HTTP --> particion(key) --> WAL JSONL opcional (fsync)
+                                               \-> primario + replica local
 ```
 
-El proyecto combina [particionado y replicación](../../08-data-systems/partition-replication/README.md), [API HTTP y JSON](../../10-networking-communication/http-json/README.md), controles de [seguridad](../../12-security/README.md), y health/metrics con [observabilidad](../../14-observability/README.md).
+El proyecto combina [log append-only](../../07-data-models-storage/append-log/README.md), [particionado y replicación](../../08-data-systems/partition-replication/README.md), [API HTTP y JSON](../../10-networking-communication/http-json/README.md), controles de [seguridad](../../12-security/README.md) y health/metrics con [observabilidad](../../14-observability/README.md).
 
 ## Decisiones
 
-- Particiones independientes reducen la contención entre claves distintas.
-- Se escribe en ambas copias antes de responder, para que una lectura pueda usar la réplica local.
-- La clave de API se compara en tiempo constante y se configura por entorno.
-- Health y métricas son públicos; las rutas de datos requieren autenticación.
+- **Particiones independientes:** reducen la contención entre claves distintas mientras serializan el orden de escritura en memoria y en el WAL para una misma partición.
+- **Write-Ahead Log antes de confirmar:** si falla la escritura o `Sync()` del archivo WAL, la operación aborta con error sin desincronizar los mapas en memoria.
+- **Doble copia local:** se escribe en `primary` y `replica` (tanto en vivo como al reproducir el WAL) para demostrar lectura de respaldo ante pérdida de la copia primaria en memoria.
+- **Seguridad y operación:** la clave de API se compara en tiempo constante (`subtle.ConstantTimeCompare`), el servidor fija `ReadHeaderTimeout: 5s` y expone `/healthz` y `/metrics` públicos.
 
 ## Ejecución
 
@@ -31,7 +33,7 @@ Copy-Item .env.example .env
 go run ./projects/cloud-native-kv
 ```
 
-Escucha en `KV_ADDR` (por defecto `:8085`). `KV_API_KEY` debe tener al menos 32 caracteres.
+Escucha en `KV_ADDR` (por defecto `:8085`). `KV_API_KEY` debe tener al menos 32 caracteres. Para activar persistencia local basada en WAL, define `KV_WAL_PATH` (por ejemplo `KV_WAL_PATH=./tmp/kv.wal.jsonl`).
 
 ```powershell
 $headers = @{ Authorization = 'Bearer artesanal-go-demo-api-key-change-me-123456789' }
@@ -45,14 +47,14 @@ curl.exe -X DELETE http://localhost:8085/kv/greeting -H "Authorization: Bearer a
 ## Pruebas
 
 ```powershell
-go test ./projects/cloud-native-kv
+go test -v -cover ./projects/cloud-native-kv
 ```
 
-Las pruebas verifican partición estable, copia local, lectura desde réplica, CRUD HTTP y autorización.
+Las pruebas verifican partición estable, lectura desde réplica, escritura/cierre/reapertura desde WAL JSONL con reproducción de `delete` sobre `t.TempDir()`, rechazo de WAL corrupto, CRUD HTTP y autorización.
 
 ## Contenedor y Kubernetes
 
-Estos manifiestos son ejemplos opcionales; el core se ejecuta y se prueba directamente con Go, sin Docker ni Kubernetes.
+Estos manifiestos son ejemplos opcionales; el núcleo se ejecuta y se prueba directamente con Go, sin Docker ni Kubernetes.
 
 El [Dockerfile](Dockerfile) compila un binario estático y lo ejecuta sin privilegios:
 
@@ -78,11 +80,12 @@ go test ./projects/cloud-native-kv -run TestFakeDeploymentAndCRUD
 
 ## Límites
 
-La réplica y las particiones viven en un único proceso. No hay persistencia a disco, replicación de red, consenso, cifrado de transporte ni rotación de claves. No ofrece tolerancia a la pérdida del proceso; es una composición educativa de los conceptos enlazados.
+La réplica y las particiones viven en un único proceso. Aunque el WAL opcional en disco permite recuperar el estado tras reiniciar el proceso, no implementa compactación de log (*snapshots* / rotación de segmentos), checksums CRC por registro frente a cortes eléctricos a mitad de línea, replicación por red, consenso distribuido ni TLS.
 
 ## Referencias
 
-- [Catálogo bibliográfico](../../references/books.md): Libro 07 (*Cloud Native Go*, Cap. 5–11) y Libro 05 (*Designing Data-Intensive Applications*, Cap. 06 y 07)
+- [Catálogo bibliográfico](../../references/books.md): Libro 07 (*Cloud Native Go*, Cap. 5–11), Libro 03 (*Distributed Services with Go*, Cap. 03) y Libro 05 (*Designing Data-Intensive Applications*, Cap. 03, 06 y 07)
+- [Log JSON append-only](../../07-data-models-storage/append-log/README.md)
 - [Particionado y replicación](../../08-data-systems/partition-replication/README.md)
 - [API HTTP y JSON](../../10-networking-communication/http-json/README.md)
 - [Configuración y despliegue con fakes](../../15-configuration-deployment/README.md)

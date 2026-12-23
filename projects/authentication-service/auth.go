@@ -17,10 +17,12 @@ const passwordIterations = 100000
 var errUserExists = errors.New("user already exists")
 var errInvalidCredentials = errors.New("invalid credentials")
 var errSessionNotFound = errors.New("session not found")
+var errInvalidActivationToken = errors.New("invalid or expired activation token")
 
 type passwordRecord struct {
-	salt []byte
-	hash []byte
+	salt      []byte
+	hash      []byte
+	activated bool
 }
 
 type authSession struct {
@@ -28,39 +30,113 @@ type authSession struct {
 	expiresAt time.Time
 }
 
+type activationRecord struct {
+	username  string
+	expiresAt time.Time
+}
+
+type outboxMessage struct {
+	Username  string
+	Token     string
+	ExpiresAt time.Time
+}
+
 type authStore struct {
-	mu       sync.Mutex
-	users    map[string]passwordRecord
-	sessions map[string]authSession
-	now      func() time.Time
+	mu          sync.Mutex
+	users       map[string]passwordRecord
+	sessions    map[string]authSession
+	activations map[[32]byte]activationRecord
+	outbox      []outboxMessage
+	now         func() time.Time
 }
 
 // newAuthStore crea un almacen vacio con reloj reemplazable en pruebas.
 func newAuthStore() *authStore {
-	return &authStore{users: make(map[string]passwordRecord), sessions: make(map[string]authSession), now: time.Now}
+	return &authStore{
+		users:       make(map[string]passwordRecord),
+		sessions:    make(map[string]authSession),
+		activations: make(map[[32]byte]activationRecord),
+		now:         time.Now,
+	}
 }
 
-// register valida y guarda una contraseña derivada con salt aleatorio.
+// register valida y guarda un usuario emitiendo su token de activacion en el outbox local.
 func (store *authStore) register(username, password string) error {
+	_, err := store.registerWithToken(username, password)
+	return err
+}
+
+// registerWithToken registra al usuario, guarda solo el SHA-256 del token y registra el envio en outbox.
+func (store *authStore) registerWithToken(username, password string) (string, error) {
 	username = canonicalUsername(username)
 	if !validUsername(username) || len(password) < 8 || len(password) > 1024 {
-		return errors.New("username or password is invalid")
+		return "", errors.New("username or password is invalid")
 	}
 	salt := make([]byte, 16)
 	if _, err := rand.Read(salt); err != nil {
-		return err
+		return "", err
 	}
 	hash, err := pbkdf2.Key(sha256.New, password, salt, passwordIterations, 32)
 	if err != nil {
-		return err
+		return "", err
 	}
+	rawToken := make([]byte, 32)
+	if _, err := rand.Read(rawToken); err != nil {
+		return "", err
+	}
+	activationToken := base64.RawURLEncoding.EncodeToString(rawToken)
+	tokenHash := sha256.Sum256([]byte(activationToken))
+
 	store.mu.Lock()
 	defer store.mu.Unlock()
 	if _, found := store.users[username]; found {
-		return errUserExists
+		return "", errUserExists
 	}
-	store.users[username] = passwordRecord{salt: salt, hash: hash}
-	return nil
+	expiresAt := store.now().Add(24 * time.Hour)
+	store.users[username] = passwordRecord{salt: salt, hash: hash, activated: false}
+	store.activations[tokenHash] = activationRecord{username: username, expiresAt: expiresAt}
+	store.outbox = append(store.outbox, outboxMessage{
+		Username:  username,
+		Token:     activationToken,
+		ExpiresAt: expiresAt,
+	})
+	return activationToken, nil
+}
+
+// activate valida y quema un token de un solo uso marcando la cuenta como activada.
+func (store *authStore) activate(token string) (string, error) {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return "", errInvalidActivationToken
+	}
+	tokenHash := sha256.Sum256([]byte(token))
+
+	store.mu.Lock()
+	defer store.mu.Unlock()
+	record, found := store.activations[tokenHash]
+	if !found {
+		return "", errInvalidActivationToken
+	}
+	delete(store.activations, tokenHash)
+	if !store.now().Before(record.expiresAt) {
+		return "", errInvalidActivationToken
+	}
+	user, userFound := store.users[record.username]
+	if !userFound {
+		return "", errInvalidActivationToken
+	}
+	user.activated = true
+	store.users[record.username] = user
+	return record.username, nil
+}
+
+// outboxMessages devuelve una copia segura de las entregas simuladas.
+func (store *authStore) outboxMessages() []outboxMessage {
+	store.mu.Lock()
+	defer store.mu.Unlock()
+	copied := make([]outboxMessage, len(store.outbox))
+	copy(copied, store.outbox)
+	return copied
 }
 
 // login compara la contraseña y crea una sesión temporal.
@@ -89,14 +165,21 @@ func (store *authStore) login(username, password string) (string, error) {
 
 // authenticate devuelve el usuario de una sesión válida.
 func (store *authStore) authenticate(token string) (string, error) {
+	username, _, err := store.authenticateIdentity(token)
+	return username, err
+}
+
+// authenticateIdentity devuelve el nombre de usuario y su estado de activación para una sesión válida.
+func (store *authStore) authenticateIdentity(token string) (string, bool, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 	session, found := store.sessions[token]
 	if !found || !store.now().Before(session.expiresAt) {
 		delete(store.sessions, token)
-		return "", errSessionNotFound
+		return "", false, errSessionNotFound
 	}
-	return session.username, nil
+	user := store.users[session.username]
+	return session.username, user.activated, nil
 }
 
 // logout revoca una sesión activa.

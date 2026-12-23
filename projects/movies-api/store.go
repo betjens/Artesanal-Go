@@ -8,6 +8,19 @@ import (
 )
 
 var errMovieNotFound = errors.New("movie not found")
+var errEditConflict = errors.New("edit conflict: version mismatch")
+
+type validationError struct {
+	err error
+}
+
+func (v validationError) Error() string {
+	return v.err.Error()
+}
+
+func (v validationError) Unwrap() error {
+	return v.err
+}
 
 type movieFilter struct {
 	query  string
@@ -19,10 +32,11 @@ type movieFilter struct {
 }
 
 type movieStore interface {
-	list(movieFilter) []Movie
+	list(movieFilter) ([]Movie, int)
 	get(int64) (Movie, error)
 	create(MovieInput) Movie
 	update(int64, MovieInput) (Movie, error)
+	patch(int64, MoviePatchInput) (Movie, error)
 	delete(int64) error
 }
 
@@ -37,8 +51,8 @@ func newMemoryStore() *memoryStore {
 	return &memoryStore{items: make(map[int64]Movie), nextID: 1}
 }
 
-// list filtra, ordena y pagina una copia de la coleccion.
-func (store *memoryStore) list(filter movieFilter) []Movie {
+// list filtra, ordena y pagina una copia de la coleccion devolviendo tambien el total filtrado.
+func (store *memoryStore) list(filter movieFilter) ([]Movie, int) {
 	store.mu.RLock()
 	defer store.mu.RUnlock()
 	query := strings.ToLower(filter.query)
@@ -49,6 +63,7 @@ func (store *memoryStore) list(filter movieFilter) []Movie {
 			items = append(items, movie)
 		}
 	}
+	total := len(items)
 	sort.Slice(items, func(i, j int) bool {
 		comparison := 0
 		if filter.sort == "year" {
@@ -72,14 +87,14 @@ func (store *memoryStore) list(filter movieFilter) []Movie {
 		}
 		return comparison < 0
 	})
-	if filter.offset >= len(items) {
-		return []Movie{}
+	if filter.offset >= total {
+		return []Movie{}, total
 	}
 	items = items[filter.offset:]
 	if len(items) > filter.limit {
 		items = items[:filter.limit]
 	}
-	return items
+	return items, total
 }
 
 // get devuelve una película o informa que no existe.
@@ -93,17 +108,17 @@ func (store *memoryStore) get(id int64) (Movie, error) {
 	return movie, nil
 }
 
-// create asigna un ID y guarda una película nueva.
+// create asigna un ID y guarda una película nueva con version inicial 1.
 func (store *memoryStore) create(input MovieInput) Movie {
 	store.mu.Lock()
 	defer store.mu.Unlock()
-	movie := Movie{ID: store.nextID, Title: input.Title, Director: input.Director, Year: input.Year, Rating: input.Rating}
+	movie := Movie{ID: store.nextID, Title: input.Title, Director: input.Director, Year: input.Year, Rating: input.Rating, Version: 1}
 	store.nextID++
 	store.items[movie.ID] = movie
 	return movie
 }
 
-// update reemplaza los campos de una película existente.
+// update reemplaza los campos de una película existente e incrementa su version.
 func (store *memoryStore) update(id int64, input MovieInput) (Movie, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
@@ -115,6 +130,48 @@ func (store *memoryStore) update(id int64, input MovieInput) (Movie, error) {
 	movie.Director = input.Director
 	movie.Year = input.Year
 	movie.Rating = input.Rating
+	movie.Version++
+	store.items[id] = movie
+	return movie, nil
+}
+
+// patch aplica una actualizacion parcial con control de concurrencia optimista.
+func (store *memoryStore) patch(id int64, input MoviePatchInput) (Movie, error) {
+	store.mu.Lock()
+	defer store.mu.Unlock()
+	movie, found := store.items[id]
+	if !found {
+		return Movie{}, errMovieNotFound
+	}
+	if input.ExpectedVersion != nil && movie.Version != *input.ExpectedVersion {
+		return Movie{}, errEditConflict
+	}
+	candidate := MovieInput{
+		Title:    movie.Title,
+		Director: movie.Director,
+		Year:     movie.Year,
+		Rating:   movie.Rating,
+	}
+	if input.Title != nil {
+		candidate.Title = *input.Title
+	}
+	if input.Director != nil {
+		candidate.Director = *input.Director
+	}
+	if input.Year != nil {
+		candidate.Year = *input.Year
+	}
+	if input.Rating != nil {
+		candidate.Rating = *input.Rating
+	}
+	if err := validateMovie(candidate); err != nil {
+		return Movie{}, validationError{err: err}
+	}
+	movie.Title = strings.TrimSpace(candidate.Title)
+	movie.Director = strings.TrimSpace(candidate.Director)
+	movie.Year = candidate.Year
+	movie.Rating = candidate.Rating
+	movie.Version++
 	store.items[id] = movie
 	return movie, nil
 }

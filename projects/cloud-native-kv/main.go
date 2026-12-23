@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -27,9 +28,17 @@ func main() {
 		address = ":8085"
 	}
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	walPath := strings.TrimSpace(os.Getenv("KV_WAL_PATH"))
+	storage, err := newStoreWithWAL(8, walPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() {
+		_ = storage.close()
+	}()
 	server := &http.Server{
 		Addr:              address,
-		Handler:           newHandler(apiKey, newStore(8), logger),
+		Handler:           newHandler(apiKey, storage, logger),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	serverContext, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

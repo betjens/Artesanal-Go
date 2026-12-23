@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -52,5 +54,41 @@ func TestHealthIsIndependentOfMailSender(t *testing.T) {
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 	if response.Code != http.StatusOK {
 		t.Fatalf("health status = %d, want %d", response.Code, http.StatusOK)
+	}
+}
+
+// TestDeadLettersEndpointExposesExhaustedJobs verifica GET /dead-letters tras fallos permanentes.
+func TestDeadLettersEndpointExposesExhaustedJobs(t *testing.T) {
+	sender := &flakySender{
+		calls:        make(map[string]int),
+		permanentErr: errors.New("550 recipient does not exist"),
+	}
+	pool := newWorkerPool(1, 2, sender)
+	handler := newHandler(pool)
+
+	postReq := httptest.NewRequest(http.MethodPost, "/emails", strings.NewReader(`{"to":"missing@example.com","subject":"Alerta","body":"Prueba DLQ"}`))
+	postRes := httptest.NewRecorder()
+	handler.ServeHTTP(postRes, postReq)
+	if postRes.Code != http.StatusAccepted {
+		t.Fatalf("post status = %d, want %d", postRes.Code, http.StatusAccepted)
+	}
+
+	// shutdown drena la cola de manera determinista sin usar sleeps.
+	pool.shutdown()
+
+	dlqRes := httptest.NewRecorder()
+	handler.ServeHTTP(dlqRes, httptest.NewRequest(http.MethodGet, "/dead-letters", nil))
+	if dlqRes.Code != http.StatusOK {
+		t.Fatalf("dead-letters status = %d, want %d", dlqRes.Code, http.StatusOK)
+	}
+	var items []deadLetter
+	if err := json.Unmarshal(dlqRes.Body.Bytes(), &items); err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 {
+		t.Fatalf("dead-letters count = %d, want 1", len(items))
+	}
+	if items[0].Job.To != "missing@example.com" || items[0].Attempts != 3 || items[0].Error != "550 recipient does not exist" {
+		t.Fatalf("dead-letter item = %+v", items[0])
 	}
 }

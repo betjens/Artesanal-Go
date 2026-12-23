@@ -17,6 +17,7 @@ type Movie struct {
 	Director string  `json:"director"`
 	Year     int     `json:"year"`
 	Rating   float64 `json:"rating"`
+	Version  int     `json:"version"`
 }
 
 type MovieInput struct {
@@ -24,6 +25,14 @@ type MovieInput struct {
 	Director string  `json:"director"`
 	Year     int     `json:"year"`
 	Rating   float64 `json:"rating"`
+}
+
+type MoviePatchInput struct {
+	Title           *string  `json:"title"`
+	Director        *string  `json:"director"`
+	Year            *int     `json:"year"`
+	Rating          *float64 `json:"rating"`
+	ExpectedVersion *int     `json:"expected_version"`
 }
 
 type movieAPI struct {
@@ -39,6 +48,7 @@ func newHandler(store movieStore) http.Handler {
 	mux.HandleFunc("POST /movies", api.create)
 	mux.HandleFunc("GET /movies/{id}", api.get)
 	mux.HandleFunc("PUT /movies/{id}", api.update)
+	mux.HandleFunc("PATCH /movies/{id}", api.patch)
 	mux.HandleFunc("DELETE /movies/{id}", api.delete)
 	return mux
 }
@@ -48,14 +58,16 @@ func (api *movieAPI) health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-// list aplica filtros y devuelve la pagina solicitada.
+// list aplica filtros, fija X-Total-Count y devuelve la pagina solicitada.
 func (api *movieAPI) list(w http.ResponseWriter, r *http.Request) {
 	filter, err := parseMovieFilter(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, api.store.list(filter))
+	items, total := api.store.list(filter)
+	w.Header().Set("X-Total-Count", strconv.Itoa(total))
+	writeJSON(w, http.StatusOK, items)
 }
 
 // create valida y agrega una película.
@@ -118,6 +130,36 @@ func (api *movieAPI) update(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, errMovieNotFound) {
 			http.NotFound(w, r)
 		} else {
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+		}
+		return
+	}
+	writeJSON(w, http.StatusOK, movie)
+}
+
+// patch actualiza parcialmente una película y verifica expected_version si se envia.
+func (api *movieAPI) patch(w http.ResponseWriter, r *http.Request) {
+	id, err := parseMovieID(r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	input, err := decodeMoviePatchInput(w, r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	movie, err := api.store.patch(id, input)
+	if err != nil {
+		var invalidErr validationError
+		switch {
+		case errors.Is(err, errMovieNotFound):
+			http.NotFound(w, r)
+		case errors.Is(err, errEditConflict):
+			writeError(w, http.StatusConflict, err.Error())
+		case errors.As(err, &invalidErr):
+			writeError(w, http.StatusBadRequest, invalidErr.Error())
+		default:
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 		}
 		return
@@ -193,6 +235,20 @@ func decodeMovieInput(w http.ResponseWriter, r *http.Request) (MovieInput, error
 	}
 	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		return MovieInput{}, errors.New("request must contain one JSON object")
+	}
+	return input, nil
+}
+
+// decodeMoviePatchInput decodifica un objeto JSON de actualizacion parcial.
+func decodeMoviePatchInput(w http.ResponseWriter, r *http.Request) (MoviePatchInput, error) {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	decoder.DisallowUnknownFields()
+	var input MoviePatchInput
+	if err := decoder.Decode(&input); err != nil {
+		return MoviePatchInput{}, fmt.Errorf("invalid JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return MoviePatchInput{}, errors.New("request must contain one JSON object")
 	}
 	return input, nil
 }

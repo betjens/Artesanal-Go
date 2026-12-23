@@ -13,7 +13,16 @@ type credentialsInput struct {
 	Password string `json:"password"`
 }
 
-// newHandler registra los endpoints de registro, sesión e identidad.
+type activationInput struct {
+	Token string `json:"token"`
+}
+
+type identityPayload struct {
+	Username  string `json:"username"`
+	Activated bool   `json:"activated"`
+}
+
+// newHandler registra los endpoints de registro, activación, sesión e identidad.
 func newHandler(store *authStore) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -25,14 +34,32 @@ func newHandler(store *authStore) http.Handler {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		if err := store.register(input.Username, input.Password); errors.Is(err, errUserExists) {
+		activationToken, err := store.registerWithToken(input.Username, input.Password)
+		if errors.Is(err, errUserExists) {
 			writeError(w, http.StatusConflict, "user already exists")
 			return
 		} else if err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		w.WriteHeader(http.StatusCreated)
+		writeJSON(w, http.StatusCreated, map[string]string{"activation_token": activationToken})
+	})
+	mux.HandleFunc("POST /activations", func(w http.ResponseWriter, r *http.Request) {
+		input, err := decodeActivationInput(w, r)
+		if err != nil || strings.TrimSpace(input.Token) == "" {
+			writeError(w, http.StatusBadRequest, "invalid activation request")
+			return
+		}
+		username, err := store.activate(input.Token)
+		if errors.Is(err, errInvalidActivationToken) {
+			writeError(w, http.StatusUnauthorized, "invalid or expired activation token")
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "could not activate user")
+			return
+		}
+		writeJSON(w, http.StatusOK, identityPayload{Username: username, Activated: true})
 	})
 	mux.HandleFunc("POST /sessions", func(w http.ResponseWriter, r *http.Request) {
 		input, err := decodeCredentials(w, r)
@@ -52,12 +79,12 @@ func newHandler(store *authStore) http.Handler {
 		writeJSON(w, http.StatusCreated, map[string]string{"token": token})
 	})
 	mux.HandleFunc("GET /me", func(w http.ResponseWriter, r *http.Request) {
-		username, err := store.authenticate(bearerToken(r))
+		username, activated, err := store.authenticateIdentity(bearerToken(r))
 		if err != nil {
 			writeError(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]string{"username": username})
+		writeJSON(w, http.StatusOK, identityPayload{Username: username, Activated: activated})
 	})
 	mux.HandleFunc("DELETE /sessions", func(w http.ResponseWriter, r *http.Request) {
 		if err := store.logout(bearerToken(r)); err != nil {
@@ -79,6 +106,20 @@ func decodeCredentials(w http.ResponseWriter, r *http.Request) (credentialsInput
 	}
 	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		return credentialsInput{}, errors.New("request must contain one JSON object")
+	}
+	return input, nil
+}
+
+// decodeActivationInput decodifica exactamente un objeto JSON con el token de activación.
+func decodeActivationInput(w http.ResponseWriter, r *http.Request) (activationInput, error) {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	decoder.DisallowUnknownFields()
+	var input activationInput
+	if err := decoder.Decode(&input); err != nil {
+		return activationInput{}, err
+	}
+	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return activationInput{}, errors.New("request must contain one JSON object")
 	}
 	return input, nil
 }
