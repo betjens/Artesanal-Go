@@ -1,0 +1,13 @@
+{{define "title"}}Nuevo snippet{{end}}
+{{define "main"}}
+<h1>Crear snippet</h1>
+<form method="POST" action="/snippets">
+  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+  <label>Titulo <input type="text" name="title" value="{{.Form.Title}}"></label>
+  {{with .Errors.title}}<p class="error">{{.}}</p>{{end}}
+  <button type="submit">Guardar</button>
+</form>
+<ul>
+  {{range .Snippets}}<li>{{.}}</li>{{end}}
+</ul>
+{{end}}

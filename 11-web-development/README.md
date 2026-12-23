@@ -2,48 +2,47 @@
 
 ## Objetivo pedagógico
 
-Construir aplicaciones y APIs HTTP robustas con `net/http` de la biblioteca estándar: enrutamiento por método y parámetros, inyección de dependencias mediante interfaces, decodificación y validación estricta de JSON, filtrado/paginación, estado por cookies de sesión y apagado ordenado (*graceful shutdown*).
+Construir tanto aplicaciones web renderizadas en servidor (SSR) como APIs REST de producción utilizando exclusivamente la biblioteca estándar de Go (`net/http`, `html/template`, `embed.FS`): plantillas seguras contra XSS con buffer en dos pasos, formularios validados con protección anti-CSRF, sesiones con cookies endurecidas, operaciones CRUD + `PATCH` parcial con punteros, **Optimistic Concurrency Control (`409 Conflict`)**, migraciones SQL versionadas embebidas y apagado ordenado (*graceful shutdown*).
 
 ## Conceptos y orden recomendado
 
 | Orden | Concepto | Nivel | Estado |
 |---|---|---|---|
-| 1 | [Sesiones con cookie HTTP](session-cookie/README.md) | Fundamentos / Profundización | Implementado y probado |
-| 2 | [API REST de notas con FakeDB](notes-api/README.md) | Profundización | Implementado y probado |
-| 3 | Plantillas `html/template`, formularios + CSRF, migraciones SQL fake, `PATCH` y Optimistic Concurrency Control | Profundización / Avanzado | Planificado (Hito 7) |
+| 1 | [Sesiones con cookie HTTP (`session-cookie`)](session-cookie/README.md) | Fundamentos / Profundización | Implementado y probado |
+| 2 | [Plantillas `html/template`, estáticos, formularios y CSRF (`html-templates-forms-csrf`)](html-templates-forms-csrf/README.md) | Profundización | Implementado y probado |
+| 3 | [API REST de notas: CRUD, `PATCH`, OCC y Migraciones SQL (`notes-api`)](notes-api/README.md) | Profundización / Avanzado | Implementado y probado |
 
 ## Prerrequisitos
 
-- [01 — Interfaces](../01-go-language/interfaces/README.md), [05 — Pruebas HTTP](../05-testing-quality/http-testing/README.md) y [10 — HTTP y JSON](../10-networking-communication/http-json/README.md).
+- [00 — `embed.FS`](../00-foundations/tooling-embed-tags/README.md), [01 — Interfaces](../01-go-language/interfaces/README.md), [05 — Pruebas HTTP](../05-testing-quality/http-testing/README.md) y [10 — HTTP y JSON](../10-networking-communication/http-json/README.md).
 
 ## Casos de uso
 
-- Backends REST CRUD desacoplados del motor SQL mediante puertos de repositorio.
-- Aplicaciones web orientadas a navegador que mantienen estado de sesión en servidor con cookies seguras (`HttpOnly`, `SameSite`).
+- Aplicaciones web SSR con layouts cacheados, activos CSS/JS incrustados en el binario, cabeceras CSP/seguridad y defensa CSRF.
+- APIs REST colaborativas que previenen *lost updates* mediante `expected_version` y versionan sus migraciones SQL junto al código.
 
 ## Pensamiento de arquitectura
 
-Un handler HTTP debe limitarse a **traducir transporte**: acotar tamaño del cuerpo (`http.MaxBytesReader`), rechazar campos desconocidos, validar parámetros, invocar la interfaz de almacenamiento/dominio propagando `r.Context()` y mapear errores de dominio (`errNotFound`) a estados HTTP (`404` vs `500`) sin exponer detalles internos. Además, `net/http` de Go 1.22+ resuelve rutas con método y comodines (`GET /notes/{id}`), haciendo innecesario añadir routers de terceros para APIs estándar.
+Un handler HTTP debe limitarse a **traducir transporte**: acotar el tamaño del cuerpo (`http.MaxBytesReader`), validar entradas y tokens CSRF/credenciales, delegar en puertos del dominio/almacenamiento propagando `r.Context()` y mapear errores semánticos (`errNotFound` -> `404`, `errEditConflict` -> `409`) sin filtrar trazas internas al cliente.
 
 ## Ejecución y pruebas
 
 Desde la raíz del repositorio:
 
 ```powershell
-go test -cover ./11-web-development/...
-go run ./11-web-development/notes-api
-go run ./11-web-development/session-cookie
+go test -v -cover ./11-web-development/...
 ```
 
-- `notes-api` escucha en `:8080` (`HTTP_ADDR`).
-- `session-cookie` escucha en `:8081`.
+- `notes-api`: `:8080` (`HTTP_ADDR`)
+- `session-cookie`: `:8081`
+- `html-templates-forms-csrf`: `:8091`
 
 ## Dependencias externas y fakes
 
-- **Dependencias externas:** Ninguna.
-- **Fakes disponibles:** `fakeDB` ([notes-api/fake_db.go](notes-api/fake_db.go)) implementa la interfaz `noteStore` en memoria con soporte concurrente (`sync.RWMutex`), filtrado, ordenación, paginación, respeto a cancelación de `context.Context` e inyección controlada de fallos, permitiendo ejecutar y probar toda la API sin PostgreSQL ni Docker.
+- **Dependencias externas:** Ninguna (100 % biblioteca estándar).
+- **Fakes disponibles:** `fakeDB` (implementación concurrente de `noteStore` con control de versiones, cancelación e inyección de fallos) y `fakeSQLMigrationTarget` (verificador local de orden, idempotencia y *rollback* de migraciones `.up.sql`/`.down.sql` sin PostgreSQL).
 
 ## Secciones relacionadas y referencias
 
 - Relacionado con: [12 — Seguridad](../12-security/README.md), [Movies REST API](../projects/movies-api/README.md) y [Authentication Service](../projects/authentication-service/README.md).
-- **Bibliografía:** [Libro 08 — *Let's Go*](../references/books.md) (Cap. 1–13); [Libro 09 — *Let's Go Further*](../references/books.md) (Cap. 1–9); [Libro 06 — *100 Go Mistakes*](../references/books.md) (Cap. 09: HTTP y recursos).
+- **Bibliografía:** [Libro 08 — *Let's Go*](../references/books.md) (Cap. 1–13 completo); [Libro 09 — *Let's Go Further*](../references/books.md) (Cap. 1–9); [Libro 06 — *100 Go Mistakes*](../references/books.md) (Cap. 04 y Cap. 09).

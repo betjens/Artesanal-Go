@@ -83,7 +83,7 @@ make check
 
 ## 4. Política de dependencias
 
-1. **Prioridad absoluta a la biblioteca estándar de Go:** 49 de los 51 paquetes del repositorio utilizan **exclusivamente la biblioteca estándar** (`net/http`, `log/slog`, `crypto/tls`, `crypto/pbkdf2`, `crypto/hmac`, `testing`, `net/http/httptest`, `net/http/httputil`, `sync`, `sync/atomic`).
+1. **Prioridad absoluta a la biblioteca estándar de Go:** la totalidad de los dominios y proyectos (salvo la unidad específica de gRPC/Protobuf) utilizan **exclusivamente la biblioteca estándar** (`net/http`, `html/template`, `expvar`, `log/slog`, `crypto/tls`, `crypto/pbkdf2`, `crypto/hmac`, `testing`, `net/http/httptest`, `net/http/httputil`, `sync`, `sync/atomic`).
 2. **Restricción estricta de terceros:** no se incorporan frameworks, routers, ORMs ni librerías ajenas al ecosistema oficial de Google.
 3. **Única dependencia externa permitida y auditada (Regla `0.3` de [AUDIT.md](AUDIT.md)):** únicamente en [10-networking-communication/grpc-protobuf](10-networking-communication/grpc-protobuf/README.md) se utilizan los módulos oficiales de Google `google.golang.org/protobuf v1.36.12` y `google.golang.org/grpc v1.86.0` (cuyas únicas dependencias transitivas en [go.mod](go.mod) son `google.golang.org/genproto/googleapis/rpc` y `golang.org/x/{net,sys,text}`, todas oficiales de Google / The Go Authors), con stubs versionados y transporte en memoria `bufconn` para ejecutar sin `protoc` ni puertos de red.
 
@@ -118,10 +118,10 @@ Cuando un concepto interactúa con bases de datos, brokers, correo, contenedores
 | [08-data-systems](08-data-systems/README.md) | MVCC/SSI, replicación con lag/vectores, consistent hashing y CDC/Event-Time | `transaction-simulation`, `mvcc-isolation-anomalies`, `partition-replication`, `async-replication-conflicts`, `consistent-hashing-rebalance`, `batch-stream`, `stream-windows-cdc` | Completado y verificado (Hito 5) |
 | [09-distributed-systems](09-distributed-systems/README.md) | Descubrimiento, quórums, relojes/fencing, consenso Raft y pickers | `service-discovery`, `quorum`, `logical-clocks-leases`, `raft-consensus-sim`, `client-load-balancer` | Completado y verificado (Hito 6) |
 | [10-networking-communication](10-networking-communication/README.md) | HTTP/JSON, gRPC + Protobuf (`bufconn`), TLS/mTLS y autorización ACL | `http-json`, `grpc-protobuf`, `tls`, `mtls-acl-authz` | Completado y verificado (Hito 6) |
-| [11-web-development](11-web-development/README.md) | APIs REST, validación, `fakeDB`, sesiones HTTP y cierre limpio | `notes-api`, `session-cookie` | Operativo (templates HTML, CSRF, migraciones y OCC en Hito 7) |
-| [12-security](12-security/README.md) | PBKDF2, JWT HMAC, RBAC, CORS preflight y rate limiting | `secure-api` | Operativo (flujo de tokens de activación/reset en Hito 7) |
-| [13-resilience-scalability](13-resilience-scalability/README.md) | Health checks, idempotencia, retries, circuit breaker y failover | `resilient-api` | Operativo (throttle, debounce y arquitectura hexagonal en Hito 7) |
-| [14-observability](14-observability/README.md) | `log/slog` JSON, correlación `X-Trace-ID`, `/metrics` y flags | `observable-api` | Operativo (`expvar` y spans locales en Hito 7) |
+| [11-web-development](11-web-development/README.md) | SSR `html/template` + CSRF, REST CRUD/`PATCH`, OCC (`409`), migraciones SQL y sesiones | `notes-api`, `session-cookie`, `html-templates-forms-csrf` | Completado y verificado (Hito 7) |
+| [12-security](12-security/README.md) | PBKDF2, JWT HMAC, RBAC, CORS, rate limit y tokens SHA-256 de activación/reset | `secure-api`, `token-activation-reset` | Completado y verificado (Hito 7) |
+| [13-resilience-scalability](13-resilience-scalability/README.md) | Idempotencia, retry, circuit breaker, throttle/debounce, load shedding, `/livez` vs `/readyz` y Hexagonal | `resilient-api`, `throttle-debounce-shedding`, `hexagonal-service` | Completado y verificado (Hito 7) |
+| [14-observability](14-observability/README.md) | `log/slog` JSON, `/metrics`, `expvar`, W3C `traceparent` + spans locales y flags | `observable-api`, `tracing-expvar` | Completado y verificado (Hito 7) |
 | [15-configuration-deployment](15-configuration-deployment/README.md) | Dockerfile `scratch`, Kubernetes probes y Nginx verificados con fakes | `fake_platform_test.go` | Operativo y verificado con `internal/platformfake` |
 | [projects](projects/README.md) | Sistemas completos que integran múltiples dominios | `cloud-native-kv`, `movies-api`, `authentication-service`, `background-email-worker` | 4 proyectos operativos (4 adicionales planificados en Hito 8) |
 | [references](references/books.md) | Catálogo de los 9 libros, matriz de trazabilidad y omisiones | `books.md`, `traceability.md` | Documentado |
@@ -141,6 +141,7 @@ Cuando un concepto interactúa con bases de datos, brokers, correo, contenedores
 | `:8088` | *(fijo local)* | `./projects/background-email-worker` |
 | `:8089` | `HTTP_JSON_ADDR` | `./10-networking-communication/http-json` |
 | `:8090` | `HTTP_TEST_ADDR` | `./05-testing-quality/http-testing` |
+| `:8091` | *(fijo local)* | `./11-web-development/html-templates-forms-csrf` |
 
 ---
 

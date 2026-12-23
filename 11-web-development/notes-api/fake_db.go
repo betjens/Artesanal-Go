@@ -9,7 +9,7 @@ import (
 )
 
 // fakeDB guarda notas en memoria para ejecutar y probar la demo sin PostgreSQL.
-// Es un fake controlado: respeta cancelacion de context y permite inyectar fallos en tests.
+// Soporta Version para Optimistic Concurrency Control, cancelacion de context e inyeccion de fallos.
 type fakeDB struct {
 	mu      sync.RWMutex
 	notes   map[int64]Note
@@ -39,12 +39,12 @@ func (db *fakeDB) checkOperational(ctx context.Context) error {
 	return nil
 }
 
-// List filtra, ordena y pagina las notas en memoria.
-func (db *fakeDB) List(ctx context.Context, filter listFilter) ([]Note, error) {
+// List filtra, ordena y pagina las notas en memoria devolviendo tambien el total de coincidencias.
+func (db *fakeDB) List(ctx context.Context, filter listFilter) ([]Note, int, error) {
 	db.mu.RLock()
 	defer db.mu.RUnlock()
 	if err := db.checkOperational(ctx); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
 	needle := strings.ToLower(filter.query)
@@ -54,6 +54,7 @@ func (db *fakeDB) List(ctx context.Context, filter listFilter) ([]Note, error) {
 			items = append(items, note)
 		}
 	}
+	totalMatches := len(items)
 	sort.Slice(items, func(i, j int) bool {
 		comparison := 0
 		if filter.sort == "title" {
@@ -76,13 +77,13 @@ func (db *fakeDB) List(ctx context.Context, filter listFilter) ([]Note, error) {
 		return comparison < 0
 	})
 	if filter.offset >= len(items) {
-		return []Note{}, nil
+		return []Note{}, totalMatches, nil
 	}
 	items = items[filter.offset:]
 	if len(items) > filter.limit {
 		items = items[:filter.limit]
 	}
-	return items, nil
+	return items, totalMatches, nil
 }
 
 // Get devuelve una nota o informa que no existe.
@@ -99,7 +100,7 @@ func (db *fakeDB) Get(ctx context.Context, id int64) (Note, error) {
 	return note, nil
 }
 
-// Create agrega una nota y asigna sus campos generados.
+// Create agrega una nota con Version inicial 1.
 func (db *fakeDB) Create(ctx context.Context, input NoteInput) (Note, error) {
 	db.mu.Lock()
 	defer db.mu.Unlock()
@@ -107,13 +108,20 @@ func (db *fakeDB) Create(ctx context.Context, input NoteInput) (Note, error) {
 		return Note{}, err
 	}
 	now := time.Now()
-	note := Note{ID: db.nextID, Title: input.Title, Body: input.Body, CreatedAt: now, UpdatedAt: now}
+	note := Note{
+		ID:        db.nextID,
+		Title:     input.Title,
+		Body:      input.Body,
+		Version:   1,
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
 	db.nextID++
 	db.notes[note.ID] = note
 	return note, nil
 }
 
-// Update reemplaza los campos editables de una nota existente.
+// Update reemplaza los campos editables e incrementa Version.
 func (db *fakeDB) Update(ctx context.Context, id int64, input NoteInput) (Note, error) {
 	db.mu.Lock()
 	defer db.mu.Unlock()
@@ -126,6 +134,33 @@ func (db *fakeDB) Update(ctx context.Context, id int64, input NoteInput) (Note, 
 	}
 	note.Title = input.Title
 	note.Body = input.Body
+	note.Version++
+	note.UpdatedAt = time.Now()
+	db.notes[id] = note
+	return note, nil
+}
+
+// Patch aplica cambios parciales y verifica Optimistic Concurrency Control (`WHERE id = $1 AND version = $2`).
+func (db *fakeDB) Patch(ctx context.Context, id int64, patch NotePatchInput) (Note, error) {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	if err := db.checkOperational(ctx); err != nil {
+		return Note{}, err
+	}
+	note, found := db.notes[id]
+	if !found {
+		return Note{}, errNotFound
+	}
+	if patch.ExpectedVersion != nil && note.Version != *patch.ExpectedVersion {
+		return Note{}, errEditConflict
+	}
+	if patch.Title != nil {
+		note.Title = *patch.Title
+	}
+	if patch.Body != nil {
+		note.Body = *patch.Body
+	}
+	note.Version++
 	note.UpdatedAt = time.Now()
 	db.notes[id] = note
 	return note, nil

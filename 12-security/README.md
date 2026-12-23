@@ -2,15 +2,16 @@
 
 ## Objetivo pedagógico
 
-Implementar controles esenciales de seguridad de aplicaciones y APIs usando exclusivamente primitivas criptográficas auditadas de la biblioteca estándar de Go: derivación segura de contraseñas, autenticación por tokens firmados, autorización basada en roles (RBAC), políticas CORS y limitación de tasa (*rate limiting*).
+Implementar controles criptográficos y de acceso backend usando exclusivamente paquetes auditados de la biblioteca estándar de Go: derivación lenta de contraseñas con PBKDF2, emisión y validación estricta de JWT HMAC, autorización por roles (RBAC), políticas CORS con *preflight*, limitación de tasa por IP y **flujos de activación/recuperación de cuenta mediante tokens de un solo uso almacenados como hash SHA-256**.
 
 ## Conceptos y orden recomendado
 
 | Orden | Concepto | Nivel | Estado |
 |---|---|---|---|
-| 1 | [API protegida (`secure-api`)](secure-api/README.md) | Profundización | Implementado y probado |
-| 2 | [TLS y mTLS](../10-networking-communication/tls/README.md) | Profundización / Avanzado | Implementado en sección `10` |
-| 3 | Flujo de activación de usuario y restablecimiento de contraseña con tokens de un solo uso | Profundización | Planificado (Hito 7) |
+| 1 | [API protegida: PBKDF2, JWT, RBAC, CORS y Rate Limit (`secure-api`)](secure-api/README.md) | Profundización | Implementado y probado |
+| 2 | [Activación y Reset con Tokens Hasheados (`token-activation-reset`)](token-activation-reset/README.md) | Profundización | Implementado y probado |
+| 3 | [TLS, mTLS y Autorización ACL](../10-networking-communication/mtls-acl-authz/README.md) | Avanzado | Implementado en sección `10` |
+| 4 | [Protección CSRF en formularios HTML](../11-web-development/html-templates-forms-csrf/README.md) | Profundización | Implementado en sección `11` |
 
 ## Prerrequisitos
 
@@ -18,14 +19,13 @@ Implementar controles esenciales de seguridad de aplicaciones y APIs usando excl
 
 ## Casos de uso
 
-- Endpoints de login y emisión de credenciales de corta duración para clientes SPA o móviles.
-- Protección de rutas administrativas separando quién es el usuario (**autenticación**) de qué puede hacer (**autorización**) y mitigando fuerza bruta con límites de solicitudes por origen.
+- Protección de APIs REST consumidas por SPAs y clientes móviles.
+- Verificación de correo electrónico y restablecimiento de contraseñas resistentes a filtraciones de lectura de la base de datos.
 
 ## Pensamiento de arquitectura
 
-- **Autenticación vs Autorización:** autenticar verifica identidad (`401 Unauthorized` si falla); autorizar evalúa permisos de una identidad ya autenticada (`403 Forbidden` si no tiene rol suficiente).
-- **Comparaciones en tiempo constante:** hashes de contraseña y firmas HMAC deben compararse con `subtle.ConstantTimeCompare` o `hmac.Equal` para evitar ataques de temporización (*timing attacks*).
-- **Superficie CSRF vs CORS:** cuando una API autentica exclusivamente mediante cabecera `Authorization: Bearer` (y no cookies enviadas automáticamente por el navegador), no es vulnerable a CSRF clásico, pero debe restringir explícitamente orígenes permitidos en CORS y gestionar solicitudes *preflight* (`OPTIONS`).
+- **Algoritmo adecuado según entropía:** contraseñas humanas (baja entropía) exigen KDF lento con salt (`PBKDF2`); tokens aleatorios de 160+ bits generados con `crypto/rand` (alta entropía) se almacenan como hash `SHA-256` rápido y con aislamiento estricto de propósito (`TokenScope`).
+- **Comparaciones en tiempo constante:** usa siempre `subtle.ConstantTimeCompare` o `hmac.Equal` al verificar credenciales, firmas o tokens CSRF.
 
 ## Ejecución y pruebas
 
@@ -33,16 +33,13 @@ Desde la raíz del repositorio:
 
 ```powershell
 Copy-Item .env.example .env
-go test -cover ./12-security/...
-go run ./12-security/secure-api
+go test -v -cover ./12-security/...
 ```
-
-*(Escucha en `:8082`; requiere `TOKEN_SECRET` de al menos 32 bytes).*
 
 ## Dependencias externas y fakes
 
 - **Dependencias externas:** Ninguna (`crypto/pbkdf2`, `crypto/hmac`, `crypto/sha256`, `crypto/subtle`, `crypto/rand`).
-- **Alcance y límites:** Las cuentas y contadores de rate limit viven en memoria para demostración local; no sustituyen almacenamiento persistente, gestión de secretos KMS ni auditorías de seguridad de producción.
+- **Fakes utilizados:** `outbox` en memoria con reloj inyectable (`now func() time.Time`) en `token-activation-reset` para probar envío y caducidad de tokens sin servidor SMTP ni sleeps.
 
 ## Secciones relacionadas y referencias
 

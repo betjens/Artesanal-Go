@@ -14,21 +14,33 @@ import (
 	"unicode/utf8"
 )
 
-var errNotFound = errors.New("note not found")
+var (
+	errNotFound     = errors.New("note not found")
+	errEditConflict = errors.New("edit conflict: stale note version")
+)
 
-// Note representa una nota devuelta por el almacenamiento.
+// Note representa una nota devuelta por el almacenamiento incluyendo `Version` para control optimista.
 type Note struct {
 	ID        int64     `json:"id"`
 	Title     string    `json:"title"`
 	Body      string    `json:"body"`
+	Version   int       `json:"version"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// NoteInput contiene los campos que un cliente puede crear o reemplazar.
+// NoteInput contiene los campos para crear o reemplazar por completo una nota (POST / PUT).
 type NoteInput struct {
 	Title string `json:"title"`
 	Body  string `json:"body"`
+}
+
+// NotePatchInput usa punteros para distinguir "campo omitido" (`nil`) de "cadena vacia intencional" (`""`),
+// y `ExpectedVersion` opcional para Optimistic Concurrency Control (Let's Go Further Cap. 5).
+type NotePatchInput struct {
+	Title           *string `json:"title"`
+	Body            *string `json:"body"`
+	ExpectedVersion *int    `json:"expected_version"`
 }
 
 // listFilter contiene parametros ya validados para una consulta de lista.
@@ -42,10 +54,11 @@ type listFilter struct {
 
 // noteStore separa el handler HTTP de la implementacion de almacenamiento.
 type noteStore interface {
-	List(context.Context, listFilter) ([]Note, error)
+	List(context.Context, listFilter) ([]Note, int, error)
 	Get(context.Context, int64) (Note, error)
 	Create(context.Context, NoteInput) (Note, error)
 	Update(context.Context, int64, NoteInput) (Note, error)
+	Patch(context.Context, int64, NotePatchInput) (Note, error)
 	Delete(context.Context, int64) error
 }
 
@@ -55,7 +68,7 @@ type api struct {
 	logger *log.Logger
 }
 
-// newHandler registra rutas CRUD y aplica logging a cada peticion.
+// newHandler registra rutas CRUD + PATCH parcial y aplica logging a cada peticion.
 func newHandler(store noteStore, logger *log.Logger) http.Handler {
 	service := &api{store: store, logger: logger}
 	mux := http.NewServeMux()
@@ -63,22 +76,24 @@ func newHandler(store noteStore, logger *log.Logger) http.Handler {
 	mux.HandleFunc("POST /notes", service.create)
 	mux.HandleFunc("GET /notes/{id}", service.get)
 	mux.HandleFunc("PUT /notes/{id}", service.update)
+	mux.HandleFunc("PATCH /notes/{id}", service.patch)
 	mux.HandleFunc("DELETE /notes/{id}", service.delete)
 	return requestLogger(logger, mux)
 }
 
-// list valida filtros y devuelve una pagina de notas.
+// list valida filtros, adjunta X-Total-Count y devuelve una pagina de notas.
 func (service *api) list(w http.ResponseWriter, r *http.Request) {
 	filter, err := parseListFilter(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	notes, err := service.store.List(r.Context(), filter)
+	notes, total, err := service.store.List(r.Context(), filter)
 	if err != nil {
 		writeStoreError(w, err)
 		return
 	}
+	w.Header().Set("X-Total-Count", strconv.Itoa(total))
 	writeJSON(w, http.StatusOK, notes)
 }
 
@@ -97,9 +112,9 @@ func (service *api) get(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, note)
 }
 
-// create valida el JSON y crea una nota persistida.
+// create valida el JSON y crea una nota persistida con Version inicial 1.
 func (service *api) create(w http.ResponseWriter, r *http.Request) {
-	input, err := decodeNoteInput(w, r)
+	input, err := decodeStrictJSON[NoteInput](w, r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -125,7 +140,7 @@ func (service *api) update(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	input, err := decodeNoteInput(w, r)
+	input, err := decodeStrictJSON[NoteInput](w, r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -136,6 +151,43 @@ func (service *api) update(w http.ResponseWriter, r *http.Request) {
 	}
 	input.Title = strings.TrimSpace(input.Title)
 	note, err := service.store.Update(r.Context(), id, input)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, note)
+}
+
+// patch aplica una actualizacion parcial verificando Version si el cliente solicita control optimista.
+func (service *api) patch(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	patchInput, err := decodeStrictJSON[NotePatchInput](w, r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if patchInput.Title == nil && patchInput.Body == nil {
+		writeError(w, http.StatusBadRequest, "at least one field (title or body) must be provided")
+		return
+	}
+	if patchInput.Title != nil {
+		trimmed := strings.TrimSpace(*patchInput.Title)
+		if trimmed == "" || utf8.RuneCountInString(trimmed) > 200 {
+			writeError(w, http.StatusBadRequest, "title must be non-empty and at most 200 characters")
+			return
+		}
+		patchInput.Title = &trimmed
+	}
+	if patchInput.Body != nil && utf8.RuneCountInString(*patchInput.Body) > 10000 {
+		writeError(w, http.StatusBadRequest, "body must be at most 10000 characters")
+		return
+	}
+
+	note, err := service.store.Patch(r.Context(), id, patchInput)
 	if err != nil {
 		writeStoreError(w, err)
 		return
@@ -199,16 +251,17 @@ func parseID(value string) (int64, error) {
 	return id, nil
 }
 
-// decodeNoteInput limita el cuerpo y rechaza campos desconocidos o JSON adicional.
-func decodeNoteInput(w http.ResponseWriter, r *http.Request) (NoteInput, error) {
+// decodeStrictJSON limita el cuerpo a 1 MiB y rechaza campos desconocidos o JSON adicional.
+func decodeStrictJSON[T any](w http.ResponseWriter, r *http.Request) (T, error) {
+	var zero T
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
 	decoder.DisallowUnknownFields()
-	var input NoteInput
+	var input T
 	if err := decoder.Decode(&input); err != nil {
-		return NoteInput{}, fmt.Errorf("invalid JSON: %w", err)
+		return zero, fmt.Errorf("invalid JSON: %w", err)
 	}
 	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		return NoteInput{}, errors.New("request must contain one JSON object")
+		return zero, errors.New("request must contain one JSON object")
 	}
 	return input, nil
 }
@@ -248,11 +301,14 @@ func writeError(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, map[string]string{"error": message})
 }
 
-// writeStoreError oculta detalles internos y distingue solo ausencia de filas.
+// writeStoreError oculta detalles internos y traduce ausencias (404) y conflictos de version (409).
 func writeStoreError(w http.ResponseWriter, err error) {
-	if errors.Is(err, errNotFound) {
+	switch {
+	case errors.Is(err, errNotFound):
 		writeError(w, http.StatusNotFound, "note not found")
-		return
+	case errors.Is(err, errEditConflict):
+		writeError(w, http.StatusConflict, "unable to update note due to an edit conflict, please try again")
+	default:
+		writeError(w, http.StatusInternalServerError, "internal server error")
 	}
-	writeError(w, http.StatusInternalServerError, "internal server error")
 }

@@ -1,59 +1,47 @@
-# API REST de notas con FakeDB (`notes-api`)
+# API REST de notas: CRUD, `PATCH`, Concurrencia Optimista y Migraciones SQL (`notes-api`)
 
 ## 1. Definición y por qué existe
 
-Construir una API REST mantenible requiere separar las responsabilidades del transporte HTTP (rutas, decodificación estricta de JSON, validación de entrada, códigos de estado y cierre ordenado) de la persistencia de datos. Esta unidad implementa un servicio CRUD completo con filtrado, ordenación y paginación sobre la interfaz `noteStore`, respaldada localmente por `fakeDB` en memoria para ejecutarse y probarse sin PostgreSQL ni Docker.
+Siguiendo **Libro 09 (*Let's Go Further*, Cap. 1–6 y Cap. 9)**, una API REST de producción en Go va más allá de crear y leer JSON: requiere **actualizaciones parciales (`PATCH`)** que distingan campos omitidos de cadenas vacías, **control de concurrencia optimista (`Version` -> `409 Conflict`)** para impedir *lost updates* entre clientes, **metadatos de paginación (`X-Total-Count`)**, **migraciones SQL versionadas embebidas** y **apagado ordenado (*graceful shutdown*)** — todo desacoplado tras interfaces para ejecutarse y probarse localmente en memoria sin PostgreSQL ni Docker.
 
 ## 2. Modelo mental y cómo funciona
 
-- **Frontera de almacenamiento ([api.go](api.go)):** `api` depende únicamente de la interfaz `noteStore` (`List`, `Get`, `Create`, `Update`, `Delete`), cuyos métodos reciben `context.Context` como primer parámetro.
-- **Decodificación JSON endurecida (`decodeNoteInput`):**
-  1. Acota el cuerpo a 1 MiB con `http.MaxBytesReader` (protección contra agotamiento de memoria).
-  2. Activa `decoder.DisallowUnknownFields()` para detectar errores tipográficos del cliente en lugar de ignorarlos en silencio.
-  3. Ejecuta un segundo `Decode` esperando `io.EOF` para rechazar payloads con múltiples objetos JSON concatenados.
-- **Validación por runas UTF-8 y listas blancas de consulta:** valida longitud en caracteres reales (`utf8.RuneCountInString`) y restringe `sort` (`title`, `created_at`) y `order` (`asc`, `desc`) mediante listas blancas estrictas (práctica esencial para evitar inyección SQL cuando se conecta un adaptador relacional real, ya que `ORDER BY` no admite placeholders posicionales).
-- **Fake controlado ([fake_db.go](fake_db.go)):** `fakeDB` protege el estado con `sync.RWMutex`, aplica desempate determinista por `ID`, respeta cancelación de `ctx.Err()` y permite simular fallos de almacenamiento (`setFailure`) en [api_test.go](api_test.go).
-- **Graceful shutdown ([main.go](main.go)):** intercepta `SIGINT`/`SIGTERM` con `signal.NotifyContext` y drena solicitudes activas durante un máximo de 5 segundos con `server.Shutdown`.
+- **Frontera de almacenamiento ([api.go](api.go) / [fake_db.go](fake_db.go)):** `api` consume `noteStore`. `fakeDB` mantiene `Version` inicializada en `1` e incrementada en cada `Update` o `Patch`, respeta `ctx.Err()` y permite inyectar fallos (`setFailure`).
+- **Actualizaciones parciales con punteros (`NotePatchInput`):**
+  - En Go un campo `Body string` decodificado desde `{}` vale `""`, haciendo imposible saber si el usuario omitió `"body"` o quiso borrar el cuerpo de la nota.
+  - Declarar `Title *string` y `Body *string` resuelve la ambigüedad: `nil` significa *"no enviado, conserva el valor actual"*, mientras `&""` significa *"enviado explícitamente vacío"*.
+- **Optimistic Concurrency Control (`ExpectedVersion`):**
+  - En SQL real la consulta es `UPDATE notes SET ..., version = version + 1 WHERE id = $1 AND version = $2`. Si dos usuarios leyeron `version = 1`, el primero incrementa a `2` y el segundo no encuentra ninguna fila con `version = 1`, devolviendo `errEditConflict` -> **`409 Conflict`**.
+- **Migraciones SQL embebidas ([migrations.go](migrations.go) y `migrations/*.sql`):**
+  - `//go:embed migrations/*.sql` empaqueta `0001_create_notes` y `0002_add_notes_version` (`up` y `down`).
+  - `MigrateUp` y `MigrateDownLast` operan contra la interfaz `sqlMigrationExecutor`, verificando orden lexicográfico, idempotencia y *rollback* contra `fakeSQLMigrationTarget` sin exigir un servidor SQL externo.
 
 ## 3. Casos de uso
 
-- Arquitectura base para APIs REST empresariales en Go estándar (`net/http` Go 1.22+).
-- Desarrollo local y suites de pruebas de integración ultrarrápidas desacopladas del motor de base de datos.
+- Recursos editados colaborativamente por múltiples clientes REST/SPA donde sobrescribir a ciegas con `PUT` perdería cambios ajenos.
+- Gestión reproducible de evolución de esquema SQL versionada junto al binario Go.
 
-## 4. Pensamiento arquitectónico, fake vs BD real y trade-offs
+## 4. Pensamiento arquitectónico, fake vs PostgreSQL real y trade-offs
 
-- **Traducción de errores sin fugas:** `writeStoreError` mapea `errNotFound` a `404 Not Found` y cualquier otro error del repositorio a un mensaje genérico `500 Internal Server Error`, garantizando que errores internos de infraestructura nunca filtren rutas, SQL o detalles sensibles al cliente.
-- **Alcance de `fakeDB`:** reproduce el contrato observable de negocio (CRUD, filtros, ordenación, paginación, cancelación y errores), pero **no** persiste a disco ni verifica sintaxis SQL, constraints relacionales o contención de pool de conexiones PostgreSQL.
+- **Concurrencia optimista vs Bloqueo pesimista:** en HTTP sin estado no puedes dejar una transacción `SELECT ... FOR UPDATE` abierta en el servidor mientras el usuario piensa 3 minutos frente al navegador. Enviar `version` en el JSON traslada la detección de conflicto al instante exacto del `PATCH` con coste cero de bloqueo.
+- **Límites explícitos de los fakes:** `fakeDB` y `fakeSQLMigrationTarget` verifican contratos HTTP, concurrencia en memoria y flujo de versiones de migración, pero no validan el dialecto SQL de PostgreSQL ni restricciones `CHECK`/`FOREIGN KEY` reales.
 
 ## 5. Incorrecto vs Correcto (*Bad vs Good*)
 
 ```go
-// INCORRECTO: leer r.Body sin límite, aceptar campos basura y devolver err.Error() crudo en 500.
-func createBad(w http.ResponseWriter, r *http.Request) {
-    var in NoteInput
-    _ = json.NewDecoder(r.Body).Decode(&in) // Vulnerable a payloads de varios GB y errores ignorados.
-    note, err := store.Create(r.Context(), in)
-    if err != nil {
-        http.Error(w, err.Error(), 500) // Filtra errores internos de BD al exterior.
-        return
-    }
-    _ = json.NewEncoder(w).Encode(note)
-}
+// INCORRECTO 1: usar `string` normal en un payload PATCH (`if input.Body != "" { note.Body = input.Body }`):
+// impide al usuario vaciar intencionalmente el cuerpo de una nota (`{"body": ""}`).
 
-// CORRECTO: MaxBytesReader + DisallowUnknownFields + validación + traducción segura en writeStoreError.
+// INCORRECTO 2: hacer `SELECT` y luego `UPDATE notes WHERE id = $1` sin `AND version = $2` (Lost Update garantizado!).
+
+// CORRECTO: punteros `*string` en `NotePatchInput` + verificación atómica de `ExpectedVersion` -> HTTP 409 Conflict.
 ```
 
 ### Errores frecuentes
-- Validar longitud de texto con `len(s)` (cuenta bytes UTF-8) cuando la regla de negocio especifica caracteres/runas.
-- Concatenar parámetros `sort` u `order` sin lista blanca al migrar a un repositorio SQL.
-- Cerrar el proceso abruptamente sin `server.Shutdown`, cortando escrituras HTTP en vuelo.
+- Concatenar `sort` u `order` directamente en SQL sin validarlos contra una lista blanca estricta (`title`, `created_at`, `asc`, `desc`).
+- Modificar un archivo `.up.sql` ya aplicado en producción en lugar de añadir una nueva migración numerada (`0003_...`).
 
-## 6. Cuándo usarlo / Cuándo evitarlo
-
-- **Usarlo:** como plantilla estándar para recursos CRUD HTTP en Go sin routers ni frameworks externos.
-- **Evitar:** exponer directamente entidades internas de base de datos como payload de entrada sin separar `Note` (lectura) de `NoteInput` (mutación permitida).
-
-## 7. Ejecución, rutas y pruebas
+## 6. Ejecución, rutas y pruebas
 
 Desde la raíz del repositorio:
 
@@ -63,27 +51,19 @@ go test -v -cover ./11-web-development/notes-api
 go run ./11-web-development/notes-api
 ```
 
-El servidor escucha en `HTTP_ADDR` (por defecto `:8080`).
+El servidor escucha en `HTTP_ADDR` (por defecto `:8080`):
 
 | Método | Ruta | Acción |
 |---|---|---|
-| `GET` | `/notes` | Lista notas con `q`, `sort` (`title`\|`created_at`), `order` (`asc`\|`desc`), `limit` (`1..100`) y `offset` |
-| `POST` | `/notes` | Crea una nota (`title` <= 200 runas obligatorio, `body` <= 10 000 runas) |
-| `GET` | `/notes/{id}` | Obtiene una nota por ID entero positivo |
-| `PUT` | `/notes/{id}` | Reemplaza título y cuerpo de una nota |
-| `DELETE` | `/notes/{id}` | Elimina una nota (`204 No Content`) |
+| `GET` | `/notes` | Lista notas (`q`, `sort`, `order`, `limit`, `offset`) + cabecera `X-Total-Count` |
+| `POST` | `/notes` | Crea nota (`Version = 1`) |
+| `GET` | `/notes/{id}` | Obtiene una nota |
+| `PUT` | `/notes/{id}` | Reemplaza título y cuerpo |
+| `PATCH` | `/notes/{id}` | Actualización parcial (`title`, `body`, `expected_version` -> `409` si es obsoleta) |
+| `DELETE` | `/notes/{id}` | Elimina nota (`204 No Content`) |
 
-Prueba manual en PowerShell:
+## 7. Relacionado y referencias bibliográficas
 
-```powershell
-curl.exe -X POST http://localhost:8080/notes -H "Content-Type: application/json" -d '{"title":"Primera nota","body":"Contenido"}'
-curl.exe "http://localhost:8080/notes?q=Primera&sort=title&order=asc&limit=10&offset=0"
-```
-
-## 8. Relacionado y referencias bibliográficas
-
-- **Relacionado con:** [Interfaces](../../01-go-language/interfaces/README.md), [Sesiones con cookie HTTP](../session-cookie/README.md) y [Movies REST API](../../projects/movies-api/README.md).
+- **Relacionado con:** [Plantillas HTML, Formularios y CSRF](../html-templates-forms-csrf/README.md), [Aislamiento MVCC](../../08-data-systems/mvcc-isolation-anomalies/README.md) y [Movies REST API](../../projects/movies-api/README.md).
 - **Libros de referencia ([catálogo](../../references/books.md)):**
-  - **Libro 09 — *Let's Go Further***: Cap. 1 (*REST API Fundamentals*), Cap. 2 (*JSON decoding & input restrictions*), Cap. 5 (*CRUD*), Cap. 6 (*Filtering, Sorting & Pagination*) y Cap. 9 (*Graceful Shutdown*).
-  - **Libro 08 — *Let's Go***: Cap. 2 (*Dependency injection*), Cap. 5 (*Middleware*) y Cap. 13 (*Mocking/faking dependencies*).
-  - **Libro 06 — *100 Go Mistakes***: Cap. 04 (*Runes and UTF-8*) y Cap. 09 (*HTTP server configuration*).
+  - **Libro 09 — *Let's Go Further***: Cap. 2 (*Strict JSON decoding*), Cap. 4 (*SQL Migrations*), Cap. 5 (*Partial updates with pointers & Optimistic concurrency control*), Cap. 6 (*Filtering, Sorting, Pagination & totals*) y Cap. 9 (*Graceful Shutdown*).

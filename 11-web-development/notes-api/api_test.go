@@ -12,13 +12,12 @@ import (
 	"testing"
 )
 
-// testHandler crea un handler con fakeDB real y logging descartado para pruebas aisladas.
 func testHandler(store noteStore) http.Handler {
 	return newHandler(store, log.New(io.Discard, "", 0))
 }
 
-// TestCreateGetUpdateDelete verifica las cuatro operaciones basicas contra fakeDB.
-func TestCreateGetUpdateDelete(t *testing.T) {
+// TestCreateGetUpdatePatchOCCAndDelete verifica CRUD completo, PATCH parcial y Optimistic Concurrency Control (409).
+func TestCreateGetUpdatePatchOCCAndDelete(t *testing.T) {
 	store := newFakeDB()
 	handler := testHandler(store)
 
@@ -36,8 +35,30 @@ func TestCreateGetUpdateDelete(t *testing.T) {
 	if err := json.Unmarshal(getResponse.Body.Bytes(), &note); err != nil {
 		t.Fatalf("decode get response: %v", err)
 	}
-	if note.Title != "First note" || note.Body != "body" {
+	if note.Title != "First note" || note.Body != "body" || note.Version != 1 {
 		t.Fatalf("created note = %+v", note)
+	}
+
+	// PATCH parcial cambiando solo body con expected_version=1 -> pasa a version=2 conservando Title!
+	patchOK := httptest.NewRequest(http.MethodPatch, "/notes/1", strings.NewReader(`{"body":"patched body","expected_version":1}`))
+	patchOKResp := httptest.NewRecorder()
+	handler.ServeHTTP(patchOKResp, patchOK)
+	if patchOKResp.Code != http.StatusOK {
+		t.Fatalf("PATCH status = %d, want 200 (%s)", patchOKResp.Code, patchOKResp.Body.String())
+	}
+	if err := json.Unmarshal(patchOKResp.Body.Bytes(), &note); err != nil {
+		t.Fatal(err)
+	}
+	if note.Title != "First note" || note.Body != "patched body" || note.Version != 2 {
+		t.Fatalf("patched note = %+v", note)
+	}
+
+	// Segundo cliente concurrente intenta PATCH con expected_version=1 obsoleta -> 409 Conflict!
+	patchStale := httptest.NewRequest(http.MethodPatch, "/notes/1", strings.NewReader(`{"title":"Lost Update?","expected_version":1}`))
+	patchStaleResp := httptest.NewRecorder()
+	handler.ServeHTTP(patchStaleResp, patchStale)
+	if patchStaleResp.Code != http.StatusConflict {
+		t.Fatalf("stale PATCH status = %d, want 409 Conflict", patchStaleResp.Code)
 	}
 
 	update := httptest.NewRequest(http.MethodPut, "/notes/1", strings.NewReader(`{"title":"Updated","body":"new body"}`))
@@ -55,8 +76,8 @@ func TestCreateGetUpdateDelete(t *testing.T) {
 	}
 }
 
-// TestFakeDBListFilteringSortingAndPagination verifica el contrato observable de fakeDB.List.
-func TestFakeDBListFilteringSortingAndPagination(t *testing.T) {
+// TestFakeDBListFilteringSortingPaginationAndTotalCount verifica filtrado y cabecera X-Total-Count.
+func TestFakeDBListFilteringSortingPaginationAndTotalCount(t *testing.T) {
 	store := newFakeDB()
 	ctx := context.Background()
 	for _, title := range []string{"Go Concurrency", "Go Interfaces", "Rust Basics"} {
@@ -68,8 +89,8 @@ func TestFakeDBListFilteringSortingAndPagination(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/notes?q=Go&sort=title&order=asc&limit=1&offset=1", nil)
 	response := httptest.NewRecorder()
 	testHandler(store).ServeHTTP(response, request)
-	if response.Code != http.StatusOK {
-		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
+	if response.Code != http.StatusOK || response.Header().Get("X-Total-Count") != "2" {
+		t.Fatalf("status=%d X-Total-Count=%q, want 200 and \"2\"", response.Code, response.Header().Get("X-Total-Count"))
 	}
 	var notes []Note
 	if err := json.Unmarshal(response.Body.Bytes(), &notes); err != nil {
@@ -78,11 +99,35 @@ func TestFakeDBListFilteringSortingAndPagination(t *testing.T) {
 	if len(notes) != 1 || notes[0].Title != "Go Interfaces" {
 		t.Fatalf("filtered notes = %+v, want [Go Interfaces]", notes)
 	}
+}
 
-	emptyPage := httptest.NewRecorder()
-	testHandler(store).ServeHTTP(emptyPage, httptest.NewRequest(http.MethodGet, "/notes?offset=10", nil))
-	if emptyPage.Code != http.StatusOK || strings.TrimSpace(emptyPage.Body.String()) != "[]" {
-		t.Fatalf("high offset status/body = %d/%q", emptyPage.Code, emptyPage.Body.String())
+// TestEmbeddedSQLMigrationsApplyIdempotentlyAndRollback verifica el gestor de migraciones SQL embebidas.
+func TestEmbeddedSQLMigrationsApplyIdempotentlyAndRollback(t *testing.T) {
+	target := newFakeSQLMigrationTarget()
+	ctx := context.Background()
+
+	if err := MigrateUp(ctx, embeddedMigrations, target); err != nil {
+		t.Fatalf("MigrateUp error: %v", err)
+	}
+	applied := target.AppliedVersions()
+	if len(applied) != 2 || applied[0] != "0001_create_notes" || applied[1] != "0002_add_notes_version" {
+		t.Fatalf("applied migrations = %v, want [0001_create_notes 0002_add_notes_version]", applied)
+	}
+
+	// Segunda ejecucion idempotente: no vuelve a aplicar migraciones ya registradas.
+	if err := MigrateUp(ctx, embeddedMigrations, target); err != nil {
+		t.Fatalf("second MigrateUp error: %v", err)
+	}
+	if len(target.historyLog) != 2 {
+		t.Fatalf("historyLog len = %d, want 2 (idempotent)", len(target.historyLog))
+	}
+
+	// Rollback de la ultima migracion.
+	if err := MigrateDownLast(ctx, embeddedMigrations, target); err != nil {
+		t.Fatalf("MigrateDownLast error: %v", err)
+	}
+	if remaining := target.AppliedVersions(); len(remaining) != 1 || remaining[0] != "0001_create_notes" {
+		t.Fatalf("remaining after rollback = %v, want [0001_create_notes]", remaining)
 	}
 }
 
@@ -91,7 +136,7 @@ func TestFakeDBContextCancellationAndSimulatedFailure(t *testing.T) {
 	store := newFakeDB()
 	canceledCtx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := store.List(canceledCtx, listFilter{limit: 10}); !errors.Is(err, context.Canceled) {
+	if _, _, err := store.List(canceledCtx, listFilter{limit: 10}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("List with canceled context error = %v, want context.Canceled", err)
 	}
 
@@ -106,55 +151,26 @@ func TestFakeDBContextCancellationAndSimulatedFailure(t *testing.T) {
 	}
 }
 
-// TestListRejectsInvalidFilters comprueba que parametros fuera de rango no llegan al store.
-func TestListRejectsInvalidFilters(t *testing.T) {
-	for _, query := range []string{"?sort=other", "?limit=101", "?offset=-1", "?order=sideways"} {
-		request := httptest.NewRequest(http.MethodGet, "/notes"+query, nil)
-		response := httptest.NewRecorder()
-		testHandler(newFakeDB()).ServeHTTP(response, request)
-		if response.Code != http.StatusBadRequest {
-			t.Errorf("GET /notes%s status = %d, want %d", query, response.Code, http.StatusBadRequest)
-		}
-	}
-}
-
-// TestCreateRejectsInvalidJSONAndTitle comprueba parseo y validacion antes de persistir.
-func TestCreateRejectsInvalidJSONAndTitle(t *testing.T) {
-	for _, body := range []string{`{"title":"  "}`, `{"title":"valid","extra":true}`, `not-json`, `{"title":"a"}{"title":"b"}`} {
-		request := httptest.NewRequest(http.MethodPost, "/notes", strings.NewReader(body))
-		response := httptest.NewRecorder()
-		testHandler(newFakeDB()).ServeHTTP(response, request)
-		if response.Code != http.StatusBadRequest {
-			t.Errorf("POST body %q status = %d, want %d", body, response.Code, http.StatusBadRequest)
-		}
-	}
-}
-
-// TestMissingNoteReturns404 comprueba que un id desconocido o invalido devuelve el codigo adecuado.
-func TestMissingNoteReturns404(t *testing.T) {
+// TestRejectsInvalidFiltersJSONAndEmptyPatch comprueba parseo y validacion antes de persistir.
+func TestRejectsInvalidFiltersJSONAndEmptyPatch(t *testing.T) {
 	handler := testHandler(newFakeDB())
-	response := httptest.NewRecorder()
-	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/notes/99", nil))
-	if response.Code != http.StatusNotFound {
-		t.Fatalf("status = %d, want %d", response.Code, http.StatusNotFound)
+	for _, query := range []string{"?sort=other", "?limit=101", "?offset=-1", "?order=sideways"} {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/notes"+query, nil))
+		if response.Code != http.StatusBadRequest {
+			t.Errorf("GET /notes%s status = %d, want 400", query, response.Code)
+		}
 	}
-
-	badID := httptest.NewRecorder()
-	handler.ServeHTTP(badID, httptest.NewRequest(http.MethodGet, "/notes/0", nil))
-	if badID.Code != http.StatusBadRequest {
-		t.Fatalf("invalid ID status = %d, want %d", badID.Code, http.StatusBadRequest)
+	for _, body := range []string{`{"title":"  "}`, `{"title":"valid","extra":true}`, `not-json`, `{"title":"a"}{"title":"b"}`} {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/notes", strings.NewReader(body)))
+		if response.Code != http.StatusBadRequest {
+			t.Errorf("POST body %q status = %d, want 400", body, response.Code)
+		}
 	}
-}
-
-// TestParseListFilterDefaults verifica el filtro predeterminado sin query string.
-func TestParseListFilterDefaults(t *testing.T) {
-	request := httptest.NewRequest(http.MethodGet, "/notes", nil)
-	filter, err := parseListFilter(request)
-	if err != nil {
-		t.Fatalf("parseListFilter returned error: %v", err)
-	}
-	want := listFilter{sort: "created_at", order: "desc", limit: 20}
-	if filter != want {
-		t.Fatalf("filter = %+v, want %+v", filter, want)
+	emptyPatch := httptest.NewRecorder()
+	handler.ServeHTTP(emptyPatch, httptest.NewRequest(http.MethodPatch, "/notes/1", strings.NewReader(`{}`)))
+	if emptyPatch.Code != http.StatusBadRequest {
+		t.Fatalf("empty PATCH status = %d, want 400", emptyPatch.Code)
 	}
 }

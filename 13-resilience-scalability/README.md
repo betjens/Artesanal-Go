@@ -2,49 +2,45 @@
 
 ## Objetivo pedagógico
 
-Diseñar servicios Go capaces de absorber fallos transitorios y degradarse de manera controlada en entornos poco fiables mediante operaciones idempotentes, reintentos con retroceso exponencial cancelables, *circuit breakers*, *failover* y sondas de salud.
+Diseñar servicios Go fiables en entornos inestables combinando patrones de estabilidad del lado cliente y servidor (**idempotencia, retry con backoff exponencial, circuit breaker, failover, throttle, debounce y load shedding**), separación operativa entre **sondas `/livez` y `/readyz`**, y desacoplamiento estructural mediante **Arquitectura Hexagonal (Ports & Adapters)**.
 
 ## Conceptos y orden recomendado
 
 | Orden | Concepto | Nivel | Estado |
 |---|---|---|---|
-| 1 | [API resiliente (`resilient-api`)](resilient-api/README.md) | Profundización | Implementado y probado |
-| 2 | [Descubrimiento y round-robin](../09-distributed-systems/service-discovery/README.md) | Fundamentos | Implementado en sección `09` |
-| 3 | Throttle, Debounce, load shedding, liveness vs readiness y Arquitectura Hexagonal | Avanzado | Planificado (Hito 7) |
+| 1 | [API resiliente: Idempotencia, Retry, Circuit Breaker y Failover (`resilient-api`)](resilient-api/README.md) | Profundización | Implementado y probado |
+| 2 | [Throttle, Debounce, Load Shedding y Liveness vs Readiness (`throttle-debounce-shedding`)](throttle-debounce-shedding/README.md) | Profundización / Avanzado | Implementado y probado |
+| 3 | [Bajo acoplamiento y Arquitectura Hexagonal (`hexagonal-service`)](hexagonal-service/README.md) | Avanzado | Implementado y probado |
 
 ## Prerrequisitos
 
-- [04 — Concurrencia](../04-concurrency/README.md) y [11 — Desarrollo web](../11-web-development/README.md).
+- [01 — Interfaces](../01-go-language/interfaces/README.md), [04 — Concurrencia](../04-concurrency/README.md) y [11 — Desarrollo web](../11-web-development/README.md).
 
 ## Casos de uso
 
-- Procesamiento de pagos, pedidos o mutaciones críticas donde un reintento de red no debe duplicar efectos secundarios (`Idempotency-Key`).
-- Clientes hacia servicios aguas abajo que deben dejar de saturar una dependencia caída (*circuit breaker*) o conmutar a una réplica secundaria (*failover*).
+- Protección de mutaciones financieras o de órdenes frente a reintentos duplicados (`Idempotency-Key`) y contención de fallos en cascada cuando cae un proveedor externo.
+- Rechazo rápido (`503`) bajo saturación extrema y prevención de bucles de reinicio masivos en Kubernetes separando `/livez` de `/readyz`.
+- Aislamiento del núcleo de dominio frente a HTTP, SQL y pasarelas de pago externas.
 
 ## Pensamiento de arquitectura
 
-La resiliencia mal configurada **amplifica fallos en cascada**:
-- **Nunca reintentes operaciones no idempotentes** sin una clave de idempotencia en el receptor.
-- Todo bucle de `retry` debe tener un límite estricto de intentos, retroceso creciente (`backoff`), liberación limpia de timers (`time.NewTimer`) y respeto inmediato a `ctx.Done()`.
-- El **circuit breaker** falla rápido mientras la dependencia se recupera, protegiendo los recursos (goroutines, sockets, memoria) del llamador.
+La resiliencia requiere simetría entre quien llama y quien recibe:
+1. El cliente limita intentos (`retry` + `circuitBreaker` + `throttle`) respetando `context.Context`.
+2. El servidor garantiza idempotencia, se protege con *load shedding* acotado y reporta su estado real distinguiendo salud del proceso (`/livez`) de disponibilidad de dependencias (`/readyz`).
 
 ## Ejecución y pruebas
 
 Desde la raíz del repositorio:
 
 ```powershell
-go test -cover ./13-resilience-scalability/...
-go run ./13-resilience-scalability/resilient-api
+go test -v -cover ./13-resilience-scalability/...
 ```
-
-*(Escucha en `:8083`).*
 
 ## Dependencias externas y fakes
 
-- **Dependencias externas:** Ninguna.
-- **Diseño determinista:** `circuitBreaker.call` recibe `now time.Time` como parámetro explícito, lo que permite probar la apertura y recuperación del circuito instantáneamente sin `time.Sleep`.
+- **Dependencias externas:** Ninguna (100 % biblioteca estándar, relojes explícitos sin `time.Sleep` y adaptadores fake `MemoryOrderRepository` / `FakePaymentCharger`).
 
 ## Secciones relacionadas y referencias
 
-- Relacionado con: [09 — Sistemas distribuidos](../09-distributed-systems/README.md), [14 — Observabilidad](../14-observability/README.md) y [Background Email Worker](../projects/background-email-worker/README.md).
-- **Bibliografía:** [Libro 07 — *Cloud Native Go*](../references/books.md) (Cap. 1, 4, 7, 8 y 9); [Libro 02 — *Concurrency in Go*](../references/books.md) (Cap. 07); [Libro 05 — *Designing Data-Intensive Applications*](../references/books.md) (Cap. 08 y 09).
+- Relacionado con: [04 — Concurrencia a escala](../04-concurrency/concurrency-at-scale/README.md), [09 — Balanceo del lado cliente](../09-distributed-systems/client-load-balancer/README.md) y [15 — Configuración y despliegue](../15-configuration-deployment/README.md).
+- **Bibliografía:** [Libro 07 — *Cloud Native Go*](../references/books.md) (Cap. 1, 4, 5, 7, 8 y 9); [Libro 02 — *Concurrency in Go*](../references/books.md) (Cap. 07); [Libro 05 — *Designing Data-Intensive Applications*](../references/books.md) (Cap. 08 y 09).
