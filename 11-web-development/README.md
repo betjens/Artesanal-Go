@@ -1,5 +1,7 @@
 # 11 — Desarrollo web (`11-web-development`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Construir tanto aplicaciones web renderizadas en servidor (SSR) como APIs REST de producción utilizando exclusivamente la biblioteca estándar de Go (`net/http`, `html/template`, `embed.FS`): plantillas seguras contra XSS con buffer en dos pasos, formularios validados con protección anti-CSRF, sesiones con cookies endurecidas, operaciones CRUD + `PATCH` parcial con punteros, **Optimistic Concurrency Control (`409 Conflict`)**, migraciones SQL versionadas embebidas y apagado ordenado (*graceful shutdown*).

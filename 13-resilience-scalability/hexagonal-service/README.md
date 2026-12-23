@@ -1,5 +1,7 @@
 # Bajo acoplamiento y Arquitectura Hexagonal / Ports & Adapters (`hexagonal-service`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Cuando las entidades de negocio importan `net/http`, `database/sql` o el SDK de Stripe directamente, se vuelve imposible probar reglas del dominio sin red, reutilizar la misma lógica desde un worker CLI/gRPC o cambiar un proveedor externo sin reescribir el núcleo. La **Arquitectura Hexagonal (*Ports and Adapters*, Libro 07 — *Cloud Native Go*, Cap. 8)** invierte las dependencias para que **todas las flechas apunten hacia el dominio**.
@@ -17,7 +19,7 @@ En [domain.go](domain.go) y [adapters.go](adapters.go):
 
 ## 3. Pensamiento arquitectónico: Hexagonal pragmática vs Sobre-ingeniería
 
-> **Regla de diseño Go ([AUDIT.md Sección 5](../../AUDIT.md)):** *"Se evita crear capas sin una necesidad demostrable."*
+> **Principio de diseño de la guía:** *"Se evita crear capas sin una necesidad demostrable."*
 
 - En Go **no necesitas crear 8 subcarpetas vacías** (`domain/entities`, `domain/ports/in`, `domain/ports/out`, `application/dto/mappers`...) para un servicio pequeño de 300 líneas: la separación limpia entre `domain.go` y `adapters.go` (o `internal/orders` + `internal/postgres`) logra el 100 % de inversión de dependencias sin burocracia estilo Java empresarial.
 - Un endpoint CRUD trivial que solo copia filas JSON a una tabla sin reglas de negocio apenas gana con capas hexagonales; reserva esta separación cuando el dominio coordine reglas reales y múltiples integraciones externas (pagos, inventario, notificaciones).

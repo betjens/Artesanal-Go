@@ -1,5 +1,7 @@
 # 10 — Redes y comunicación (`10-networking-communication`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Implementar y asegurar canales de comunicación servicio-a-servicio en Go: APIs JSON sobre HTTP endurecidas con timeouts, contratos binarios tipados con **Protocol Buffers y gRPC ejecutados localmente en memoria sobre `bufconn`**, cifrado y autenticación mutua mediante **TLS/mTLS** con CA efímera y autorización granular por **Listas de Control de Acceso (ACL)** ancladas a la identidad X.509 del par.
@@ -43,7 +45,7 @@ go run ./10-networking-communication/http-json
 ## Dependencias externas y fakes
 
 - **`http-json`, `tls` y `mtls-acl-authz`:** 100 % biblioteca estándar (`net/http`, `crypto/tls`, `crypto/x509`, `net/http/httptest`), con generación de CA y certificados X.509 efímeros en memoria.
-- **`grpc-protobuf`:** utiliza exclusivamente los módulos oficiales de Google `google.golang.org/protobuf` (`v1.36.12`) y `google.golang.org/grpc` (`v1.86.0`) registrados conforme a la regla `0.3` de [AUDIT.md](../AUDIT.md). Los stubs Go (`hellov1`) están versionados en el repositorio y las pruebas corren en memoria sobre `google.golang.org/grpc/test/bufconn` sin requerir `protoc` ni abrir puertos TCP.
+- **`grpc-protobuf`:** utiliza exclusivamente los módulos oficiales de Google `google.golang.org/protobuf` (`v1.36.12`) y `google.golang.org/grpc` (`v1.86.0`), siguiendo la política de la guía de priorizar la biblioteca estándar y limitar dependencias externas a casos estrictamente justificados. Los stubs Go (`hellov1`) están versionados en el repositorio y las pruebas corren en memoria sobre `google.golang.org/grpc/test/bufconn` sin requerir `protoc` ni abrir puertos TCP.
 
 ## Secciones relacionadas y referencias
 

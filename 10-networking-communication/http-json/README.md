@@ -1,5 +1,7 @@
 # HTTP y JSON (`http-json`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 JSON sobre HTTP es el protocolo ubicuo de integración en la web y servicios REST: HTTP aporta semántica uniforme de transporte (métodos, rutas, cabeceras y códigos de estado) mientras que `encoding/json` serializa estructuras tipadas de Go de forma legible e interoperable con cualquier cliente.

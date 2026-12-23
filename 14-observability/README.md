@@ -1,5 +1,7 @@
 # 14 — Observabilidad (`14-observability`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Instrumentar los tres pilares de la observabilidad en servicios Go estándar sin exigir colectores externos para aprender ni verificar su comportamiento: **logs estructurados JSON (`log/slog`)**, **métricas HTTP tanto en formato Prometheus texto como con `expvar`**, y **trazado distribuido con propagación W3C `traceparent` y árbol jerárquico de *spans* padre-hijo**.

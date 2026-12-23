@@ -1,5 +1,7 @@
 # API REST de notas: CRUD, `PATCH`, Concurrencia Optimista y Migraciones SQL (`notes-api`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Siguiendo **Libro 09 (*Let's Go Further*, Cap. 1–6 y Cap. 9)**, una API REST de producción en Go va más allá de crear y leer JSON: requiere **actualizaciones parciales (`PATCH`)** que distingan campos omitidos de cadenas vacías, **control de concurrencia optimista (`Version` -> `409 Conflict`)** para impedir *lost updates* entre clientes, **metadatos de paginación (`X-Total-Count`)**, **migraciones SQL versionadas embebidas** y **apagado ordenado (*graceful shutdown*)** — todo desacoplado tras interfaces para ejecutarse y probarse localmente en memoria sin PostgreSQL ni Docker.

@@ -1,5 +1,7 @@
 # Throttle, Debounce, Load Shedding y Sondas Liveness vs Readiness (`throttle-debounce-shedding`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Complementando `retry` y `circuitBreaker` de [resilient-api](../resilient-api/README.md), **Libro 07 (*Cloud Native Go*, Cap. 4 y 9)** introduce cuatro mecanismos indispensables para evitar que un pico de tráfico o una caída parcial de base de datos se convierta en un colapso total del clúster:

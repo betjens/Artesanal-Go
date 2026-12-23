@@ -1,5 +1,7 @@
 # Métricas con `expvar` y Trazado Distribuido W3C con Collector Fake (`tracing-expvar`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 En [observable-api](../observable-api/README.md) introdujimos un `X-Trace-ID` plano para correlacionar líneas de log. Sin embargo, para saber *en qué etapa interna* se gastaron 480 ms de una petición de 500 ms (¿fue el middleware de auth, la consulta SQL o una llamada HTTP saliente?) se necesita un **árbol jerárquico de *spans* padre-hijo** propagado con el estándar **W3C Trace Context (`traceparent`)**, complementado con métricas en vivo del paquete estándar **`expvar`** (**Libro 09 — *Let's Go Further*, Cap. 15** y **Libro 07 — *Cloud Native Go*, Cap. 11**).
@@ -12,7 +14,7 @@ En [main.go](main.go):
    - Al entrar `GET /checkout` con `traceparent` de un servicio aguas arriba, el middleware crea el span servidor (`ParentSpanID = incomingParentSpan`) y lo guarda en `r.Context()`.
    - Cuando el handler ejecuta `collector.StartSpan(r.Context(), "db.load_cart")`, el span de base de datos hereda automáticamente el **mismo `TraceID`** y enlaza su **`ParentSpanID` al `SpanID` del handler HTTP**, formando un árbol causal exacto.
 2. **Fake Collector local (`FakeTraceCollector`):**
-   - Cumple la regla `0.4` de [AUDIT.md](../../AUDIT.md): permite ejecutar, probar y verificar árboles de spans, duraciones y propagación en `context.Context` con `0` dependencias externas y sin levantar un collector OpenTelemetry o Jaeger.
+   - Sigue la política de biblioteca estándar y fakes locales de la guía: permite ejecutar, probar y verificar árboles de spans, duraciones y propagación en `context.Context` con `0` dependencias externas y sin levantar un collector OpenTelemetry o Jaeger.
 3. **Métricas estructuradas en JSON con `expvar` (`ExpvarStats`):**
    - Usa `expvar.Int` (total de solicitudes), `expvar.Map` (desglose concurrente seguro por código HTTP `"200"`, `"404"`, `"500"`) y `expvar.Func` (`runtime.NumGoroutine()` en tiempo real).
    - Instanciar `new(expvar.Int)` y `new(expvar.Map).Init()` por instancia de servidor en lugar de `expvar.NewInt("global_name")` evita pánicos por registro duplicado en tests paralelos.

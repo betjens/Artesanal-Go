@@ -1,5 +1,7 @@
 # Plantillas `html/template`, Estáticos Embebidos, Formularios y CSRF (`html-templates-forms-csrf`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Las aplicaciones web renderizadas en servidor (SSR) en Go no necesitan frameworks externos: `html/template`, `embed.FS` y `net/http` proporcionan composición de layouts, **escape contextual automático contra XSS**, servicio de activos estáticos, validación de formularios HTML y cadenas de middleware composables. Siguiendo **Libro 08 (*Let's Go*, Cap. 1, 4, 5, 7, 10 y 12)**, esta unidad añade además **protección anti-CSRF** imprescindible cuando el navegador envía cookies automáticamente.

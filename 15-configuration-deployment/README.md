@@ -1,5 +1,7 @@
 # 15 — Configuración y despliegue (`15-configuration-deployment`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Empaquetar, configurar y verificar servicios Go siguiendo principios *Twelve-Factor* y buenas prácticas de seguridad operativa: compilación estática sin `cgo`, imágenes mínimas `FROM scratch` sin privilegios, manifiestos Kubernetes con sondas y restricciones de seguridad, y reenvío mediante proxy inverso — **todo verificable localmente mediante fakes en Go sin exigir Docker, Kubernetes ni Nginx instalados**.

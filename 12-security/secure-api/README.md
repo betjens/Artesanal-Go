@@ -1,5 +1,7 @@
 # API protegida (`secure-api`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Exponer una API requiere capas de defensa complementarias (*defense in depth*). Esta unidad implementa con **cero dependencias externas** cinco controles fundamentales de seguridad backend: **derivación de contraseñas con PBKDF2**, **autenticación con JWT firmado (HMAC-SHA256)**, **autorización por rol (RBAC)**, **control de orígenes cruzados (CORS con preflight)** y **limitación de solicitudes por IP (*rate limiting*)**.

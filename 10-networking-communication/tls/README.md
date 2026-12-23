@@ -1,5 +1,7 @@
 # TLS y autenticación mutua mTLS (`tls`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 HTTP en texto plano expone credenciales y datos a interceptación o manipulación en tránsito. **TLS (*Transport Layer Security*)** cifra el canal, garantiza integridad y autentica criptográficamente al servidor ante el cliente. **mTLS (*Mutual TLS*)** añade la verificación inversa: el servidor exige y valida también un certificado X.509 de cliente firmado por una Autoridad Certificadora (CA) de confianza, estableciendo identidad fuerte en ambos extremos para comunicaciones servicio-a-servicio.

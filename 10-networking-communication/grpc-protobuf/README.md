@@ -1,5 +1,7 @@
 # gRPC y Protocol Buffers sobre `bufconn` (`grpc-protobuf`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 - **Protocol Buffers (Protobuf):** formato binario de serialización neutral al lenguaje donde cada mensaje se define en un contrato `.proto` ([hello.proto](hello.proto)) y cada campo se identifica en el cable por su **etiqueta numérica (*field tag*)**, no por su nombre textual.
@@ -18,7 +20,7 @@ En [hello.proto](hello.proto), [hellov1/hello.pb.go](hellov1/hello.pb.go), [hell
    - El interceptor lee `x-request-id` desde `metadata.FromIncomingContext(ctx)` (o asigna uno por defecto) y lo devuelve en las cabeceras de respuesta HTTP/2.
    - Si `Name` viene vacío, el servidor responde `status.Error(codes.InvalidArgument, "name is required")` en lugar de un `errors.New` genérico (que gRPC traduciría a `codes.Unknown`).
 
-## 3. Registro obligatorio de dependencias oficiales de Google (Regla `0.3` de `AUDIT.md`)
+## 3. Registro de dependencias oficiales de Google
 
 Esta es la **única unidad del repositorio** que utiliza módulos externos a la biblioteca estándar, todos pertenecientes al ecosistema oficial de Google / Go Team y fijados en [go.mod](../../go.mod) y [go.sum](../../go.sum):
 

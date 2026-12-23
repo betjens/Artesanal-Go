@@ -1,5 +1,7 @@
 # 12 — Seguridad (`12-security`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Implementar controles criptográficos y de acceso backend usando exclusivamente paquetes auditados de la biblioteca estándar de Go: derivación lenta de contraseñas con PBKDF2, emisión y validación estricta de JWT HMAC, autorización por roles (RBAC), políticas CORS con *preflight*, limitación de tasa por IP y **flujos de activación/recuperación de cuenta mediante tokens de un solo uso almacenados como hash SHA-256**.

@@ -1,5 +1,7 @@
 # API resiliente (`resilient-api`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 En redes y entornos distribuidos los fallos transitorios (cortes breves, timeouts, reinicios de réplicas) son inevitables. Sin mecanismos coordinados de estabilidad, un fallo menor dispara reintentos ciegos que duplican cobros o saturan una dependencia hasta tumbar todo el sistema (*cascading failure*). Esta unidad implementa en Go estándar cuatro patrones esenciales: **idempotencia por clave (`Idempotency-Key`)**, **reintentos con retroceso exponencial cancelable (`retry`)**, **cortacircuitos (`circuitBreaker`)** y **conmutación por error (`failover`)**.

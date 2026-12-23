@@ -1,5 +1,7 @@
 # Activación de cuenta y Reset de contraseña con Tokens Hasheados (`token-activation-reset`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Los flujos de verificación de correo electrónico y recuperación de contraseña emiten credenciales temporales de alto privilegio. Si una aplicación guarda esos tokens en texto plano en la tabla `tokens`, cualquier filtración de lectura SQL (backup expuesto, inyección SQL en otra tabla) permite a un atacante tomar control inmediato de cuentas ajenas. Siguiendo **Libro 09 (*Let's Go Further*, Cap. 12 y 18)**, el servidor genera un token aleatorio de alta entropía, **envía el texto plano solo al usuario (vía adaptador de correo) y persiste únicamente su hash `SHA-256`** ligado a un propósito (`scope`) y caducidad estrictos.

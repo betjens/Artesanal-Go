@@ -1,5 +1,7 @@
 # Sesiones con cookie HTTP (`session-cookie`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 HTTP es un protocolo sin estado (*stateless*): cada petición es independiente de la anterior. Para recordar la identidad de un usuario entre solicitudes en aplicaciones orientadas a navegador sin confiar datos mutables al cliente, el servidor genera un **identificador de sesión opaco y criptográficamente aleatorio**, guarda el estado asociado en servidor y entrega al cliente únicamente ese identificador dentro de una **cookie HTTP endurecida**.

@@ -1,5 +1,7 @@
 # Autorización ACL sobre identidad mTLS (`mtls-acl-authz`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 En [tls](../tls/README.md) verificamos criptográficamente que tanto cliente como servidor poseen certificados firmados por la misma CA (**autenticación mutua**). Sin embargo, en un clúster con 30 microservicios autenticados por la misma CA interna, permitir que cualquier certificado válido ejecute cualquier operación violaría el **principio de mínimo privilegio**. Siguiendo **Libro 03 (*Distributed Services with Go*, Cap. 05)**, el servidor extrae la identidad verificada del certificado X.509 del par y consulta una **Lista de Control de Acceso (*ACL*)** por acción (`log:produce` vs `log:consume`).

@@ -1,5 +1,7 @@
 # Servicio observable (`observable-api`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Operar un servicio en producción sin telemetría obliga a adivinar por qué falla o qué versión exacta está corriendo. Esta unidad demuestra cómo instrumentar un servicio HTTP con la biblioteca estándar de Go combinando **logs estructurados JSON (`log/slog`)**, **correlación de solicitudes (`X-Trace-ID`)**, **contadores atómicos de métricas HTTP (`/metrics`)**, **sonda de salud (`/healthz`)**, **versión inyectada en compilación (`/version`)** y **feature flags por configuración (`/feature`)**.

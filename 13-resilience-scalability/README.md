@@ -1,5 +1,7 @@
 # 13 — Resiliencia y escalabilidad (`13-resilience-scalability`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Diseñar servicios Go fiables en entornos inestables combinando patrones de estabilidad del lado cliente y servidor (**idempotencia, retry con backoff exponencial, circuit breaker, failover, throttle, debounce y load shedding**), separación operativa entre **sondas `/livez` y `/readyz`**, y desacoplamiento estructural mediante **Arquitectura Hexagonal (Ports & Adapters)**.
