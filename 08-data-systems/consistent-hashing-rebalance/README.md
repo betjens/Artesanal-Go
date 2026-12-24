@@ -1,5 +1,7 @@
 # Consistent Hashing, Rebalanceo y Mitigación de Hotspots (`consistent-hashing-rebalance`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 En [partition-replication](../partition-replication/README.md) advertimos el talón de Aquiles de `hash(key) % N`: si el clúster pasa de $N=4$ a $N=5$ nodos, el resto de la división entera cambia para **casi el 80 % de las claves** ($\approx \frac{N-1}{N}$), desatando una avalancha de red al migrar datos. Según **Libro 05 (*Designing Data-Intensive Applications*, Cap. 07)**, **Consistent Hashing con nodos virtuales (*vnodes*)** reduce las claves movidas al mínimo teórico ($\approx \frac{1}{N_{\text{nuevo}}}$), mientras que la técnica de **división de claves (*key splitting / salting*)** alivia *hotspots* extremos.

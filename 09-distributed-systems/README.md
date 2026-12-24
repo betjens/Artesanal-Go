@@ -1,5 +1,7 @@
 # 09 — Sistemas distribuidos (`09-distributed-systems`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Dominar los mecanismos de coordinación, tiempo lógico, consenso y enrutamiento en sistemas distribuidos con Go: descubrimiento de servicios, quórums de mayoría estricta, relojes de Lamport y **fencing tokens** frente a pausas de proceso/GC, la máquina de estados del protocolo de consenso **Raft** verificada sobre una red fake determinista con particiones, y balanceo de carga del lado cliente con *pickers* conscientes de liderazgo y carga en vuelo.

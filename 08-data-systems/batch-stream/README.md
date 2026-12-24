@@ -1,5 +1,7 @@
 # Procesamiento batch y stream (`batch-stream`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Los sistemas de datos derivan estados agregados (contadores, vistas materializadas, métricas, saldos) a partir de secuencias de eventos mediante dos paradigmas complementarios:

@@ -1,5 +1,7 @@
 # Replicación asíncrona, Replication Lag y Vectores de Versión (`async-replication-conflicts`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 La unidad inicial [partition-replication](../partition-replication/README.md) actualizaba primario y réplica de forma síncrona en la misma llamada. En sistemas distribuidos geográficamente (**Libro 05 — *DDIA*, Cap. 06**), replicar síncronamente a todos los seguidores haría que una sola réplica lenta o desconectada bloqueara todas las escrituras. Por ello la mayoría de réplicas de lectura son **asíncronas**, lo que introduce dos desafíos arquitectónicos centrales:

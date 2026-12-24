@@ -1,5 +1,7 @@
 # Particionado y replicación (`partition-replication`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Cuando el volumen de datos o de tráfico supera la capacidad de un único nodo o estructura bloqueada, los sistemas de datos combinan dos mecanismos ortogonales que a menudo se confunden:

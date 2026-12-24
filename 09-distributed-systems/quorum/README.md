@@ -1,5 +1,7 @@
 # Quorum (`quorum`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 En un sistema distribuido los nodos pueden caer, pausarse o quedar incomunicados temporalmente; esperar respuesta del 100 % de los miembros paralizaría el sistema ante el fallo de un único nodo, mientras que aceptar respuesta de 1 solo nodo permitiría decisiones contradictorias (*split-brain*). Un **quorum de mayoría estricta** ($\lfloor n/2 \rfloor + 1$) garantiza matemáticamente que cualesquiera dos subconjuntos mayoritarios de un grupo de $n$ miembros **comparten al menos un nodo en común**.

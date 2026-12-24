@@ -1,5 +1,7 @@
 # Relojes Lógicos, Pausas de Proceso y Fencing Tokens (`logical-clocks-leases`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 En un único programa Go damos por sentado que el tiempo avanza de forma uniforme y que un hilo con un `sync.Mutex` no lo pierde repentinamente. En un sistema distribuido (**Libro 05 — *DDIA*, Cap. 09 y 10**) ambas suposiciones son falsas:

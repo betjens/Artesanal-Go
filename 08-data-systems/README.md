@@ -1,5 +1,7 @@
 # 08 — Sistemas de datos (`08-data-systems`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## Objetivo pedagógico
 
 Modelar y verificar en Go estándar los principios fundamentales de los sistemas intensivos en datos: atomicidad transaccional, aislamiento **MVCC (*Snapshot Isolation* vs *Serializable Snapshot Isolation*)** frente a *lost updates* y *write skew*, replicación asíncrona con *replication lag* y **vectores de versión**, particionado con **Consistent Hashing** y alivio de *hotspots*, y procesamiento **stream por Event Time, CDC, idempotencia end-to-end y gobernanza/privacidad de datos**.

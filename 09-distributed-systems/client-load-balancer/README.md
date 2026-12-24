@@ -1,5 +1,7 @@
 # Balanceo de carga del lado cliente y Pickers por rol/carga (`client-load-balancer`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 El round-robin simple de [service-discovery](../service-discovery/README.md) trata a todos los servidores y peticiones como idénticos. En sistemas replicados con consenso como Raft (**Libro 03 — *Distributed Services with Go*, Cap. 09**), los nodos **no son simétricos**: solo el **Líder** puede aceptar escrituras, mientras que los **Seguidores** pueden descargar lecturas. Además, algunas consultas tardan más que otras. Un **balanceador del lado cliente con *picker* consciente de topología, salud y peticiones en vuelo (*Least-In-Flight*)** elimina saltos intermedios innecesarios.

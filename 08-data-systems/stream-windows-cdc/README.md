@@ -1,5 +1,7 @@
 # Ventanas Stream (Event Time), CDC, Corrección End-to-End y Gobernanza (`stream-windows-cdc`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Ampliando [batch-stream](../batch-stream/README.md), un sistema real de flujos derivados (**Libro 05 — *DDIA*, Cap. 12, 13 y 14**) debe resolver cuatro problemas que aparecen en cuanto intervienen redes, dispositivos desconectados, múltiples almacenes y datos personales:

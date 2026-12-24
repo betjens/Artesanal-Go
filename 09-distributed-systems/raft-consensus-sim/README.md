@@ -1,5 +1,7 @@
 # Consenso Distribuido y Máquina de Estados Raft sobre Red Fake (`raft-consensus-sim`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 En [quorum](../quorum/README.md) vimos que una mayoría estricta ($n/2 + 1$) garantiza intersección, pero no evita por sí sola que dos líderes de épocas distintas o con logs divergentes corrompan el estado. **Raft** (**Libro 03 — *Distributed Services with Go*, Cap. 08** y **Libro 05 — *DDIA*, Cap. 10**) descompone el consenso de máquinas de estado replicadas en tres subproblemas comprensibles: **elección de líder por términos**, **replicación de log ordenada** y **reglas estrictas de seguridad (*safety invariants*)**.

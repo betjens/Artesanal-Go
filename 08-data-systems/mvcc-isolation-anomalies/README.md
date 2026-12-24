@@ -1,5 +1,7 @@
 # Aislamiento MVCC, Lost Updates y Write Skew (`mvcc-isolation-anomalies`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 La simulación básica [transaction-simulation](../transaction-simulation/README.md) cubría la validación secuencial *todo-o-nada*, pero en bases de datos reales decenas de transacciones se ejecutan **al mismo tiempo**. Según **Libro 05 (*Designing Data-Intensive Applications*, Cap. 08)**, los motores modernos utilizan **MVCC (*Multi-Version Concurrency Control*)** para que los lectores observen una instantánea consistente sin bloquear a los escritores, diferenciando niveles de aislamiento frente a anomalías concurrentes como **Lost Updates** y **Write Skew**.

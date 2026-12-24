@@ -1,5 +1,7 @@
 # Simulación de transacciones (`transaction-simulation`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 Una **transacción** agrupa varias lecturas y escrituras en una única unidad lógica de trabajo para que, ante errores o fallos intermedios, el sistema no quede en un estado parcialmente mutado (por ejemplo, debitar dinero a `alice` sin acreditárselo a `bob`). Esta unidad ilustra la invariante de **atomicidad (*todo o nada*)** en memoria y muestra cómo se traduce al contrato real `sql.Tx` de `database/sql` en Go.

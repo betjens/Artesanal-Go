@@ -1,5 +1,7 @@
 # Descubrimiento de servicios y round-robin (`service-discovery`)
 
+> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
+
 ## 1. Definición y por qué existe
 
 En entornos dinámicos las direcciones IP y puertos de las instancias cambian continuamente por escalado, despliegues o reinicios; codificar direcciones fijas en los clientes rompe la comunicación. Un **registro de descubrimiento de servicios** mantiene el conjunto vivo de destinos disponibles y permite a un selector de balanceo (aquí **round-robin**) repartir solicitudes equitativamente entre ellos.
