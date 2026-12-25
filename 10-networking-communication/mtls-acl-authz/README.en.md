@@ -16,10 +16,11 @@ In [main.go](main.go) and [main_test.go](main_test.go):
    - Any identity or action not explicitly registered via `Grant` returns `false` (`403 Forbidden`).
    - In the test suite, both `writer-svc` and `reader-svc` pass the mTLS handshake, yet when attempting `POST /records`, `writer-svc` receives `201 Created` whereas `reader-svc` receives `403 Forbidden`.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Distributed brokers and logs where producers, consumers, and replication nodes require strictly separated permissions.
-- *Zero Trust* / Service Mesh architectures (SPIFFE/mTLS style).
+- **Strict producer vs consumer separation in distributed brokers and commit logs (`log:produce` vs `log:consume`):** event pipelines or audit stores where both `writer-svc` and `reader-svc` hold valid internal-CA certificates, yet the ACL blocks write attempts from read-only services with `403 Forbidden`.
+- **Certificate-anchored *Zero Trust* service identity (`PeerCertificates[0]`):** service-mesh architectures (SPIFFE/Istio style) extracting verified peer identity directly from the mTLS handshake rather than spoofable HTTP headers (`X-Service-Identity`) to enforce *deny-by-default* policies.
+- **Forensic audit trails separating authentication (`401`/TLS rejection) from authorization (`403`):** internal financial or multi-tenant RPC APIs issuing a distinct leaf certificate per microservice so security logs pinpoint exactly which caller attempted an out-of-scope action.
 
 ## 4. Architectural Thinking and Trade-offs
 

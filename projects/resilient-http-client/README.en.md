@@ -39,6 +39,12 @@ HTTP Request + Context
 - [Overload Control and Call Budgets](../../13-resilience-scalability/throttle-debounce-shedding/README.en.md)
 - [W3C Traceparent Propagation and Local Metrics](../../14-observability/tracing-expvar/README.en.md)
 
+## Real-World Use Cases
+
+- **Payment gateway and banking integrations (`Idempotency-Key` + selective retry):** automatically retrying transient `502`/`503`/`504` errors with an invariant idempotency key to prevent double charges while failing fast on `400`/`401`/`404`.
+- **Preventing microservice cascading failures (*Circuit Breaker*):** short-circuiting calls in memory (`ErrCircuitOpen`) when an upstream dependency degrades, giving it breathing room to recover before probing in *Half-Open* state.
+- **Internal platform HTTP SDKs (`traceparent` + `context.Context`):** propagating the distributed `traceID` across every retry attempt and aborting backoff timers immediately when the caller's deadline expires.
+
 ## Running Locally
 
 From the repository root:

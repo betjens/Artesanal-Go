@@ -18,8 +18,9 @@ En [main.go](main.go), [edition_standard.go](edition_standard.go) y [edition_min
 
 ## 3. Casos de uso
 
-- Incrustar migraciones `.sql`, plantillas `html/template` o activos estáticos dentro de un único binario desplegable `FROM scratch`.
-- Separar código específico de plataforma (Windows vs Linux) o pruebas de integración pesadas (`//go:build integration`) sin ensuciar la lógica común.
+- **Activos embebidos desacoplados con `io/fs.FS` (`//go:embed`):** empaquetar migraciones `.sql`, plantillas `html/template` o especificaciones OpenAPI dentro de un binario `FROM scratch`, inyectando `testing/fstest.MapFS` en tests unitarios para simular archivos corruptos o ausentes sin tocar disco.
+- **Selección condicional en compilación (`//go:build`):** separar implementaciones dependientes del kernel (syscalls Linux vs Windows), variantes de binario (`-tags=minimal` para entornos embebidos/CLI ligeros) o suites `-tags=integration` que requieren infraestructura real.
+- **Auditoría del binario en producción (`debug.ReadBuildInfo`):** reportar versión exacta del compilador Go, flags de compilación y revisión VCS en endpoints de diagnóstico (`/healthz`, `/version`) y trazas de observabilidad al iniciar un pod.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

@@ -14,9 +14,11 @@ In [main.go](main.go):
 - **Headers before body:** sets `w.Header().Set("Content-Type", "application/json")` **before** `json.NewEncoder(w).Encode(...)` implicitly triggers `200 OK`.
 - **Timeouts on the server:** `main()` configures `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, and `IdleTimeout` to protect server resources against stalled connections.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Public and internal query endpoints, webhooks, and lightweight REST microservices.
+- **Typed JSON contracts for public APIs, webhooks, and BFFs (`struct tags` + `Content-Type`):** endpoints consumed by browser/mobile apps or external partners requiring predictable JSON field names and `application/json` headers set strictly prior to streaming the response body.
+- **Defensive HTTP boundary validation (`405` / `400`):** early rejection of unsupported HTTP verbs and missing required parameters at the network edge before invoking database queries or domain logic.
+- **Protection against socket and goroutine exhaustion (`http.Server` & `http.Client` timeouts):** internet-facing services and outbound partner integrations where `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`, and `defer resp.Body.Close()` prevent *Slowloris* stalls, hung goroutines, and leaked TCP *keep-alive* descriptors.
 
 ## 4. Architectural Thinking and Trade-offs
 

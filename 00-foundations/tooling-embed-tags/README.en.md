@@ -16,10 +16,11 @@ In [main.go](main.go), [edition_standard.go](edition_standard.go), and [edition_
 2. `loadBanner(filesystem fs.FS)` accepts the `fs.FS` abstraction rather than a concrete `embed.FS`, making it trivial to inject `testing/fstest.MapFS` in [main_test.go](main_test.go) to simulate missing files or alternate content without touching disk.
 3. `//go:build !minimal` and `//go:build minimal` are mutually exclusive: exactly one implementation of `editionName()` compiles into each binary.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Embedding `.sql` migrations, `html/template` views, or static assets inside a single `FROM scratch` deployable binary.
-- Isolating platform-specific code (Windows vs Linux) or heavy external integration tests (`//go:build integration`) without polluting shared logic.
+- **Embedded assets decoupled via `io/fs.FS` (`//go:embed`):** bundling `.sql` migrations, `html/template` views, or OpenAPI specs inside a single `FROM scratch` binary while injecting `testing/fstest.MapFS` in unit tests to simulate missing or malformed files without disk I/O.
+- **Compile-time variant selection (`//go:build`):** isolating OS-specific kernel adapters (Linux vs Windows syscalls), lightweight binary editions (`-tags=minimal` for edge/CLI builds), or `-tags=integration` test suites requiring live infrastructure.
+- **Production binary provenance (`debug.ReadBuildInfo`):** surfacing the exact Go toolchain version, build flags, and VCS revision in diagnostic endpoints (`/healthz`, `/version`) and startup observability metadata.
 
 ## 4. Architectural Thinking and Trade-offs
 

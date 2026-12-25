@@ -21,8 +21,10 @@ Empaquetar, configurar y verificar servicios Go siguiendo principios *Twelve-Fac
 
 ## Casos de uso
 
-- Despliegue de binarios Go autocontenidos con superficie mínima de ataque (sin shell ni paquetes del sistema operativo dentro del contenedor).
-- Validación rápida en desarrollo y CI del contrato entre variables de entorno, endpoints `/healthz`, `/version`, `/feature` y cabeceras del proxy inverso.
+- **Imágenes de producción ultramínimas y sin privilegios (`Dockerfile` multi-stage `FROM scratch`):** compilación estática (`CGO_ENABLED=0`) con versión estampada vía `-ldflags` ejecutándose como `USER 65532:65532` sin shell, gestor de paquetes ni superficie de ataque innecesaria en el contenedor.
+- **Despliegues *Twelve-Factor* endurecidos en Kubernetes (`kubernetes.yaml`):** cargas productivas que inyectan configuración mediante `ConfigMap`, aplican `securityContext` restrictivo (`runAsNonRoot`, sistema de archivos de solo lectura) y conectan `readinessProbe`/`livenessProbe` contra `/healthz`.
+- **Terminación y trazabilidad en proxy inverso de borde (`nginx.conf`):** pasarelas Nginx delante de servicios Go que preservan identidad de origen (`Host`, `X-Forwarded-For`, `X-Forwarded-Proto`) e inyectan `X-Trace-ID` para correlación extremo a extremo.
+- **Validación hermética de contratos de plataforma en CI sin demonios externos (`internal/platformfake`):** pruebas automatizadas (`FakeDaemon`, `FakeKubernetes`, `FakeNginx`) que compilan el binario Go real y verifican directivas de seguridad, variables de entorno, sondas HTTP y cabeceras de proxy en máquinas sin Docker, Kubernetes ni Nginx instalados.
 
 ## Pensamiento de arquitectura
 

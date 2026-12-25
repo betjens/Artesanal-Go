@@ -12,9 +12,11 @@ In [main.go](main.go), `transfer(balances, from, to, amount)`:
 1. **Complete upfront validation before side effects:** verifies that `amount > 0`, both accounts exist, and `fromBalance >= amount` **before** performing any write to the map.
 2. **Sequential atomic application:** updates both balances only after every precondition holds; any earlier error returns immediately, leaving `balances` untouched.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Accounting transfers, simultaneous inventory reservation + order creation, or coordinated updates across multiple tables/indexes.
+- **Upfront *all-or-nothing* validation in ledger workflows:** double-entry account transfers, loyalty-point redemption + voucher issuance, or stock reservation + order creation where partial balance mutations must never leak on failed preconditions.
+- **Safe `*sql.Tx` lifecycle with `defer tx.Rollback()`:** Go PostgreSQL/MySQL repositories executing multi-table `tx.ExecContext` statements on a single pinned transaction connection so any early error return automatically rolls back row locks and returns the connection to the pool.
+- **Tightly bounded transaction scopes:** checkout services committing or aborting local database state in milliseconds rather than holding `*sql.Tx` locks open across slow outbound HTTP payment-gateway calls.
 
 ## 4. Architectural Thinking, `database/sql`, and Boundaries vs ACID
 

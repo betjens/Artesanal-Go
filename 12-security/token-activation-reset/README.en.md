@@ -17,9 +17,11 @@ In [main.go](main.go):
    - Each record binds `(hash, userID, scope, expiresAt)`. A token issued with `ScopeActivation` fails with `ErrInvalidOrExpiredToken` if someone attempts to redeem it against `ResetPassword`.
    - As soon as a token is validly consumed, every pending token for that `(userID, scope)` is deleted, guaranteeing strict **single-use** semantics.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Registration email confirmation, *magic links*, password resets, and email-address change verification.
+- **SQL-dump-resilient password reset and *magic links* (160-bit `crypto/rand` + `SHA-256`):** `tokens` tables persisting only the SHA-256 digest so an attacker who obtains a read-only database backup or replica snapshot cannot redeem live account-recovery links.
+- **Strict purpose isolation across credential flows (`TokenScope`):** identity services issuing separate tokens for signup verification (`ScopeActivation`), password recovery (`ScopePasswordReset`), and email changes so a welcome link can never be replayed on a password-reset endpoint.
+- **Atomic single-use invalidation and SMTP-free CI testing (`consumeLocked` + fake `outbox`):** transactional redemption that purges every pending token for `(userID, scope)` on first valid use, verified deterministically via an injectable clock (`now`) without real mail servers or `time.Sleep`.
 
 ## 4. Architectural Thinking: Stateful Tokens vs Stateless JWT for Reset Flows
 

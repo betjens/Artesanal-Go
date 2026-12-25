@@ -18,8 +18,9 @@ En [main.go](main.go), `Catalog` mantiene dos mapas acoplados:
 
 ## 3. Casos de uso
 
-- Catálogos en memoria (usuarios por ID y por username/email, productos por SKU y por slug, sesiones por token y por usuario).
-- Comprensión práctica de cómo las bases relacionales y documentales mantienen restricciones `UNIQUE` e índices secundarios.
+- **Búsqueda $O(1)$ por clave natural alternativa (`byName` / `byEmail`):** servicios de autenticación, catálogos de e-commerce y registros de sesiones que almacenan entidades por `ID` inmutable pero atienden consultas constantes por `email`, `slug` o `api_key_hash`.
+- **Restricciones `UNIQUE` previas a mutar estado:** validación atómica en memoria o capa de repositorio que rechaza nombres de usuario, códigos SKU o claves de idempotencia duplicadas antes de alterar el registro primario.
+- **Sincronización de índices al renombrar o eliminar:** mantenimiento consistente de cachés locales multi-índice donde actualizar el `email` o dar de baja un usuario purga inmediatamente la entrada secundaria anterior evitando lecturas fantasma (*stale index entries*).
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

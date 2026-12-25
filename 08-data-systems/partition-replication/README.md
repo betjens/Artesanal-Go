@@ -16,8 +16,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Reducción de contención de mutexes en cachés y almacenes concurrentes en memoria (*lock striping* / *sharded maps*, aplicado directamente en [Cloud Native Key-Value Store](../../projects/cloud-native-kv/README.md)).
-- Modelo conceptual para entender cómo particionan sistemas clave-valor distribuidos.
+- **Reducción de contención multi-núcleo (*Lock Striping* / *Sharded Maps*):** división de una caché o almacén concurrente en memoria en 16–64 particiones independientes con su propio `sync.RWMutex` (aplicado directamente en [Cloud Native Key-Value Store](../../projects/cloud-native-kv/README.md)).
+- **Enrutamiento determinista sin directorio central (`FNV-1a`):** pasarelas de ingesta y workers particionados que dirigen todos los eventos de un mismo `TenantID` o `AccountID` al mismo shard garantizando orden por entidad sin consultar una tabla maestra en cada mensaje.
+- **Separación entre particionado (capacidad) y replicación (redundancia):** diseño de topologías de datos donde cada shard escala horizontalmente el volumen de escrituras mientras sus copias `primary`/`replica` sostienen disponibilidad y caudal de lecturas.
 
 ## 4. Pensamiento arquitectónico, límites y trade-offs
 

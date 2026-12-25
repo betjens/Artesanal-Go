@@ -14,10 +14,11 @@ In [main.go](main.go), `workerPool(ctx, workerCount, jobs)`:
 3. **Coordinated output closure:** a dedicated coordinator goroutine waits on `workers.Wait()` and calls `close(results)` once—and only once—after every worker has exited.
 4. **Runtime and `GOMAXPROCS`:** Go's M:P:G scheduler multiplexes goroutines onto OS threads; `GOMAXPROCS` bounds how many logical processors execute Go code simultaneously, not how many goroutines can coexist parked on I/O.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Bounded asynchronous email or notification dispatch (applied in [Background Email Worker](../../projects/background-email-worker/README.en.md)).
-- Transformation pipelines or concurrent calls to external APIs enforcing strict parallelism limits and global request deadlines.
+- **Concurrency-bounded async dispatch (fixed `workerCount`):** sending transactional emails, push notifications, or webhooks (implemented in [Background Email Worker](../../projects/background-email-worker/README.en.md)) without overwhelming SMTP servers or exhausting TCP sockets.
+- **Protecting connection pools and rate-limited upstream APIs (channel backpressure):** bulk data backfills or enrichment jobs capped at e.g. 8 workers so SQL connection pools stay healthy and third-party APIs do not return `429 Too Many Requests`.
+- **Prompt cancellation of in-flight batches (`context.Context` on both receive and send):** cleanly aborting queued and active tasks as soon as an HTTP caller disconnects, an SLA deadline expires, or `SIGTERM` arrives during deployment rollout.
 
 ## 4. Architectural Thinking and Trade-offs
 

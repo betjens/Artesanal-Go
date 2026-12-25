@@ -14,10 +14,12 @@ In [main.go](main.go):
 3. **`strings.TrimSuffix` vs `strings.TrimRight` (`stripExtension`):** `TrimRight(s, cutset)` strips *every trailing rune present anywhere in the cutset* (`stripExtensionBad("catalogo.go", ".go")` yields `"catal"` because `'o'` and `'g'` belong to `".go"`). `TrimSuffix` removes only the exact trailing substring.
 4. **Substring memory retention and `strings.Clone` (`extractPrefixDetached`):** a slice expression `large[:20]` shares the same underlying byte backing block as `large`; storing that short prefix in a long-lived cache prevents the GC from freeing a multi-megabyte original payload. `strings.Clone` copies only the prefix into independent memory.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Validating character limits in multilingual APIs (such as in the [Notes REST API](../../11-web-development/notes-api/README.en.md)).
-- Extracting short identifiers or headers from large documents loaded in memory.
+- **Character-limit validation in multilingual APIs (`utf8.RuneCountInString`):** enforcing human-facing field limits (e.g., 120-character note titles in the [Notes REST API](../../11-web-development/notes-api/README.en.md)) without unfairly rejecting accented text, emoji, or CJK scripts compared to byte-based `len(s)`.
+- **UTF-8 boundary-safe truncation (`for idx := range s`):** generating search snippets, audit summaries, or push notifications sliced cleanly on rune boundaries without splitting multibyte sequences into invalid UTF-8 replacement bytes (``).
+- **Exact extension and suffix stripping (`strings.TrimSuffix`):** normalizing S3 object keys, `.tar.gz` filenames, or `.svc.cluster.local` DNS suffixes without accidentally stripping matching characters from the stem as `strings.TrimRight` would.
+- **Detaching cached substrings from large payloads (`strings.Clone`):** caching short `tenant_id`s, country codes, or routing tokens parsed out of multi-megabyte JSON/log buffers so the Garbage Collector can immediately reclaim the original buffer.
 
 ## 4. Architectural Thinking and Trade-offs
 

@@ -19,10 +19,12 @@ Implement backend cryptographic and access controls using exclusively audited pa
 
 - [10 — Networking and Communication](../10-networking-communication/README.en.md) and [11 — Web Development](../11-web-development/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Protecting REST APIs consumed by SPAs and mobile clients.
-- Email verification and password recovery resilient against read-only database leaks.
+- **Breach-resilient password storage (`PBKDF2` + `subtle.ConstantTimeCompare`):** identity services deriving per-user salted keys with high iteration counts and verifying digests in constant time to defeat rainbow tables, offline GPU cracking, and timing side channels.
+- **Stateless APIs with role-based access and edge throttling (`secure-api`):** backends serving cross-origin SPAs and mobile clients that layer short-lived `HMAC-SHA256` Bearer JWTs (strict `alg` validation), typed-context RBAC (`401` vs `403`), CORS *preflight* (`Vary: Origin`), and per-IP rate limiting (`429`).
+- **SQL-leak-resistant single-use out-of-band flows (`token-activation-reset`):** 160-bit email activation and password-reset links stored solely as `SHA-256` digests, isolated by `TokenScope`, and purged immediately upon redemption.
+- **Defense in depth across mTLS/ACLs and anti-CSRF (`10` and `11`):** pairing user-facing API controls with service-to-service X.509 ACLs ([10 — `mtls-acl-authz`](../10-networking-communication/mtls-acl-authz/README.en.md)) and browser form CSRF tokens ([11 — `html-templates-forms-csrf`](../11-web-development/html-templates-forms-csrf/README.en.md)).
 
 ## Architectural Thinking
 

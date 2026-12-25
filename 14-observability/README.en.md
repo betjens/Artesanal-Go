@@ -17,10 +17,12 @@ Instrument the three pillars of observability in standard Go services without re
 
 - [11 — Web Development](../11-web-development/README.en.md) and [04 — Concurrency](../04-concurrency/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Diagnosing errors, measuring per-stage internal latency (HTTP -> repository -> outbound client), and verifying compiled build versions (`-ldflags`).
-- Exposing business counters and Go runtime health (`NumGoroutine`) without mutable package-global state that pollutes parallel tests.
+- **Centralized structured logging and safe request correlation (`observable-api` with `log/slog`):** feeding log pipelines (Loki, Cloud Logging, ELK) with exact HTTP status codes captured via `statusWriter` and sanitized `X-Trace-ID` headers free from log-injection risks.
+- **SLO alerting, rollout verification, and canary toggles (`/metrics`, `/version`, `/feature`):** serving lock-free Prometheus text counters (`atomic.Uint64`) for error-rate alerts, confirming exact `-ldflags` build stamps post-deploy, and gating features via environment configuration.
+- **Multi-stage latency root-cause analysis with W3C `traceparent` (`tracing-expvar`):** pinpointing where latency accumulates across API Gateway -> HTTP handler -> SQL repository -> outbound HTTP calls using parent-child span trees verified deterministically in CI via `FakeTraceCollector`.
+- **Private runtime and status diagnostics (encapsulated `expvar`):** internal admin endpoints exposing live JSON status-code maps (`expvar.Map`) and goroutine counts (`runtime.NumGoroutine()`) without mutable package globals polluting parallel test suites.
 
 ## Architectural Thinking
 

@@ -16,7 +16,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Endpoints públicos e internos de consulta, webhooks y microservicios REST ligeros.
+- **Contratos JSON tipados en APIs públicas, webhooks y BFFs (`struct tags` + `Content-Type`):** endpoints consumidos por aplicaciones web/móviles o socios externos que requieren payloads JSON predecibles y cabeceras `application/json` fijadas estrictamente antes de escribir el cuerpo.
+- **Validación defensiva en frontera HTTP (`405` / `400`):** rechazo temprano de verbos HTTP no soportados y parámetros obligatorios ausentes en el borde de red antes de tocar bases de datos o lógica de dominio.
+- **Protección contra agotamiento de conexiones (`http.Server` y `http.Client` con timeouts):** servicios expuestos a internet o llamadas salientes a terceros donde `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout` y `defer resp.Body.Close()` evitan ataques *Slowloris*, goroutines bloqueadas y fuga de descriptores TCP *keep-alive*.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

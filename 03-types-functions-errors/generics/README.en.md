@@ -16,10 +16,11 @@ In [main.go](main.go):
    - `Filter[T any]` works for every type because it neither compares nor operates directly on `T`, delegating instead to `predicate func(T) bool`.
    - `Set[T comparable]` requires `comparable` because Go `map[T]struct{}` keys must support `==` and `!=`.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Reusable type-safe containers (`Set[T]`, typed concurrent queues, LRU caches `Cache[K comparable, V any]`).
-- Generic helper functions over slices, maps, and channels (like the standard `slices`, `maps`, and `cmp` packages).
+- **Numeric aggregations using `~T` underlying-type sets (`~int64 | ~float64`):** billing, quota, and telemetry calculators summing or comparing strongly typed domain units (`Cents`, `BasisPoints`, `Milliseconds`) directly without boilerplate casts or per-primitive code duplication.
+- **Type-safe `comparable` containers (`Set[T]`, `Cache[K, V]`):** in-memory deduplication of `OrderID`s, tenant keys, or RBAC permission tags verified at compile time, avoiding `any` boxing overhead and panic-prone type assertions.
+- **Typed slice pipelines and batching (`Filter[T any]`):** filtering, chunking, and paginated envelope wrapping across typed DTO or event slices while preserving the exact concrete element type on return.
 
 ## 4. Architectural Thinking and Trade-offs
 

@@ -19,11 +19,12 @@ In [main.go](main.go):
 4. `stockFor` uses `quantity, found := stock[product]` so out-of-stock items (`0, true`) are never confused with nonexistent products (`0, false`).
 5. `increment(&quantity)` dereferences `*value` to mutate the integer owned by `main`.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- **Slices:** dynamic sequences of entities, read/write I/O buffers, and in-memory queues.
-- **Maps:** in-memory indexes, local caches, frequency counters, and sets (`map[T]struct{}`).
-- **Pointers:** large structs that should not be copied on every call, or functions/methods whose explicit responsibility is mutating state.
+- **Fixed-size arrays (`[N]T`):** value-semantic representation of UUIDs (`[16]byte`) or SHA-256 digests (`[32]byte`) that can be compared directly with `==` and used as `map` keys without extra heap allocations.
+- **Dynamic slices (`[]T` + `append`):** assembling event batches for bulk database inserts, paginating REST API responses, and managing resizable I/O buffers.
+- **Associative maps with `comma-ok` (`val, ok := m[k]`):** catalog caches or rate-limit overrides where distinguishing an item with real `0` stock (`0, true`) from an unknown SKU (`0, false`) prevents inventory bugs.
+- **Explicit pointers (`*T`):** sharing repositories, concurrent counters, or large structs carrying unique identity (such as an internal `sync.Mutex`) or mutating caller-owned state in place.
 
 ## 4. Architectural Thinking and Trade-offs
 

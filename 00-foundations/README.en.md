@@ -18,10 +18,12 @@ Understand how a Go module is organized, how a reproducible `main` package is co
 - Go `1.27` installed and verified with `go version`.
 - Initial reading of the [root README](../README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Entry points (`cmd/` or `main` packages) for CLI tools, background workers, and HTTP microservices.
-- Packaging versioned static resources (templates, SQL schemas, banners) inside a single deployable `FROM scratch` binary.
+- **Composition root (`package main`):** entry points under `cmd/<service>/main.go` for HTTP daemons, CLI tools, and queue workers that wire configuration and dependencies without mixing in domain logic.
+- **Static asset bundling (`embed.FS` + `io/fs.FS`):** shipping `.sql` migrations, HTML templates, and OpenAPI schemas inside a single immutable binary deployable in `FROM scratch` or `distroless` containers.
+- **Build variants (`//go:build`):** isolating OS-specific adapters (Linux vs Windows), stripped-down editions (`-tags=minimal`), or heavy integration test suites without polluting the default binary.
+- **Runtime build metadata (`runtime/debug.ReadBuildInfo`):** automatically surfacing the Go toolchain version, module path, and VCS commit hash in `/version` endpoints or startup telemetry attributes.
 
 ## Architectural Thinking
 

@@ -21,8 +21,10 @@ Evaluar y optimizar software Go con rigor empírico: distinguir complejidad asin
 
 ## Casos de uso
 
-- Selección fundamentada de estructuras de datos, parsers en *streaming* de cero asignaciones y reciclaje controlado de buffers temporales en rutas calientes (*hot paths*).
-- Diagnóstico de presión sobre el Garbage Collector, escapes innecesarios al heap, desperdicio de líneas de caché y *false sharing* entre núcleos antes de escalar horizontalmente.
+- **Contraste empírico de algoritmos y asignaciones (`experiments`):** elección fundamentada entre escaneos lineales sin asignaciones y mapas $O(n)$, ensamblaje de respuestas con `strings.Builder.Grow`, recorridos amigables con la caché L1/L2 y auditoría de *escape analysis* (`-gcflags=-m`).
+- **Diseño fiable de suites de rendimiento (`benchmark-pitfalls`):** validación de algoritmos candidatos aislando el coste de setup (`b.ResetTimer`), evitando mutaciones *in-place* engañosas, parametrizando escalas con `b.Run` y anclando resultados contra optimizaciones de código muerto.
+- **Reducción de presión sobre el GC en rutas de alto caudal (`three-rs-optimization`):** ingesta de logs/telemetría en *streaming* de `0 allocs/op` (*Reduce*), reutilización de buffers de lectura (*Reuse*) y reciclaje acotado de `*bytes.Buffer` con `sync.Pool` (*Recycle*) verificado mediante `pprof -diff_base`.
+- **Optimización para arquitectura física de CPU (`memory-layout-alignment`):** agregaciones analíticas en memoria 2× más rápidas con disposición columnar (*Struct of Arrays*, SoA) y contadores atómicos multi-núcleo 8× más rápidos eliminando *false sharing* con *padding* de línea de caché (64 bytes).
 
 ## Pensamiento de arquitectura
 

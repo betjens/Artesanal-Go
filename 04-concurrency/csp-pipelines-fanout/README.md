@@ -20,8 +20,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Pipelines ETL en memoria donde una etapa intermedia (compresión, hash, consulta remota) es mucho más lenta que las demás y se paraleliza con *fan-out*.
-- Consultas paralelas independientes dentro de un handler HTTP (p. ej. cargar perfil + permisos simultáneamente con dos `Future` y esperar ambos resultados).
+- **Confinamiento léxico (`generateConfined`):** ingesta de eventos o lectura de archivos de log donde una única goroutine es dueña del buffer y emite valores inmutables por `<-chan T`, eliminando cerrojos y carreras de memoria.
+- **Pipelines por etapas (`squareStage`) + *Fan-out / Fan-in*:** flujos de procesamiento de documentos, facturación o telemetría (parsear → validar/enriquecer contra API externa o comprimir en $N$ workers paralelos → consolidar en disco) donde solo el cuello de botella intermedio se escala horizontalmente.
+- **Patrón `Future` (`Async` / `Await` con canal de capacidad `1`):** endpoints BFF o GraphQL/REST que lanzan en paralelo la consulta de perfil de usuario, saldo de billetera e historial reciente, esperando los resultados dentro del timeout del request sin filtrar goroutines si una rama falla temprano.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

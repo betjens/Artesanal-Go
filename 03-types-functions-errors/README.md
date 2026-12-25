@@ -21,9 +21,10 @@ Modelar invariantes y APIs expresivas en Go mediante tipos definidos, árboles d
 
 ## Casos de uso
 
-- Validación agregada de entidades de dominio y traducción limpia de errores hacia capas HTTP/RPC sin fugar detalles internos.
-- Constructores extensibles de clientes y servidores mediante *Functional Options* y limpieza determinista de descriptores con `defer`.
-- Contenedores y algoritmos reutilizables con verificación en compilación (`Set[T comparable]`, `Filter[T any]`, restricciones numéricas `~`).
+- **Árboles de errores enriquecidos y tipos de dominio (`typed-errors`):** validación agregada de payloads REST con `errors.Join`, traducción limpia a códigos HTTP/gRPC vía `errors.Is` / `errors.As` y captura segura de fallos en `Close()` diferido.
+- **Constructores extensibles y gestión de ciclo de vida (`functions-closures-defer`):** clientes SDK configurables con *Functional Options*, liberación inmediata de descriptores en lotes por alcance de función y cortafuegos `recover()` en fronteras de workers/handlers.
+- **Contenedores y algoritmos verificados en compilación (`generics`):** conjuntos `Set[T comparable]`, cachés tipadas en memoria y agregaciones numéricas reutilizables sobre tipos definidos de negocio (`~int64`, `Cents`) sin coste de `reflect`.
+- **Diagnóstico de memoria y bordes de bajo nivel (`reflection-unsafe-notes`):** lectura defensiva de *struct tags* en codecs de infraestructura, compactación de structs masivos en RAM mediante alineación (`unsafe.Sizeof`) y aislamiento estricto de dependencias C (`cgo`).
 
 ## Pensamiento de arquitectura
 

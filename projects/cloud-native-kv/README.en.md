@@ -26,6 +26,12 @@ This project combines [append-only log](../../07-data-models-storage/append-log/
 - **Dual local copies:** mutations write to both `primary` and `replica` (live and during WAL replay) to demonstrate fallback reads if the primary in-memory entry disappears.
 - **Security and operations:** API keys are verified in constant time (`subtle.ConstantTimeCompare`), the server sets `ReadHeaderTimeout: 5s`, and `/healthz` and `/metrics` remain public for probes.
 
+## Real-World Use Cases
+
+- **Low-latency feature-flag and metadata store:** FNV-1a hash-sharded in-memory partitions absorb high-concurrency reads and writes without contending on a single global mutex.
+- **Lightweight crash-recoverable edge/sidecar state (`KV_WAL_PATH`):** deterministic state reconstruction across container restarts by replaying an `fsync`-backed JSONL Write-Ahead Log.
+- **Machine-to-machine internal services:** constant-time Bearer authentication paired with unauthenticated `/healthz` and `/metrics` endpoints ready for Kubernetes probes.
+
 ## Running Locally
 
 From the repository root:

@@ -39,6 +39,12 @@ Motor SegmentedLog (log_store.go)
 - [Autenticación mTLS y autorización ACL por CommonName](../../10-networking-communication/mtls-acl-authz/README.md)
 - [API HTTP y decodificación estricta JSON](../../10-networking-communication/http-json/README.md)
 
+## Casos de uso
+
+- **Pistas de auditoría regulatoria y *Event Sourcing* (`.store` + `.index` de 12 B):** persistir secuencias inmutables de eventos financieros o de seguridad en segmentos rotativos en disco con búsqueda directa en $O(1)$ por número de offset.
+- **Buses de mensajería *Zero-Trust* multi-inquilino (mTLS 1.3 + ACL por `CommonName`):** garantizar criptográficamente que los microservicios productores (`produce`) y los consumidores analíticos (`consume`) solo ejecuten las operaciones autorizadas para su certificado X.509.
+- **Colas persistentes embebidas sin Kafka externo:** almacenamiento duradero de alto throughput secuencial para agentes de telemetría, replicadores CDC o motores de colas locales.
+
 ## Ejecución
 
 ### Demostración autónoma local (por omisión)

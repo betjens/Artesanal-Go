@@ -39,6 +39,12 @@ SegmentedLog Engine (log_store.go)
 - [mTLS Authentication and CommonName ACL Authorization](../../10-networking-communication/mtls-acl-authz/README.en.md)
 - [HTTP API and Strict JSON Decoding](../../10-networking-communication/http-json/README.en.md)
 
+## Real-World Use Cases
+
+- **Regulatory audit trails and Event Sourcing (`.store` + 12B `.index`):** persisting immutable sequences of financial or security events across rotating disk segments with $O(1)$ random-access reads by offset.
+- **Zero-Trust multi-tenant event buses (mTLS 1.3 + X.509 `CommonName` ACLs):** cryptographically enforcing that producer services (`produce`) and analytics readers (`consume`) can invoke only the operations permitted for their verified client certificate.
+- **Embedded durable queues without external Kafka clusters:** high-throughput sequential disk storage for telemetry collectors, CDC relays, or local message brokers.
+
 ## Running Locally
 
 ### Self-Contained Local Demo (Default)

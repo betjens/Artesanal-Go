@@ -15,9 +15,11 @@ In [main.go](main.go), `ClientBalancer` separates known topology (`ServerEndpoin
 2. **Safe request-lifecycle accounting (`releaseFn`):**
    - `Pick` increments `InFlight` upon target assignment and returns a `sync.Once`-guarded `done()` closure so `defer done()` decrements `InFlight` exactly once.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Custom Resolvers and Pickers in gRPC clients (`balancer.Picker` in `google.golang.org/grpc/balancer`) or internal HTTP clients talking to replicated databases.
+- **Leader-write vs follower-read routing (`OpWrite` vs `OpRead`):** internal clients for Raft/etcd-backed stores or event brokers that route mutations (`Produce`) straight to the primary leader —failing fast with `ErrNoHealthyTarget` during re-election— while offloading read queries (`Consume`) onto healthy follower replicas with automatic leader fallback.
+- ***Least-In-Flight* selection under uneven query latency:** custom gRPC pickers (`balancer.Picker`) or internal database HTTP clients that automatically route around a follower stalled on heavy range scans in favor of the healthy replica carrying the fewest active requests.
+- **Idempotent in-flight lifecycle accounting (`sync.Once`-guarded `releaseFn`):** per-endpoint concurrency tracking in high-throughput SDKs where retries, context cancellations, or multiple error paths must never drive `InFlight` counters negative or leak capacity slots.
 
 ## 4. Architectural Thinking: Client-Side vs Proxy Load Balancing
 

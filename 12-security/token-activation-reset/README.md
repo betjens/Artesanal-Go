@@ -19,7 +19,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Confirmación de correo al registrarse, enlaces mágicos (*magic links*), restablecimiento de contraseña y cambio de dirección de email.
+- **Enlaces de recuperación y *magic links* inmunes a volcados SQL (`crypto/rand` 160 bits + `SHA-256`):** tablas `tokens` donde persistir solo el hash SHA-256 impide que un atacante con acceso de solo lectura a backups o réplicas SQL tome control de cuentas con tokens pendientes.
+- **Aislamiento estricto por ámbito de seguridad (`TokenScope`):** sistemas de identidad que emiten tokens para verificación de registro (`ScopeActivation`), cambio de contraseña (`ScopePasswordReset`) o confirmación de email, impidiendo que un enlace de bienvenida pueda canjearse en el endpoint de reset de contraseña.
+- **Invalidación atómica de un solo uso y pruebas sin SMTP (`consumeLocked` + `outbox` fake):** consumo transaccional que purga todos los tokens previos del usuario para ese ámbito tras el primer uso válido, verificado en CI mediante reloj inyectable (`now`) sin servidores de correo reales ni `time.Sleep`.
 
 ## 4. Pensamiento arquitectónico: Tokens con estado vs JWT para Reset
 

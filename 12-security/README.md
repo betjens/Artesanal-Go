@@ -21,8 +21,10 @@ Implementar controles criptográficos y de acceso backend usando exclusivamente 
 
 ## Casos de uso
 
-- Protección de APIs REST consumidas por SPAs y clientes móviles.
-- Verificación de correo electrónico y restablecimiento de contraseñas resistentes a filtraciones de lectura de la base de datos.
+- **Custodia segura de contraseñas frente a robo de base de datos (`PBKDF2` + `subtle.ConstantTimeCompare`):** servicios de identidad que derivan claves lentas con `salt` único por cuenta y verifican hashes en tiempo constante para neutralizar tablas arcoíris, fuerza bruta por GPU y ataques de temporización.
+- **APIs sin estado con autorización por roles y protección de borde (`secure-api`):** backends consumidos por SPAs cross-origin y apps móviles que combinan Bearer JWT de vida corta (`HMAC-SHA256` con validación estricta de `alg`), RBAC en contexto tipado (`401` vs `403`), CORS con *preflight* (`Vary: Origin`) y *rate limiting* por IP (`429`).
+- **Flujos fuera de banda de un solo uso resistentes a fugas SQL (`token-activation-reset`):** enlaces de verificación de email y restablecimiento de contraseña de 160 bits almacenados únicamente como hash `SHA-256`, aislados por ámbito (`TokenScope`) y purgados tras el primer canje.
+- **Defensa en profundidad junto a mTLS/ACLs y anti-CSRF (`10` y `11`):** combinación de identidad criptográfica máquina-a-máquina ([10 — `mtls-acl-authz`](../10-networking-communication/mtls-acl-authz/README.md)) y tokens CSRF para formularios de navegador ([11 — `html-templates-forms-csrf`](../11-web-development/html-templates-forms-csrf/README.md)).
 
 ## Pensamiento de arquitectura
 

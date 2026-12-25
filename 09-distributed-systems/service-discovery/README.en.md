@@ -13,10 +13,11 @@ In [main.go](main.go), `Registry` implements a concurrency-safe (`sync.Mutex`) l
 - **`Next()`:** picks `endpoints[next]` and advances the circular cursor `(next + 1) % len(endpoints)`.
 - **`Remove(endpoint)`:** deletes the destination and **adjusts the `next` index** when the removed item lay before the cursor or at the end of the slice, preventing skipped servers or `index out of range` panics.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- *Client-side load balancing* (e.g., resolvers/pickers inside HTTP or gRPC clients).
-- Deterministic test double (fake) for testing routing and failover logic without spinning up external network daemons.
+- **Idempotent registration of ephemeral instances (`Register`):** autoscaled containers or worker pods announcing their `host:port` at startup or during heartbeat renewals without duplicating entries or skewing traffic weights on retries.
+- **Client-side round-robin routing (`Next`):** local endpoint selectors inside internal HTTP or gRPC SDKs distributing homogeneous requests evenly across symmetric replicas without an extra proxy hop.
+- **Live instance eviction and deterministic test fakes (`Remove`):** hot-removing pods that fail health probes or enter rolling deployments while safely adjusting the circular cursor, as well as acting as an in-memory fake for unit-testing failover logic without external Consul or DNS daemons.
 
 ## 4. Architectural Thinking, Boundaries, and Trade-offs
 

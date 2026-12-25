@@ -21,10 +21,11 @@ In [main.go](main.go), `hasQuorum(acknowledgements, members int) bool` checks th
 
 *(This is why consensus clusters such as Raft or etcd are typically deployed with an **odd** number of nodes: 3 or 5).*
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Leader election and log-entry *commit* decisions in consensus algorithms (Raft).
-- Quorum reads and writes ($R + W > N$) in leaderless (*Dynamo-style*) databases.
+- **Leader election and write commits in consensus engines:** strict-majority checks ($\lfloor n/2 \rfloor + 1$) inside control planes such as `etcd`, Consul, or Kafka KRaft controllers ensuring no term ever elects two leaders and every committed entry intersects future majorities.
+- **Tunable quorum reads and writes ($R + W > N$):** leaderless distributed data stores (*Dynamo-style* systems such as Cassandra or Riak) where enforcing overlap between write and read replica sets guarantees seeing the latest acknowledged version despite individual node crashes.
+- **Odd-sized cluster sizing and defensive membership validation:** production capacity planning across availability zones (deploying 3 or 5 replicas rather than 4) while rejecting out-of-bounds tallies (`acknowledgements > members`) caused by un-deduplicated retry votes.
 
 ## 4. Architectural Thinking, Boundaries, and Trade-offs
 

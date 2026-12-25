@@ -24,9 +24,10 @@ Modelar y verificar en Go estándar los principios fundamentales de los sistemas
 
 ## Casos de uso
 
-- Elección fundamentada del nivel de aislamiento SQL (`REPEATABLE READ` vs `SERIALIZABLE`) y manejo de reintentos ante conflictos de serialización.
-- Lecturas consistentes (*Read-Your-Writes*) sobre réplicas asíncronas mediante tokens LSN y detección de conflictos reales sin perder datos por *Last Write Wins*.
-- Reparto elástico de carga minimizando migración de claves al escalar nodos y pipelines CDC idempotentes respetuosos del consentimiento y derecho de supresión.
+- **Atomicidad transaccional y aislamiento MVCC (`transaction-simulation`, `mvcc-isolation-anomalies`):** flujos contables `sql.Tx` con `defer tx.Rollback()`, lecturas históricas sin bloqueo por instantáneas MVCC, detección de *lost updates* y prevención de *write skew* cruzado mediante `SERIALIZABLE` (SSI) con reintentos controlados.
+- **Particionado, escalado elástico y mitigación de *hotspots* (`partition-replication`, `consistent-hashing-rebalance`):** almacenes en memoria con *lock striping* (como [Cloud Native Key-Value Store](../projects/cloud-native-kv/README.md)), rebalanceo de clústeres de caché moviendo solo $\approx 1/N$ claves con *Consistent Hashing* (*vnodes*) y división de claves virales (*key splitting*).
+- **Replicación asíncrona y resolución causal de conflictos (`async-replication-conflicts`):** garantía *Read-Your-Writes* enrutando lecturas mediante tokens `minLSN` sobre réplicas con retraso y fusión conmutativa de escrituras concurrentes detectadas con *Vectores de Versión* en lugar de perder datos por *Last Write Wins*.
+- **Flujos derivados, ventanas *Event-Time*, CDC y gobernanza (`batch-stream`, `stream-windows-cdc`):** convergencia entre cierres *batch* y proyecciones *stream*, sincronización de vistas vía CDC con marcas de agua (*watermarks*), deduplicación idempotente por `EventID` y propagación del derecho de supresión/consentimiento en estados derivados.
 
 ## Pensamiento de arquitectura
 

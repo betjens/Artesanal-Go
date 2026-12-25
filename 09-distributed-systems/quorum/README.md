@@ -23,8 +23,9 @@ En [main.go](main.go), `hasQuorum(acknowledgements, members int) bool` verifica 
 
 ## 3. Casos de uso
 
-- Elección de líder y confirmación (*commit*) de entradas replicadas en algoritmos de consenso (Raft).
-- Lecturas y escrituras por quórum ($R + W > N$) en bases de datos sin líder (*Dynamo-style*).
+- **Elección de líder y confirmación de escrituras en motores de consenso:** cálculo de mayoría estricta ($\lfloor n/2 \rfloor + 1$) en planos de control como `etcd`, Consul o controladores KRaft para garantizar que ningún término elija dos líderes y toda entrada confirmada sobreviva en la siguiente mayoría.
+- **Lecturas y escrituras por quórum sintonizable ($R + W > N$):** almacenes distribuidos sin líder (*Dynamo-style* como Cassandra o Riak) donde exigir intersección entre réplicas escritas y leídas garantiza observar siempre la última versión confirmada aunque fallen nodos individuales.
+- **Dimensionamiento impar y validación defensiva de membresía:** verificación de topologías de producción (desplegar 3 o 5 réplicas en zonas de disponibilidad distintas en vez de 4) y rechazo de conteos fuera de rango (`acknowledgements > members`) causados por votos reintentados sin deduplicar por `NodeID`.
 
 ## 4. Pensamiento arquitectónico, límites y trade-offs
 

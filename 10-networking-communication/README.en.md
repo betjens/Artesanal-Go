@@ -19,11 +19,12 @@ Implement and secure service-to-service communication channels in Go: JSON-over-
 
 - [05 — HTTP Testing](../05-testing-quality/http-testing/README.en.md) and [07 — Schema Evolution](../07-data-models-storage/schema-evolution/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Public and internal JSON REST endpoints with simple contracts and direct inspectability.
-- Typed RPC communication over HTTP/2 with metadata propagation, interceptors, and canonical status codes (`InvalidArgument`, `Unimplemented`, etc.).
-- Internal *Zero Trust* security where mTLS cryptographically verifies *who* is calling and an ACL decides *which operations* (`produce` vs `consume`) are allowed.
+- **Hardened JSON REST APIs (`http-json`):** public endpoints, webhook receivers, and BFFs (*Backend For Frontend*) combining boundary validation, human-readable JSON contracts, and `http.Server` timeouts against socket exhaustion.
+- **Binary RPC contracts and in-memory integration testing (`grpc-protobuf`):** low-latency internal microservice calls over HTTP/2 featuring `x-request-id` propagation via unary interceptors, canonical status codes (`InvalidArgument`, `Unimplemented`), and zero-port deterministic tests over `bufconn`.
+- **Encryption in transit and mutual authentication (`tls`):** service-to-service channels authenticated at both ends using X.509 certificates issued by a private corporate CA or service mesh (TLS 1.3 + modern SANs).
+- **Certificate-bound *Zero Trust* authorization (`mtls-acl-authz`):** least-privilege access control in message brokers, secret vaults, or financial APIs where mTLS cryptographically proves *who* is calling (`Subject.CommonName`/SAN) and an ACL enforces *which action* (`produce` vs `consume`) is permitted.
 
 ## Architectural Thinking
 

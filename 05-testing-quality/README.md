@@ -19,8 +19,10 @@ Construir una red de verificación determinista y rápida utilizando únicamente
 
 ## Casos de uso
 
-- Validación exhaustiva de parsers, normalizadores y reglas de negocio mediante tablas de casos límite y fuzzing.
-- Pruebas de integración rápida de rutas HTTP, middlewares, códigos de estado y serialización sin abrir puertos TCP reales ni depender de la red del sistema operativo.
+- **Pruebas dirigidas por tablas y subtests (`t.Run`):** verificación exhaustiva de matrices de permisos, reglas fiscales y casos límite de validación con aislamiento diagnóstico en pipelines de CI.
+- **Fuzzing basado en propiedades (`testing.F`):** descubrimiento automático de entradas UTF-8 anómalas, desbordamientos o violaciones de idempotencia en parsers, normalizadores y decodificadores expuestos a tráfico público.
+- **Microbenchmarks de regresiones (`testing.B` + `-benchmem`):** control cuantitativo de latencia (`ns/op`) y asignaciones en el heap (`allocs/op`) al modificar rutas críticas de serialización o formateo.
+- **Contratos HTTP en memoria (`net/http/httptest`):** prueba integral de enrutamiento `ServeMux`, cadenas de middlewares, códigos de estado y cuerpos JSON en microsegundos sin abrir sockets TCP reales.
 
 ## Pensamiento de arquitectura
 

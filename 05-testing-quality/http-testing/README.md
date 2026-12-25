@@ -14,7 +14,10 @@ Abrir puertos TCP reales en pruebas unitarias introduce lentitud, conflictos de 
 
 ## 3. Casos de uso
 
-- Pruebas rápidas de handlers REST, validación de parámetros, middlewares de autenticación/logging y respuestas de error JSON.
+- **Verificación de contratos REST en memoria (`httptest.NewRequest` + `NewRecorder`):** validación en microsegundos de rutas, restricción de verbos HTTP (`405 Method Not Allowed`), parámetros obligatorios (`400 Bad Request`) y cabeceras `Content-Type` sin colisiones de puertos en CI paralelo.
+- **Constructores aislados de enrutador (`newHandler()`):** instanciación de un `http.ServeMux` limpio por cada test con repositorios *fake* inyectados, evitando la contaminación global de `http.DefaultServeMux`.
+- **Pruebas de cadenas de middlewares:** comprobación de autenticación Bearer, inyección de `X-Request-ID`, recuperación de `panic` y trazabilidad de códigos HTTP antes de exponer el servicio a la red.
+- **Endurecimiento del servidor HTTP de producción (`&http.Server`):** configuración explícita de `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout` e `IdleTimeout` para proteger el binario desplegado contra ataques de agotamiento de conexiones lentas (*Slowloris*).
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

@@ -17,10 +17,11 @@ In [main.go](main.go):
    - **The hidden danger (*DDIA Ch. 05 — Dataflow through databases*):** if an older `V1` node reads a `V2` record from the database into its `OrderEventV1` struct, updates `AmountCents`, and writes the row back by serializing only `OrderEventV1`, **it silently wipes out the `"currency"` field written by `V2`!**
    - Capturing unknown fields in `map[string]json.RawMessage` and re-injecting them on serialization preserves future attributes intact.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Events persisted in append-only logs or queues where year-old messages coexist alongside freshly published ones.
-- *Zero-downtime* deployments of microservices and mobile clients that take weeks to upgrade.
+- **Backward compatibility (`V2` reading historical `V1` data):** billing and audit consumers replaying months-old events from a commit log or data lake while applying deterministic defaults (`Currency = "USD"`) whenever newly introduced fields are absent.
+- **Forward compatibility during *rolling upgrades* (`V1` tolerating `V2` data):** zero-downtime Kubernetes rollouts and slow-upgrading mobile clients continuing to consume payloads emitted by newly deployed `V2` pods without crashing on `DisallowUnknownFields`.
+- **Unknown-field preservation across *Read-Modify-Write* cycles (`json.RawMessage`):** older `V1` workers loading a `V2`-authored document, updating one field, and writing it back with unrecognized fields intact instead of silently wiping out newer attributes.
 
 ## 4. Architectural Thinking: External Boundary vs Internal Storage
 

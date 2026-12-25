@@ -13,7 +13,8 @@ Cuando dos o más goroutines acceden concurrentemente a la misma ubicación de m
 
 ## 3. Casos de uso
 
-- Cachés en memoria, tablas de sesiones ([session-cookie](../../11-web-development/session-cookie/README.md)), registros de servicios ([service-discovery](../../09-distributed-systems/service-discovery/README.md)) y particiones clave-valor ([cloud-native-kv](../../projects/cloud-native-kv/README.md)).
+- **Exclusión mutua sobre estado en memoria (`sync.Mutex`):** tablas de sesiones HTTP ([session-cookie](../../11-web-development/session-cookie/README.md)), registros dinámicos de instancias ([service-discovery](../../09-distributed-systems/service-discovery/README.md)), ventanas de *rate limiting* por cliente y particiones clave-valor ([cloud-native-kv](../../projects/cloud-native-kv/README.md)).
+- **Sincronización de finalización por lotes (`sync.WaitGroup` / `wg.Go`):** esperar a que terminen $N$ workers de indexación, envío de notificaciones o validación paralela de fragmentos antes de consolidar el resumen final o cerrar recursos.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

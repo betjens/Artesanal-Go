@@ -18,9 +18,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Parsers de red/archivos que extraen metadatos pequeños de tramas grandes.
-- Colas, pools y listas dinámicas de structs o punteros en servidores que corren semanas sin reiniciarse.
-- Endpoints REST que deben devolver `[]` en lugar de `null` cuando una búsqueda no arroja filas (como en [notes-api](../../11-web-development/notes-api/README.md)).
+- **Expresión de tres índices (`s[low:high:max]`):** entrega de vistas de solo lectura desde una caché en memoria hacia múltiples handlers o plugins, forzando que cualquier `append` posterior asigne un array nuevo en vez de sobrescribir silenciosamente entradas vecinas de la caché.
+- **Desacople de capacidad (`make` + `copy`):** parsers de tramas TCP, Kafka o archivos WAL que extraen cabeceras de 4–16 bytes desde bloques de lectura de 64 KiB sin retener los 64 KiB completos en el heap durante toda la vida del proceso.
+- **Limpieza de colas de punteros con `clear()`:** workers en memoria, *ring buffers* o gestores de conexiones WebSocket (`[]*SessionPayload`) que limpian las posiciones descartadas al encoger el slice para que el Garbage Collector libere inmediatamente las sesiones cerradas.
+- **Contrato JSON entre slice `nil` y slice vacío (`[]T{}`):** endpoints REST de listado (como en [notes-api](../../11-web-development/notes-api/README.md)) que inicializan `make([]Note, 0)` para responder `[]` en lugar de `null` cuando una consulta devuelve cero resultados, cumpliendo contratos estrictos de clientes frontend y OpenAPI.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

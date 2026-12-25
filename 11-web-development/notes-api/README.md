@@ -20,8 +20,10 @@ Siguiendo **Libro 09 (*Let's Go Further*, Cap. 1–6 y Cap. 9)**, una API REST d
 
 ## 3. Casos de uso
 
-- Recursos editados colaborativamente por múltiples clientes REST/SPA donde sobrescribir a ciegas con `PUT` perdería cambios ajenos.
-- Gestión reproducible de evolución de esquema SQL versionada junto al binario Go.
+- **Edición parcial sin ambigüedad en APIs de perfiles, tickets o documentos (`PATCH` con `*string`):** endpoints consumidos por SPAs y apps móviles que permiten actualizar solo el título (`{"title":"Nuevo"}`) o vaciar explícitamente un campo opcional (`{"body":""}`) sin sobrescribir el resto del recurso.
+- **Edición colaborativa sin pérdida de cambios (*Optimistic Concurrency Control* -> `409 Conflict`):** gestores de inventario, wikis o CRMs donde dos operadores editan el mismo registro simultáneamente y `expected_version` impide que el segundo sobrescriba en silencio los cambios guardados por el primero.
+- **Listados filtrados, ordenados por lista blanca y paginados (`X-Total-Count`):** tablas de datos en interfaces web que consultan lotes acotados (`q`, `sort`, `order`, `limit`, `offset`) sin riesgo de inyección SQL en cláusulas `ORDER BY`.
+- **Evolución de esquema SQL empaquetada con el binario y apagado limpio (`//go:embed` + *graceful shutdown*):** despliegues automatizados en contenedores que aplican o revierten migraciones versionadas (`0001`, `0002`) de forma idempotente y drenan peticiones HTTP en vuelo al recibir `SIGINT`/`SIGTERM`.
 
 ## 4. Pensamiento arquitectónico, fake vs PostgreSQL real y trade-offs
 

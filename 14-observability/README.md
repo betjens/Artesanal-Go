@@ -19,8 +19,10 @@ Instrumentar los tres pilares de la observabilidad en servicios Go estándar sin
 
 ## Casos de uso
 
-- Diagnóstico de errores, latencias por etapa interna (HTTP -> repositorio -> cliente externo) y confirmación de versión compilada (`-ldflags`).
-- Exposición de contadores de negocio y estado del runtime (`NumGoroutine`) sin estado global mutable que contamine pruebas paralelas.
+- **Agregación de logs estructurados y correlación segura (`observable-api` con `log/slog`):** ingesta en plataformas centralizadas (Loki, Cloud Logging, ELK) capturando el código HTTP real vía `statusWriter` y saneando `X-Trace-ID` para rastrear transacciones completas sin riesgo de *log injection*.
+- **Alertas de SLO, verificación de despliegues y *canary flags* (`/metrics`, `/version`, `/feature`):** exposición de tasas de peticiones y errores en formato texto Prometheus sin bloqueos (`atomic.Uint64`), confirmación de la versión exacta compilada con `-ldflags` tras un rollout y activación gradual de funcionalidades por entorno.
+- **Diagnóstico de latencia multi-etapa con W3C `traceparent` (`tracing-expvar`):** descomposición del tiempo exacto consumido en cada capa (API Gateway -> handler HTTP -> repositorio SQL -> llamada saliente) mediante árboles de *spans* padre-hijo verificados en CI con `FakeTraceCollector`.
+- **Inspección ligera del runtime en puertos internos (`expvar` encapsulado):** paneles de diagnóstico administrativo que consultan desgloses por código de estado (`expvar.Map`) y fugas de goroutines (`runtime.NumGoroutine()`) en JSON sin variables globales que contaminen tests paralelos.
 
 ## Pensamiento de arquitectura
 

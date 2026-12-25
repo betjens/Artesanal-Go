@@ -17,14 +17,20 @@ In [domain.go](domain.go) and [adapters.go](adapters.go):
 - **Outbound Adapters (`MemoryOrderRepository` and `FakePaymentCharger`):**
   - Implicitly satisfy the domain interfaces and translate external failures into domain vocabulary (`ErrPaymentDeclined`).
 
-## 3. Architectural Thinking: Pragmatic Hexagonal vs Over-Engineering
+## 3. Real-World Use Cases
+
+- **Pure, network-free domain core (`OrderService.PlaceOrder` in `domain.go`):** ordering, subscription, or credit-risk engines whose business invariants (`ErrInvalidOrder`, `ErrPaymentDeclined`) depend solely on `context` and `errors`, enabling thousands of unit assertions in milliseconds.
+- **Multiple inbound adapters driving one use case (*Inbound Adapters* for HTTP / CLI / gRPC):** backends where a public JSON REST handler (`NewHTTPOrderAdapter` mapping domain errors to `400`/`402`/`201`), an internal gRPC server, and a batch CLI reconciliation job all invoke the exact same `OrderService` without duplicating validation rules.
+- **Swappable outbound infrastructure ports (*Outbound Ports* `OrderRepository` & `PaymentCharger`):** migrating between payment processors (e.g., Stripe -> Adyen) or persistence engines seamlessly while using deterministic in-memory adapters (`MemoryOrderRepository`, `FakePaymentCharger`) to test declined-card and storage-error flows in CI.
+
+## 4. Architectural Thinking: Pragmatic Hexagonal vs Over-Engineering
 
 > **Guide design principle:** *"Avoid creating layers without a demonstrable need."*
 
 - In Go **you do not need 8 empty subdirectories** (`domain/entities`, `domain/ports/in`, `domain/ports/out`, `application/dto/mappers`...) for a concise 300-line service: a clean boundary between `domain.go` and `adapters.go` (or `internal/orders` + `internal/postgres`) achieves 100% dependency inversion without enterprise-Java ceremony.
 - A trivial CRUD endpoint that merely copies JSON rows into a table with no business invariants gains very little from hexagonal layering; reserve this separation for domains coordinating real business rules and multiple external integrations (payments, inventory, notifications).
 
-## 4. Bad vs Good
+## 5. Bad vs Good
 
 ```go
 // BAD: accepting `*http.Request` or returning HTTP `402` status codes from a domain method,
@@ -34,7 +40,7 @@ In [domain.go](domain.go) and [adapters.go](adapters.go):
 // the HTTP adapter maps `errors.Is(err, ErrPaymentDeclined)` -> `http.StatusPaymentRequired`.
 ```
 
-## 5. Running and Testing
+## 6. Running and Testing
 
 From the repository root:
 
@@ -43,7 +49,7 @@ go run ./13-resilience-scalability/hexagonal-service
 go test -v -cover ./13-resilience-scalability/hexagonal-service
 ```
 
-## 6. Related Topics and Bibliographic References
+## 7. Related Topics and Bibliographic References
 
 - **Prerequisites:** [Interfaces](../../01-go-language/interfaces/README.en.md) and [Defined Types and Error Wrapping](../../03-types-functions-errors/typed-errors/README.en.md).
 - **Reference books ([catalog](../../references/books.en.md)):**

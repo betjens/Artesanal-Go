@@ -20,9 +20,9 @@ Dominar las construcciones centrales de Go para expresar reglas de control de fl
 
 ## Casos de uso
 
-- Reglas de negocio deterministas sin anidamiento excesivo (*early return*, etiquetas limpias y `switch` sin expresión).
-- Validación y recorte seguro de cadenas multilingües UTF-8 sin corromper secuencias multibyte ni retener buffers gigantes.
-- Definición de contratos mínimos entre handlers HTTP, lógica de aplicación y almacenes de datos.
+- **Control de flujo plano y mutación segura (`control-flow`):** motores de reglas de negocio con `switch` sin expresión, inicialización de clientes de infraestructura sin *variable shadowing* (`:=`), actualización *in-place* de lotes mediante `for i := range` y salida limpia de bucles `for-select` con etiquetas.
+- **Procesamiento seguro de texto multilingüe (`strings-runes-utf8`):** validación de longitud en caracteres Unicode (`rune`), truncado en fronteras UTF-8 válidas sin corromper emojis/tildes y extracción de identificadores con `strings.Clone` sin retener buffers de varios megabytes en memoria.
+- **Desacoplamiento mediante contratos mínimos (`interfaces`):** definición de puertos pequeños en el consumidor (handlers HTTP -> repositorios/clientes externos), sondeo seguro de capacidades opcionales (`http.Flusher`) con `comma-ok` y prevención de panics por punteros `nil` tipados en retornos de error.
 
 ## Pensamiento de arquitectura
 

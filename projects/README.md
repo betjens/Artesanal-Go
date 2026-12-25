@@ -21,6 +21,12 @@ Catálogo completo de las **ocho aplicaciones integradas** de Artesanal Go. Cada
 
 ---
 
+## Casos de uso
+
+- **Almacenamiento y estado distribuido (`cloud-native-kv`, `distributed-log`, `replicated-service`):** cachés internas particionadas con recuperación WAL, buses de auditoría/eventos sobre mTLS con control de acceso por identidad X.509 y servicios de configuración replicados por quórum con *failover* automático ante caída del líder.
+- **APIs de negocio e identidad (`movies-api`, `authentication-service`):** catálogos REST con filtros, paginación y control de concurrencia optimista frente a ediciones simultáneas, más flujos completos de alta de usuarios, activación fuera de banda con tokens hasheados y sesiones revocables.
+- **Procesamiento asíncrono, clientes resilientes y operación (`background-email-worker`, `resilient-http-client`, `observable-microservice`):** colas de notificaciones con *backpressure* y *Dead-Letter Queue*, SDKs internos de integración HTTP protegidos con *Circuit Breaker* e idempotencia, y microservicios hexagonales instrumentados con logs, métricas, spans y *Load Shedding*.
+
 ## Validación conjunta de los 8 proyectos
 
 Desde la raíz del repositorio:

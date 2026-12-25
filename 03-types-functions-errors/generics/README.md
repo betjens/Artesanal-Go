@@ -18,8 +18,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Contenedores tipados reutilizables (`Set[T]`, colas concurrentes tipadas, cachés LRU `Cache[K comparable, V any]`).
-- Operaciones genéricas sobre slices, maps y canales (como los paquetes estándar `slices`, `maps` y `cmp`).
+- **Agregaciones numéricas con aproximación `~T` (`~int64 | ~float64`):** motores de facturación, cuotas y métricas que suman o comparan directamente tipos definidos del dominio (`Cents`, `BasisPoints`, `Milliseconds`) sin conversiones repetitivas ni duplicar funciones por tipo primitivo.
+- **Contenedores tipados con `comparable` (`Set[T]`, `Cache[K, V]`):** deduplicación en memoria de `OrderID`, claves de inquilino o permisos RBAC con verificación estática en compilación, evitando *boxing* a `any` y aserciones de tipo propensas a `panic`.
+- **Transformaciones de colecciones y paginación (`Filter[T any]`):** filtrado, particionado en lotes (*chunking*) y proyección de slices tipados de DTOs o eventos entre capas de aplicación conservando intacto el tipo concreto de salida.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

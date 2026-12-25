@@ -18,11 +18,12 @@ In [main.go](main.go):
   - **`/readyz` (Readiness):** answers *"can this instance serve traffic right now?"*. If PostgreSQL or a critical cache drops temporarily, `/readyz` returns `503` so Kubernetes temporarily removes the pod from `Service` endpoints.
   - **`/livez` (Liveness):** answers *"is this Go process irrecoverably deadlocked and in need of being killed and restarted?"*. **Never query shared external dependencies inside `/livez`**: if the database blips for 5 seconds and `/livez` returns `503`, Kubernetes will kill and restart **every pod of your service simultaneously**, causing a total outage and a reconnection stampede on startup.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- **Debounce:** bursty configuration reloads, autocomplete queries, or cache invalidation triggers.
-- **Load Shedding:** protecting CPU- or memory-heavy endpoints (report generation, PBKDF2 hashing on `/login`).
-- **Separate Liveness/Readiness:** every microservice deployed on Kubernetes or behind health-checked load balancers.
+- **Outbound or per-tenant call-budget enforcement (`Throttle`):** Go clients integrating with quota-bound third-party APIs (SMS gateways, legacy ERPs, LLM inference tiers) to stay within contractual time-window limits.
+- **Collapsing redundant event bursts (`DebounceFirst`):** filesystem/`ConfigMap` watchers, cache-invalidation webhooks, or search-reindex triggers receiving dozens of duplicate signals within milliseconds and executing once per `quietGap`.
+- **Microsecond overload rejection (`LoadSheddingMiddleware`):** shielding CPU- or RAM-intensive routes (PDF report exports, PBKDF2 `/login` hashing, heavy analytics queries) by returning `503 Service Unavailable` + `Retry-After` immediately instead of queuing unbounded goroutines into an OOM crash.
+- **Separate `/livez` and `/readyz` probes on Kubernetes (`HealthProbesHandler`):** production deployments where `/readyz` temporarily detaches a pod from `Service` load balancing during a 5-second PostgreSQL blip while `/livez` stays `200 OK` to prevent cascading cluster-wide pod restarts.
 
 ## 4. Bad vs Good
 

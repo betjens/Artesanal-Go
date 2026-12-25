@@ -16,8 +16,9 @@ En [main.go](main.go), `workerPool(ctx, workerCount, jobs)`:
 
 ## 3. Casos de uso
 
-- Envío asíncrono de correos o notificaciones con capacidad controlada (aplicado en [Background Email Worker](../../projects/background-email-worker/README.md)).
-- Pipelines de transformación o llamadas concurrentes a APIs externas con límite estricto de paralelismo y timeout global.
+- **Despacho asíncrono con concurrencia acotada (`workerCount` fijo):** envío de correos transaccionales, notificaciones push o webhooks (implementado en [Background Email Worker](../../projects/background-email-worker/README.md)) sin saturar el servidor SMTP ni agotar descriptores TCP.
+- **Protección de bases de datos y APIs con cuota (*Backpressure* por canal):** procesos de migración o enriquecimiento masivo de registros donde limitar a p. ej. 8 workers evita agotar el pool de conexiones SQL o disparar `429 Too Many Requests` en un proveedor externo.
+- **Cancelación inmediata de lotes en vuelo (`context.Context` en lectura y envío):** abortar limpiamente decenas de tareas pendientes cuando el cliente HTTP cierra la conexión, vence el SLA global o se recibe `SIGTERM` durante un despliegue.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

@@ -20,8 +20,9 @@ Construir tanto aplicaciones web renderizadas en servidor (SSR) como APIs REST d
 
 ## Casos de uso
 
-- Aplicaciones web SSR con layouts cacheados, activos CSS/JS incrustados en el binario, cabeceras CSP/seguridad y defensa CSRF.
-- APIs REST colaborativas que previenen *lost updates* mediante `expected_version` y versionan sus migraciones SQL junto al código.
+- **Gestión de sesiones de navegador con revocación instantánea (`session-cookie`):** portales B2B/B2C que emiten identificadores opacos de 256 bits (`crypto/rand`) en cookies `HttpOnly` + `SameSite=Lax` + `Secure` y permiten invalidar sesiones al instante en el servidor al cerrar sesión o detectar actividad sospechosa.
+- **Aplicaciones web SSR auto-contenidas en un único binario (`html-templates-forms-csrf`):** paneles administrativos, flujos de login OAuth y portales internos con plantillas cacheadas en memoria, renderizado en dos pasos (`bytes.Buffer`), escape automático anti-XSS, formularios Post/Redirect/Get (`422` / `303`), defensa anti-CSRF en tiempo constante y cabeceras CSP.
+- **APIs REST colaborativas y evolución reproducible de esquemas (`notes-api`):** backends CRUD para SPAs y apps móviles que distinguen campos omitidos de vacíos con punteros en `PATCH`, evitan *lost updates* con control de concurrencia optimista (`expected_version` -> `409 Conflict`), exponen paginación con `X-Total-Count`, embeben migraciones SQL versionadas y drenan conexiones con *graceful shutdown*.
 
 ## Pensamiento de arquitectura
 

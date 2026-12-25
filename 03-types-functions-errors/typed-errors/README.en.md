@@ -16,11 +16,12 @@ In [main.go](main.go):
 2. `NewProfile` aggregates all input validation failures with `errors.Join(errs...)` and adds operation context via `fmt.Errorf("create profile: %w", ...)`: a single call reports every invalid field to the caller while preserving `errors.Is` compatibility across all joined branches.
 3. `exportProfile` uses a **named return value `(err error)`** combined with `defer func() { err = errors.Join(err, wc.Close()) }()` to guarantee that a buffer-flush error during `Close()` is never silently discarded.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Aggregated validation of REST payloads or forms returning per-field errors.
-- Service layers adding business context when propagating repository errors without breaking HTTP status translation at the outer transport boundary.
-- Safe closing of writable files, streams, or transactions where `Close()` itself can fail.
+- **Defined domain types against primitive obsession (`Age`, `AccountID`, `Cents`):** compile-time safe domain signatures preventing callers from accidentally swapping a `userID` with an `orderID` or mixing cents with floating-point dollars.
+- **Sentinel errors inspected via `errors.Is`:** deterministic transport mapping (`ErrNotFound` -> HTTP `404`, `ErrConflict` -> HTTP `409`) even after intermediate service layers wrap causes with `fmt.Errorf("repo: %w", err)`.
+- **Structured custom errors inspected via `errors.As` (`*ValidationError`):** extracting the exact offending field name, domain reason code, or `Retry-After` duration to render RFC 7807 (*Problem Details*) responses in REST/gRPC gateways.
+- **Multi-error aggregation (`errors.Join`) and verified deferred `Close()`:** reporting every invalid payload field in a single API round-trip, and joining write errors with `wc.Close()` in file/object-store exporters so buffer-flush failures are never lost silently.
 
 ## 4. Architectural Thinking and Trade-offs
 

@@ -20,9 +20,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- **Debounce:** recargas de configuración, autocompletado o invalidación de cachés disparadas en ráfaga.
-- **Load Shedding:** protección de endpoints costosos en CPU o memoria (generación de reportes, hashing PBKDF2 en `/login`).
-- **Liveness/Readiness diferenciados:** todo microservicio desplegado en Kubernetes o detrás de balanceadores con *health checks*.
+- **Control de cuota saliente o por inquilino (`Throttle`):** clientes Go que consumen APIs externas con límites estrictos por ventana (pasarelas SMS, ERPs corporativos, cuotas de inferencia) evitando bloqueos o penalizaciones del proveedor.
+- **Supresión de ráfagas redundantes (`DebounceFirst`):** watchers de archivos/`ConfigMap`, webhooks de invalidación de caché o disparadores de reindexación que reciben decenas de notificaciones en milisegundos y ejecutan una única recarga efectiva por ventana de silencio `quietGap`.
+- **Desprendimiento inmediato de sobrecarga (`LoadSheddingMiddleware`):** protección de rutas intensivas en CPU o RAM (generación de reportes PDF, derivación PBKDF2 en `/login`, agregaciones pesadas) devolviendo `503 Service Unavailable` + `Retry-After` sin encolar goroutines hasta sufrir un *Out-Of-Memory*.
+- **Sondas `/livez` y `/readyz` diferenciadas en Kubernetes (`HealthProbesHandler`):** microservicios productivos donde `/readyz` retira temporalmente al pod del balanceador si PostgreSQL cae 5 segundos, mientras `/livez` permanece en `200 OK` evitando que el clúster reinicie todos los contenedores sanos en cascada.
 
 ## 4. Incorrecto vs Correcto (*Bad vs Good*)
 

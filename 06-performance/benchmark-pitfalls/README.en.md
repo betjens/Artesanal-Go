@@ -17,10 +17,12 @@ A poorly written benchmark is worse than having no benchmark at all: it leads te
    - ***In-place* mutation of the input (`BenchmarkInPlaceMutationBad`):** calling `sort.Ints(dataset)` on the same shared slice sorts the data on iteration `0`, and for the remaining `b.N - 1` iterations **measures how long `sort.Ints` takes on an already-sorted slice** (producing a falsely 5× faster result).
    - **Controlled design (`BenchmarkFilterAndSortControlled`):** generates deterministic data (`MakeDeterministicDataset`), calls `b.ResetTimer()` once outside the loop, clones before sorting, parameterizes sizes with sub-benchmarks (`size=64`, `256`, `1024`), and assigns the result to `benchmarkSink`.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Empirical validation of candidate algorithms across different input sizes and distributions before choosing one.
-- Preventing memory regressions (`B/op`, `allocs/op`) in critical library components.
+- **Isolating expensive fixture setup (`b.ResetTimer`):** accurately measuring cryptographic verifiers, template renderers, or query planners without inflating per-operation latency with synthetic test-data generation.
+- **Guarding against *in-place* input mutation:** honestly benchmarking sorting, deduplication, or buffer-compaction routines over untouched inputs rather than accidentally timing an already-sorted slice on iterations `1..b.N-1`.
+- **Multi-scale crossover analysis (`b.Run("size=...")`):** empirically finding the exact payload size where an $O(n)$ hash set overtakes a zero-allocation linear scan (e.g., 16 HTTP headers vs 10,000 batch IDs).
+- **CI performance regression gates (`benchmarkSink` + `-count`):** preventing compiler dead-code elimination on pure helpers and collecting statistically stable `B/op` and `allocs/op` samples across library releases.
 
 ## 4. Architectural Thinking and Trade-offs
 

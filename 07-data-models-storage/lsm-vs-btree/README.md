@@ -21,6 +21,13 @@ En [main.go](main.go):
    - Cada clave vive en **un único lugar** dentro de una página ordenada.
    - Cuando una página supera `maxPageItems`, se divide por la mitad en dos páginas ordenadas (*split*), permitiendo responder consultas por intervalo lexicográfico `Range(start, end)` de forma directa y predecible.
 
+## Casos de uso
+
+- **Ingesta masiva *write-heavy* con LSM-Tree (`MemTable` + `SSTables`):** bases de series temporales, telemetría IoT, historiales de mensajería y motores embebidos de alto caudal de escritura (Pebble, RocksDB, Scylla/Cassandra) que transforman escrituras aleatorias en volcados secuenciales a disco.
+- **Borrados lógicos sin bloqueo y compactación (*Tombstones* + `Compact`):** expiración masiva de claves o eventos eliminados mediante marcadores `tombstone: true` cuya purga física se difiere a fusiones asíncronas en segundo plano sin frenar el tráfico entrante.
+- **Índices dispersos (*Sparse Index*) sobre segmentos inmutables:** localización rápida de bloques en archivos SSTable multimillonarios manteniendo en RAM solo una fracción mínima de claves guía.
+- **Consultas OLTP puntuales y por rango con B-Tree (`SortedPageIndex` + *page splits*):** sistemas transaccionales relacionales y almacenes de metadatos (PostgreSQL, MySQL/InnoDB, `etcd`/bbolt) que exigen latencia de lectura predecible en una sola hoja, escaneos ordenados `Range(start, end)` y bloqueos transaccionales sobre intervalos de claves.
+
 ## 3. Comparativa arquitectónica y trade-offs (*DDIA Cap. 04*)
 
 | Criterio | LSM-Tree (`LSMEngine`) | B-Tree (`SortedPageIndex`) |

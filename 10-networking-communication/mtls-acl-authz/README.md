@@ -18,8 +18,9 @@ En [main.go](main.go) y [main_test.go](main_test.go):
 
 ## 3. Casos de uso
 
-- Brokers y registros distribuidos donde productores, consumidores y nodos de replicación tienen permisos estrictamente separados.
-- Arquitecturas *Zero Trust* / Service Mesh (estilo SPIFFE/mTLS).
+- **Separación estricta entre productores y consumidores en brokers/logs distribuidos (`log:produce` vs `log:consume`):** clústeres de eventos o registros de auditoría donde tanto `writer-svc` como `reader-svc` están autenticados por la misma CA interna, pero la ACL bloquea con `403 Forbidden` cualquier intento de escritura desde un lector.
+- **Identidad *Zero Trust* anclada al certificado X.509 (`PeerCertificates[0]`):** arquitecturas *service mesh* (estilo SPIFFE/Istio) que extraen la identidad verificada del handshake TLS en vez de cabeceras HTTP falsificables (`X-Service-Identity`) para aplicar políticas *deny-by-default*.
+- **Trazabilidad forense separando autenticación (`401`/alerta TLS) de autorización (`403`):** APIs internas financieras o multi-inquilino con un certificado único por microservicio que permiten registrar exactamente qué servicio intentó ejecutar una operación fuera de su alcance.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

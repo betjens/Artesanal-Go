@@ -16,8 +16,10 @@ Internamente, todo valor de interfaz consta de **dos palabras en tiempo de ejecu
 
 ## 3. Casos de uso
 
-- Contratos mínimos definidos en el consumidor (`io.Reader`, `io.Closer`, `noteStore`, `emailSender`).
-- Extensión opcional de capacidades (como `http.Flusher` o `io.WriterTo` en la biblioteca estándar) verificada mediante `comma-ok`.
+- **Puertos mínimos definidos por el consumidor:** handlers HTTP o casos de uso que declaran una interfaz local de 1-2 métodos (`noteStore`, `paymentAuthorizer`) para alternar entre Postgres/pasarelas reales en producción y fakes deterministas en memoria durante `go test`.
+- **Composición de contratos granulares:** ensamblaje de capacidades atómicas (`io.Reader` + `io.Closer` -> `io.ReadCloser`, o `Measurable` + `Named` -> `NamedShape`) para que cada función exija únicamente los métodos que invoca.
+- **Detección segura de capacidades opcionales (`comma-ok`):** middlewares HTTP y loggers que consultan `flusher, ok := w.(http.Flusher)` o `writerTo, ok := r.(io.WriterTo)` para activar *streaming* SSE o copia *zero-copy* sin provocar `panic` cuando el adaptador no lo soporta.
+- **Prevención de la trampa de `nil` tipado:** validadores y adaptadores de dominio que devuelven `return nil` literal en vez de un puntero concreto `*ValidationError` nulo, evitando que el middleware de errores interprete respuestas exitosas como fallos `err != nil`.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

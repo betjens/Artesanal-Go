@@ -18,10 +18,11 @@ In [main.go](main.go):
    - Every time `LeaseCoordinator.Acquire` grants the *lease*, it increments and hands out a strictly increasing integer `fencingSeq` (`1`, then `2`, then `3`...).
    - The storage service **does not blindly trust whoever claims to hold the lock**: it remembers the highest `maxToken` seen so far and **rejects with `ErrStaleFencingToken` any write carrying `token < maxToken`**.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Electing a single active processor for critical jobs (billing runs, primary partition ownership) where two concurrent writers would corrupt external files or records.
-- Generating causal sequence numbers (Raft terms, leader epochs in Kafka/ZooKeeper).
+- **Single-writer coordination with *leases* and *fencing tokens* (`LeaseCoordinator` + `FencedStorage`):** billing workers, payment settlement jobs, or storage compactors writing to S3/PostgreSQL where an old leader stalled for seconds by GC or TCP delays is rejected with `ErrStaleFencingToken` upon presenting a token below the storage layer's `maxToken`.
+- **Cross-service causal ordering immune to NTP skew (`LamportClock`):** propagating monotonic logical timestamps (`Tick` / `Witness`) to order multi-node audit trails, message-broker partition epochs, and election terms in consensus protocols.
+- **Monotonic local timeout measurement (`time.Since`):** computing lease expirations, heartbeats, and latency budgets inside a Go process without misfiring when the host NTP daemon steps the wall-clock time backward.
 
 ## 4. Architectural Thinking and Trade-offs
 

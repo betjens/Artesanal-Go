@@ -21,6 +21,12 @@ Complete catalog of the **eight integrated applications** in Artesanal Go. Every
 
 ---
 
+## Real-World Use Cases
+
+- **Storage and distributed state (`cloud-native-kv`, `distributed-log`, `replicated-service`):** partitioned internal key-value caches with WAL crash recovery, mTLS-secured audit/event commit logs with X.509 ACL enforcement, and quorum-replicated configuration stores with automatic leader failover.
+- **Business REST APIs and identity (`movies-api`, `authentication-service`):** catalog services with filtering, pagination, and optimistic concurrency control against simultaneous edits, paired with user signup, SHA-256 hashed activation tokens, and revocable session lifecycles.
+- **Async workers, resilient SDKs, and production operations (`background-email-worker`, `resilient-http-client`, `observable-microservice`):** notification pipelines with `503` backpressure and Dead-Letter Queues, internal HTTP client wrappers hardened with circuit breakers and idempotency keys, and hexagonal microservices instrumented with structured logs, metrics, W3C spans, and load shedding.
+
 ## Joint Verification of All 8 Projects
 
 From the repository root:

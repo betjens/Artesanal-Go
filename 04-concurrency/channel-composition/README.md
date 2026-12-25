@@ -18,9 +18,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- **`or`:** cancelar una operación si vence cualquiera de múltiples señales (apagado del servidor, timeout de sesión o cancelación manual del usuario).
-- **`tee`:** bifurcar un stream de eventos hacia un procesador de persistencia y otro de métricas/auditoría simultáneamente.
-- **`bridge`:** consumir lotes paginados asíncronos donde cada página llega como su propio canal de elementos.
+- **`or` (fusión de señales de parada):** detener un worker o descarga larga en cuanto ocurra el primero de varios eventos: señal `SIGTERM` del pod, revocación de la sesión del usuario, expiración de un *lease* de liderazgo o timeout de la tarea.
+- **`orDone` (consumo limpio con cancelación):** iterar en servicios de streaming sobre canales producidos por librerías o subsistemas lentos sin duplicar bloques `select` anidados en cada consumidor.
+- **`tee` (replicación local de flujos con canales `nil`):** enviar cada transacción entrante en tiempo real tanto al motor de persistencia primaria como a un consumidor local de auditoría o detección de anomalías.
+- **`bridge` (aplanado de secuencias de canales):** clientes que recorren APIs paginadas o segmentos rotativos de log donde cada página/segmento se abre asíncronamente como un sub-canal `<-chan Record`, entregando al dominio un flujo continuo único.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

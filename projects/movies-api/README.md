@@ -16,6 +16,12 @@ El handler HTTP en [api.go](api.go) valida rutas, JSON estricto (`DisallowUnknow
 - **Actualización parcial con punteros:** `MoviePatchInput` usa punteros (`*string`, `*int`, `*float64`) para distinguir campos omitidos de valores cero y valida la entidad resultante antes de persistir el cambio.
 - **Metadatos de paginación en cabeceras:** `GET /movies` calcula primero el total de coincidencias del filtro (`q`, `year`) y lo expone en la cabecera `X-Total-Count` antes de recortar la página con `offset` y `limit`.
 
+## Casos de uso
+
+- **Paneles administrativos y catálogos colaborativos (OCC `409 Conflict`):** evitar que dos operadores sobrescriban silenciosamente los cambios del otro al editar la misma ficha simultáneamente (`expected_version`).
+- **Formularios móviles y clientes web con ancho de banda reducido (`PATCH` con punteros):** actualizar únicamente el campo modificado (p. ej. `rating`) distinguiendo entre "campo no enviado" (`nil`) y "valor cero explícito" (`0.0`).
+- **Listados paginados con tablas UI (`X-Total-Count`):** alimentar grillas con búsqueda (`q`, `year`), ordenación segura por lista blanca y cálculo exacto del número total de páginas.
+
 ## Ejecución
 
 Desde la raíz del repositorio:

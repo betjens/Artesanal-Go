@@ -18,7 +18,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- APIs REST consumidas por SPAs en otro origen (`http://localhost:3000` -> `:8082`), aplicaciones móviles o clientes externos.
+- **Inicio de sesión resistente a ataques offline y de canal lateral (`PBKDF2` + `ConstantTimeCompare`):** endpoints `/login` de plataformas SaaS que almacenan credenciales con `salt` aleatorio de 128 bits y 100 000 iteraciones SHA-256 sin filtrar tiempos de comparación.
+- **Autenticación sin estado para SPAs, móviles y CLIs (`JWT HMAC-SHA256`):** tokens Bearer de corta duración (15 min) con verificación estricta de cabecera (`alg == "HS256"`, `typ == "JWT"`) y firma (`hmac.Equal`) que evitan consultar el almacén de sesiones en cada lectura y bloquean ataques `alg: "none"`.
+- **Autorización por roles desacoplada del transporte (`authenticate` + RBAC en `context.Context`):** rutas administrativas (`GET /admin`) donde el middleware inyecta `claims` bajo una clave privada tipada (`claimsContextKey`) y cada handler distingue limpiamente peticiones no autenticadas (`401`) de roles sin permiso (`403`).
+- **Exposición controlada cross-origin y freno a fuerza bruta (`CORS` + *Rate Limiting*):** APIs consumidas desde otro dominio (`https://app.ejemplo.com` -> `https://api.ejemplo.com`) que gestionan *preflights* `OPTIONS` con `Vary: Origin` y cortan ráfagas de *credential stuffing* por IP con `429 Too Many Requests`.
 
 ## 4. Pensamiento arquitectónico, límites y trade-offs
 

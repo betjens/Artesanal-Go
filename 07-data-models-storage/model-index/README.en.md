@@ -16,10 +16,11 @@ In [main.go](main.go), `Catalog` maintains two coupled maps:
   2. If the product already existed and changed its name, deletes the old entry from `byName` first so no orphaned pointers (*stale index entries*) remain.
   3. On `delete` by `ID`, also removes the corresponding entry from `byName`.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- In-memory catalogs (users by ID and by username/email, products by SKU and by slug, sessions by token and by user).
-- Hands-on understanding of how relational and document databases enforce `UNIQUE` constraints and maintain secondary indexes.
+- **$O(1)$ lookups by alternate natural keys (`byName` / `byEmail`):** authentication services, e-commerce catalogs, and session registries keyed by immutable primary `ID`s that serve constant traffic queried by `email`, URL `slug`, or `api_key_hash`.
+- **Pre-mutation `UNIQUE` constraint enforcement:** repository and in-memory state layers rejecting duplicate usernames, SKU codes, or idempotency tokens before partially modifying primary records.
+- **Atomic index cleanup across renames and deletes:** multi-index local caches where changing a user's `email` or deleting an account immediately purges the previous secondary index entry so stale pointers never resolve to wrong or deleted records.
 
 ## 4. Architectural Thinking and Trade-offs
 

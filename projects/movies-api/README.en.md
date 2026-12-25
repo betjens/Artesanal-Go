@@ -16,6 +16,12 @@ The HTTP handler in [api.go](api.go) validates routes, strict single-object JSON
 - **Pointer-based partial updates:** `MoviePatchInput` uses pointers (`*string`, `*int`, `*float64`) to distinguish omitted fields from zero values and validates the merged entity before saving.
 - **Pagination metadata in headers:** `GET /movies` computes total matching records (`q`, `year`) first and exposes `X-Total-Count` before slicing the page via `offset` and `limit`.
 
+## Real-World Use Cases
+
+- **Collaborative back-office and catalog editors (`409 Conflict` OCC):** preventing two operators from silently overwriting each other's edits on the same record via `expected_version`.
+- **Bandwidth-conscious web and mobile forms (pointer-based `PATCH`):** updating only modified fields (e.g., `rating`) while cleanly distinguishing omitted JSON keys (`nil`) from explicit zero values (`0.0`).
+- **Paginated UI data tables (`X-Total-Count`):** powering search (`q`, `year`), allowlisted column sorting, and exact page-count rendering in frontend clients.
+
 ## Running Locally
 
 From the repository root:

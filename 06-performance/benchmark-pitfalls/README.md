@@ -19,8 +19,10 @@ Un benchmark mal escrito es peor que no tener ningún benchmark: induce a tomar 
 
 ## 3. Casos de uso
 
-- Validación empírica de algoritmos candidatos para distintos tamaños y distribuciones de entrada antes de elegir uno.
-- Prevención de regresiones de memoria (`B/op`, `allocs/op`) en componentes críticos de biblioteca.
+- **Aislamiento de fixtures pesados (`b.ResetTimer`):** medición exacta de motores de validación criptográfica, compiladores de plantillas o planificadores de consultas sin contaminar el tiempo por operación con la generación inicial de datos de prueba.
+- **Protección contra mutación *in-place* del insumo:** evaluación honesta de rutinas de ordenamiento, compactación de buffers o particionado clonando los datos de entrada para no medir erróneamente el coste sobre un slice ya ordenado tras la primera iteración.
+- **Curvas de escalabilidad multi-tamaño (`b.Run("size=...")`):** determinación empírica del punto de cruce donde un índice hash supera a una búsqueda lineal en slices pequeños (p. ej. cabeceras HTTP de 16 entradas frente a lotes de 10 000 registros).
+- **Puertas contra regresiones en CI (`benchmarkSink` + `-count`):** prevención de eliminación de código muerto por el compilador en funciones puras y comparación estadísticamente estable de `B/op` y `allocs/op` entre versiones de una biblioteca crítica.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

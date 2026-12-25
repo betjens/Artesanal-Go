@@ -12,9 +12,12 @@ Binding real TCP ports inside unit tests introduces slowness, port-collision fla
 - **Zero-network invocation:** [main_test.go](main_test.go) calls `newHandler().ServeHTTP(recorder, request)`, exercising router matching, status codes, headers, and response body together.
 - **Hardened production server:** `main()` wraps the handler inside an `&http.Server` configured with explicit `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, and `IdleTimeout` budgets.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Fast verification of REST handlers, parameter validation, authentication/logging middleware, and JSON error payloads.
+- **In-memory REST contract verification (`httptest.NewRequest` + `NewRecorder`):** microsecond testing of URL routing, HTTP method enforcement (`405 Method Not Allowed`), query/body validation (`400 Bad Request`), and `Content-Type` headers without TCP port collisions across parallel CI jobs.
+- **Isolated router factories (`newHandler()`):** spinning up a fresh `http.ServeMux` wired to deterministic in-memory fakes per test case, eliminating global state pollution from `http.DefaultServeMux`.
+- **Middleware pipeline verification:** asserting Bearer token rejection, `X-Request-ID` propagation, panic recovery, and status-code capture end-to-end without network flakiness.
+- **Hardened production `&http.Server` configuration:** pairing verified handlers with explicit `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, and `IdleTimeout` budgets to defend live deployments against slow-client (*Slowloris*) socket exhaustion.
 
 ## 4. Architectural Thinking and Trade-offs
 

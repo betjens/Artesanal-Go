@@ -16,8 +16,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Validación de límites de caracteres en APIs multilingües (como en [API REST de notas](../../11-web-development/notes-api/README.md)).
-- Extracción de identificadores o cabeceras pequeñas a partir de grandes documentos leídos en memoria.
+- **Validación de longitud en APIs multilingües (`utf8.RuneCountInString`):** verificación de límites humanos de caracteres (p. ej. títulos de máximo 120 caracteres en [API REST de notas](../../11-web-development/notes-api/README.md)) sin penalizar nombres con tildes, eñes, emojis o ideogramas CJK frente a `len(s)`.
+- **Truncado seguro en fronteras UTF-8 (`for idx := range s`):** generación de resúmenes, vistas previas de búsqueda o notificaciones *push* cortando exactamente antes del límite de puntos de código sin partir secuencias multibyte ni producir bytes UTF-8 inválidos (``).
+- **Limpieza exacta de prefijos y extensiones (`strings.TrimSuffix`):** normalización de rutas de objetos S3, nombres de archivos `.tar.gz` o sufijos DNS `.svc.cluster.local` sin comer caracteres válidos de la raíz como ocurriría por error con `strings.TrimRight`.
+- **Desacople de memoria en cachés de larga vida (`strings.Clone`):** extracción de `tenant_id`, códigos de país o cabeceras de ruteo desde payloads JSON/logs de varios megabytes sin impedir que el Garbage Collector libere el documento original completo.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

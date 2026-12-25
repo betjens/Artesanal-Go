@@ -14,7 +14,9 @@ En [main.go](main.go), `transfer(balances, from, to, amount)`:
 
 ## 3. Casos de uso
 
-- Transferencias contables, reserva simultánea de inventario + creación de orden, o actualización coordinada de varias tablas/índices.
+- **Validación previa *todo-o-nada* en operaciones financieras:** transferencias entre cuentas contables, canje de puntos + emisión de cupón o reserva de stock + creación de pedido donde ningún saldo parcial puede mutar si falla una precondición.
+- **Ciclo transaccional seguro con `*sql.Tx` y `defer tx.Rollback()`:** repositorios PostgreSQL/MySQL en Go que ejecutan múltiples sentencias `tx.ExecContext` sobre la misma conexión transaccional garantizando liberación automática de bloqueos ante cualquier retorno temprano por error.
+- **Acotación estricta del borde transaccional:** servicios de *checkout* que confirman o abortan la transacción local rápidamente en milisegundos sin mantener conexiones `*sql.Tx` retenidas durante llamadas HTTP lentas a pasarelas externas.
 
 ## 4. Pensamiento arquitectónico, `database/sql` y límites frente a ACID
 

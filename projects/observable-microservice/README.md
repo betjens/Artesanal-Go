@@ -43,6 +43,12 @@ Adaptadores Salientes (observability.go + domain.go)
 - [Logging estructurado JSON y métricas Prometheus](../../14-observability/observable-api/README.md)
 - [Trazado W3C Traceparent con spans padre-hijo y expvar](../../14-observability/tracing-expvar/README.md)
 
+## Casos de uso
+
+- **Microservicios de inventario, pedidos o reservas de alta criticidad (Hexagonal + Telemetría):** mantener las reglas de dominio 100 % puras y probables en microsegundos mientras los adaptadores inyectan logs JSON correlacionados, métricas Prometheus/`expvar` y spans padre-hijo.
+- **Despliegues en Kubernetes inmunes a tormentas de reinicios (`/livez` vs `/readyz`):** retirar automáticamente del Service a los pods cuya base de datos está caída (`/readyz -> 503`) sin que el kubelet mate y reinicie el contenedor (`/livez -> 200`).
+- **Supervivencia bajo avalanchas de tráfico (*Load Shedding* `503` + `Retry-After`):** limitar las solicitudes de negocio simultáneas en vuelo para garantizar latencia predecible y mantener vivos los endpoints de diagnóstico (`/metrics`, `/traces`).
+
 ## Ejecución
 
 Desde la raíz del repositorio:

@@ -23,7 +23,13 @@ Según **Libro 04 (Cap. 03)** y **Libro 06 (#56 y #59)**:
 - **Carga limitada por CPU (*CPU-bound*):** ningún algoritmo puramente en CPU irá más rápido con 10 000 goroutines que con `GOMAXPROCS` goroutines; al contrario, añadir miles de goroutines introduce sobrecarga de planificación y empeora la localidad de caché.
 - En [main.go](main.go), `ParallelChunkSum` reparte el slice en `GOMAXPROCS` bloques contiguos y **acumula en `localSum` en la pila local** antes de escribir una sola vez en `partials[slot]`, evitando *false sharing* (que ocurriría si todas las goroutines hicieran `partials[slot] += v` en cada vuelta del bucle sobre elementos adyacentes de la misma línea de caché de 64 bytes!).
 
-## 4. Pensamiento arquitectónico: Abstracción vs Garantía
+## 4. Casos de uso
+
+- **Gateways y servidores HTTP de alta concurrencia (*I/O-bound* sobre el *netpoller*):** sostener decenas de miles de conexiones WebSocket/HTTP abiertas en unos pocos hilos del sistema operativo gracias al aparcamiento no bloqueante de goroutines (`G`) sobre `M:P`.
+- **Agregaciones analíticas y cálculo por lotes en memoria (`ParallelChunkSum`):** dividir grandes vectores de precios, métricas o matrices en `GOMAXPROCS` bloques contiguos acumulando en variables locales para saturar todos los núcleos sin sufrir *false sharing* entre líneas de caché de 64 B.
+- **Ajuste de pods Go en Kubernetes y contenedores Linux (`GOMAXPROCS`):** alinear el número de procesadores lógicos `P` con el límite real de CPU (`limits.cpu`) del contenedor para evitar pausas por *CFS CPU throttling* y picos artificiales en latencia $p_{99}$.
+
+## 5. Pensamiento arquitectónico: Abstracción vs Garantía
 
 - **El orden de planificación NO es una garantía del lenguaje:** nunca escribas código cuya corrección dependa de qué goroutine ejecuta primero o de llamar `runtime.Gosched()`. Si necesitas orden, usa canales, `WaitGroup` o mutexes.
 - **`GOMAXPROCS` en contenedores (*Libro 06 Cap. 11*):** asegúrate de que `GOMAXPROCS` refleje la cuota real de CPU asignada al contenedor; sobredimensionar `GOMAXPROCS` en un pod limitado a 1 vCPU provoca estrangulamiento (*CPU throttling* de CFS en Linux) y mayor latencia de cola.

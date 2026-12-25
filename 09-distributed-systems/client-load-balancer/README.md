@@ -17,7 +17,9 @@ En [main.go](main.go), `ClientBalancer` separa la topología conocida (`ServerEn
 
 ## 3. Casos de uso
 
-- Custom Resolvers y Pickers en clientes gRPC (`balancer.Picker` en `google.golang.org/grpc/balancer`) o clientes HTTP internos de bases de datos replicadas.
+- **Separación de escrituras al líder y lecturas a seguidores (`OpWrite` vs `OpRead`):** clientes internos de almacenes replicados con Raft/etcd o brokers de eventos que envían mutaciones (`Produce`) directo al líder primario —fallando rápido con `ErrNoHealthyTarget` durante una reelección— y descargan consultas (`Consume`) en réplicas de lectura con *fallback* automático al líder si caen todos los seguidores.
+- **Selección *Least-In-Flight* ante consultas de coste heterogéneo:** *custom pickers* en SDKs gRPC (`balancer.Picker`) o clientes HTTP de bases de datos analíticas donde una réplica ocupada en escaneos lentos es esquivada automáticamente a favor del seguidor saludable con menos peticiones concurrentes.
+- **Contabilidad exacta de concurrencia en vuelo (`releaseFn` con `sync.Once`):** instrumentación y control de carga por destino en clientes de alto caudal donde reintentos, cancelaciones de contexto o rutas de error múltiples no deben jamás dejar contadores `InFlight` negativos ni fugados.
 
 ## 4. Pensamiento arquitectónico: Client-Side vs Proxy Load Balancing
 

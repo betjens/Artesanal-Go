@@ -17,10 +17,12 @@ Build a fast, deterministic verification safety net using solely Go's standard `
 
 - [01 — Go Language](../01-go-language/README.en.md) and [03 — Types, Functions, and Errors](../03-types-functions-errors/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Exhaustive validation of parsers, normalizers, and domain rules through edge-case tables and coverage-guided fuzzing.
-- Fast integration checks of HTTP routing, middleware chains, status codes, and payload serialization without binding real TCP ports or depending on OS networking.
+- **Table-driven tests and isolated subtests (`t.Run`):** exhaustive verification of RBAC matrices, billing rules, and boundary validation edge cases with pinpoint failure diagnostics in CI pipelines.
+- **Property-based coverage-guided fuzzing (`testing.F`):** automatically uncovering malformed UTF-8 sequences, panics, or broken idempotence invariants in parsers, sanitizers, and wire decoders exposed to untrusted input.
+- **Allocation-tracking microbenchmarks (`testing.B` + `-benchmem`):** guarding hot-path serializers and formatters against latency (`ns/op`) and heap-allocation (`allocs/op`) regressions during refactors.
+- **In-memory HTTP contract verification (`net/http/httptest`):** exercising `ServeMux` routing, middleware chains, HTTP status codes, and JSON payloads in microseconds without binding real OS TCP ports.
 
 ## Architectural Thinking
 

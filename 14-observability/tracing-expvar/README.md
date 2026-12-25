@@ -21,8 +21,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Diagnóstico de cuellos de botella entre llamadas anidadas (API Gateway -> Servicio -> Repositorio -> Cliente HTTP externo con `InjectTraceparent`).
-- Inspección JSON ligera de métricas internas y estado del runtime en herramientas de administración privada.
+- **Desglose de cuellos de botella entre microservicios y bases de datos (W3C `traceparent`):** flujos críticos como `/checkout` que aceptan `traceparent` del API Gateway, abren spans hijos (`db.load_cart`) sobre `r.Context()` y propagan el contexto aguas abajo con `InjectTraceparent` para identificar qué etapa exacta degrada el percentil p99.
+- **Pruebas unitarias de instrumentación sin colectores externos (`FakeTraceCollector`):** validación en CI de que los middlewares y repositorios encadenan correctamente `TraceID` y `ParentSpanID` sin levantar contenedores de Jaeger u OpenTelemetry Collector.
+- **Diagnóstico en vivo de estado del runtime y códigos HTTP (`ExpvarStats` encapsulado):** endpoints internos de administración que exponen en JSON contadores por código de respuesta (`expvar.Map`) y conteo instantáneo de goroutines (`runtime.NumGoroutine()`) para detectar fugas sin colisiones globales en tests paralelos.
 
 ## 4. Pensamiento arquitectónico y seguridad operativa
 

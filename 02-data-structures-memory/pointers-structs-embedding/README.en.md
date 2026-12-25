@@ -17,11 +17,12 @@ In [main.go](main.go):
    - By embedding `AuditMeta` anonymously (without a field name), its fields and methods (`vault.Attribution()`) are automatically promoted onto `SafeVault`.
    - Conversely, `mu sync.Mutex` is declared as a **named unexported field**, never embedded. Embedding an anonymous `sync.Mutex` inside `SafeVault` would promote `vault.Lock()` and `vault.Unlock()` straight into the package's exported public API.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Trees, linked lists, or optional configuration structs that gracefully tolerate `nil` pointers on read methods.
-- Domain states (`StatusPending`, `StatusPaid`), severity levels, or roles where the zero value must remain explicitly invalid/unknown.
-- Reusing cross-cutting metadata or partially decorating interfaces (e.g., `statusWriter` wrapping `http.ResponseWriter` in [observable-api](../../14-observability/observable-api/README.en.md)).
+- **`nil`-tolerant pointer receivers:** AST filter/expression trees or optional policy pointers (`*QuotaPolicy`) whose read methods return safe defaults on a `nil` receiver, eliminating repetitive `if policy != nil` guards across callers.
+- **Zero-value-safe `iota` enumerations (`Unknown = 0`):** modeling authorization roles (`RoleUnknown`, `RoleReader`, `RoleAdmin`) or payment states so partially populated JSON/Protobuf structs never accidentally default to admin privileges or approved charges.
+- **Composition and interface decoration via *struct embedding*:** promoting shared audit fields (`AuditMeta`) across domain entities or wrapping `http.ResponseWriter` inside a `statusWriter` decorator to capture HTTP status codes in middleware (as in [observable-api](../../14-observability/observable-api/README.en.md)).
+- **Private field encapsulation over accidental embedding:** keeping `mu sync.Mutex` or `*sql.DB` handles as unexported named fields inside thread-safe caches and vaults so external callers cannot invoke `.Lock()` and deadlock the service.
 
 ## 4. Architectural Thinking and Trade-offs
 

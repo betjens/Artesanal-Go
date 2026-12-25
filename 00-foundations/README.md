@@ -20,8 +20,10 @@ Comprender cómo se organiza un módulo Go, cómo se compila y ejecuta un paquet
 
 ## Casos de uso
 
-- Puntos de entrada (`cmd/` o paquetes `main`) de herramientas CLI, workers y microservicios HTTP.
-- Empaquetado de recursos estáticos versionados (plantillas, esquemas SQL, banners) dentro de un único binario desplegable `FROM scratch`.
+- **Raíz de composición (`package main`):** puntos de entrada en `cmd/<servicio>/main.go` para demonios HTTP, herramientas CLI y workers de colas que cablean configuración y dependencias sin mezclar lógica de dominio.
+- **Empaquetado estático (`embed.FS` + `io/fs.FS`):** distribución de migraciones `.sql`, plantillas HTML y esquemas OpenAPI dentro de un único binario inmutable desplegable en contenedores `FROM scratch` o `distroless`.
+- **Variantes de compilación (`//go:build`):** aislamiento de adaptadores dependientes del sistema operativo (Linux vs Windows), ediciones recortadas (`-tags=minimal`) o suites de integración pesadas sin contaminar el binario estándar.
+- **Inspección de metadatos (`runtime/debug.ReadBuildInfo`):** exposición automática de la versión del compilador Go, ruta del módulo y *commit* VCS en endpoints `/version` o atributos de arranque de telemetría.
 
 ## Pensamiento de arquitectura
 

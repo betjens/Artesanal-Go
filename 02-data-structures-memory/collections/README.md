@@ -21,9 +21,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- **Slices:** secuencias dinámicas de entidades, buffers de lectura/escritura y colas en memoria.
-- **Maps:** índices en memoria, cachés locales, conteo de frecuencias y conjuntos (`map[T]struct{}`).
-- **Punteros:** estructuras grandes que no deben copiarse en cada llamada, o métodos/funciones cuya responsabilidad explícita es mutar estado.
+- **Arrays de tamaño fijo (`[N]T`):** representación por valor de claves UUID (`[16]byte`) o hashes SHA-256 (`[32]byte`) comparables directamente con `==` y utilizables como claves de `map` sin asignaciones adicionales en el heap.
+- **Slices dinámicos (`[]T` + `append`):** ensamblaje de lotes de eventos para inserción masiva en base de datos, paginación de respuestas REST y buffers de E/S reutilizables.
+- **Maps asociativos con `comma-ok` (`val, ok := m[k]`):** cachés de catálogo o límites de tarifa donde es crítico distinguir entre un producto con stock real `0` (`0, true`) y un SKU inexistente (`0, false`).
+- **Punteros explícitos (`*T`):** paso de repositorios, contadores concurrentes o structs de configuración pesada que poseen identidad única (p. ej. un `sync.Mutex` interno) o requieren mutar el estado del llamador.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

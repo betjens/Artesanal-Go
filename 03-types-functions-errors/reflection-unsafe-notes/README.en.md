@@ -27,6 +27,12 @@ Following **Book 01 (Ch. 16)** and **Book 07 (Ch. 2)**:
 - **Lost portability and minimal containers:** enabling `cgo` requires `gcc`/`clang` toolchains and C headers for every target platform, complicates cross-compilation (`GOOS`/`GOARCH`), and prevents deploying static binaries directly onto `FROM scratch` images without careful static C linking.
 - **Memory safety:** a single buffer overflow in C corrupts the entire Go process outside the protection of Go's bounds checks and Garbage Collector.
 
+## Real-World Use Cases
+
+- **Defensive *struct tag* inspection (`reflect`):** generic environment-variable config binders, structured-log PII redactors (`log:"redact"`), and boundary codecs that guard `Kind()` and `IsNil()` before traversing struct fields.
+- **RAM footprint compaction via struct alignment (`unsafe.Sizeof` / `Offsetof`):** auditing and reordering fields (largest to smallest alignment) in in-memory index nodes, routing tables, or multi-million-entry caches to cut heap usage by 25–35% without `unsafe.Pointer` casts.
+- **Isolating `cgo` FFI boundaries (behind interfaces and build tags):** wrapping unavoidable native C dependencies (such as PKCS#11 HSM modules, legacy C drivers, or specialized codecs) while keeping core microservices `CGO_ENABLED=0` for cross-compilation and `FROM scratch` deployments.
+
 ## 4. Bad vs Good
 
 ```go

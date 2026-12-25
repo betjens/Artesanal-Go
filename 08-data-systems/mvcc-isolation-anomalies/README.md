@@ -23,7 +23,9 @@ En [main.go](main.go) y [main_test.go](main_test.go):
 
 ## 3. Casos de uso
 
-- Reservas de salas/asientos sin solapamiento, límites de saldo agregado sobre múltiples subcuentas, guardias operativas y unicidad condicional.
+- **Lecturas consistentes sin bloqueo mediante instantáneas MVCC (`snapshotSeq`):** generación de extractos bancarios mensuales, auditorías multi-tabla y backups lógicos consistentes que leen un punto fijo en el tiempo sin bloquear las escrituras transaccionales en curso.
+- **Prevención de *Lost Updates* (*First-Committer-Wins* en `IsolationSnapshot`):** actualización concurrente del saldo de un monedero, canje de cupones promocionales o edición simultánea de un documento donde el segundo escritor debe recibir conflicto y reintentar sobre el valor nuevo.
+- **Protección contra *Write Skew* con `IsolationSerializable` (SSI):** invariantes de negocio que dependen de múltiples filas leídas (turnos médicos mínimos de guardia, reservas de salas/vuelos sin solapamiento horario o límites de crédito compartidos entre tarjetas adicionales), combinadas con bucle de reintento ante `ErrSerializationConflict` (`SQLSTATE 40001`).
 
 ## 4. Pensamiento arquitectónico, límites y trade-offs
 

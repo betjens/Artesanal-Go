@@ -16,7 +16,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Almacenamiento durable de brokers de eventos, bitácoras de replicación de máquinas de estado (Raft) y *Write-Ahead Logs* con acceso aleatorio por número de secuencia (LSN / offset).
+- **Almacenamiento binario con prefijo de longitud (`.store`):** particiones de brokers de mensajería (estilo Kafka/NATS JetStream) y bitácoras de consenso (Raft) que persisten cargas arbitrarias Protobuf o JSON sin depender de delimitadores textuales `\n`.
+- **Acceso aleatorio $O(1)$ por offset mediante índice fijo (`.index` de 12 bytes):** consumidores atrasados o réplicas seguidoras que reanudan lectura exactamente desde su último `offset` / `LSN` confirmado mediante un único `ReadAt` sin escanear gigabytes previos.
+- **Rotación automática de segmentos y búsqueda binaria $O(\log S)$:** aplicación instantánea de políticas de retención por tamaño o antigüedad (TTL) eliminando archivos `.store`/`.index` cerrados e inmutables del sistema de archivos sin bloquear las escrituras en el segmento activo.
 
 ## 4. Pensamiento arquitectónico, límites y trade-offs
 

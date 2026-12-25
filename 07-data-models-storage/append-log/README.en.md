@@ -12,9 +12,11 @@ In [main.go](main.go):
 - **Sequential write (`appendRecord`):** opens the file with `os.O_APPEND|os.O_CREATE|os.O_WRONLY` and encodes a newline-terminated JSON object (JSON Lines / `.jsonl` format), explicitly checking both the serialization error and the `file.Close()` error.
 - **Replay reconstruction (`readRecords`):** scans the file from offset 0 with `bufio.Scanner` and decodes each line in strict chronological order to rebuild the sequence.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Immutable audit trails, simple local queues, and transaction logs (WAL) used to recover in-memory state after a service restart.
+- **Immutable compliance audit trails (`os.O_APPEND`):** chronological recording of privileged admin actions, permission changes, or ledger events where historical records are never overwritten *in-place*.
+- **Crash-recovery state replay (*WAL replay*):** deterministically rebuilding in-memory projections, local job queues, or rate-limit state on daemon startup by scanning `.jsonl` records sequentially from offset `0`.
+- **Offline edge spooling with verified `Close()` flush:** edge agents and CLI tools buffering outbound events locally during network outages while checking both JSON encoding and `file.Close()` flush errors before acknowledging writes.
 
 ## 4. Architectural Thinking, Boundaries, and Trade-offs
 

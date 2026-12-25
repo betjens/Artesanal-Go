@@ -33,7 +33,13 @@ This is the **only unit in the repository** that uses modules outside the standa
 | `golang.org/x/sys` *(indirect)* | `v0.51.0` | The Go Authors (Google) | https://pkg.go.dev/golang.org/x/sys | Low-level OS primitives required by `golang.org/x/net` | `syscall` |
 | `golang.org/x/text` *(indirect)* | `v0.45.0` | The Go Authors (Google) | https://pkg.go.dev/golang.org/x/text | Unicode/IDNA tables required by `golang.org/x/net/http2` | `unicode/utf8` |
 
-## 4. Architectural Thinking and Trade-offs
+## 4. Real-World Use Cases
+
+- **High-throughput polyglot binary contracts (`.proto` + numeric field tags):** internal RPCs linking payment, inventory, or telemetry-ingestion microservices across Go, Java, and Rust that demand compact wire payloads and safe schema evolution without breaking deployed callers.
+- **Cross-cutting tracing and semantic error handling (`UnaryServerInterceptor` + `codes`):** propagating `x-request-id`, auth metadata, and `context.Context` deadlines across HTTP/2 headers while returning canonical status codes (`InvalidArgument` vs `Unavailable`) so gateways and clients distinguish non-retryable caller bugs from transient server faults.
+- **Hermetic gRPC integration tests in CI (`bufconn` + checked-in stubs):** exercising the real HTTP/2 framing, Protobuf wire serialization, and interceptor pipeline entirely in memory without TCP port collisions (`:50051`) or requiring `protoc` on runner machines.
+
+## 5. Architectural Thinking and Trade-offs
 
 - **Protobuf/gRPC vs HTTP/JSON:** Protobuf drastically reduces wire bytes and parsing allocations while enforcing formal contracts with compatibility governed by field numbers; in return, it requires managing `.proto` schemas and is not human-readable as plain text without tooling.
 - **Unbreakable `.proto` evolution rules:**
@@ -41,7 +47,7 @@ This is the **only unit in the repository** that uses modules outside the standa
   2. When retiring a field, block it with `reserved <tag>; reserved "<name>";`.
   3. Always embed `UnimplementedGreeterServer` in the server implementation so adding a new RPC method to `.proto` does not break compilation of existing servers (*forward compatibility*).
 
-## 5. Bad vs Good
+## 6. Bad vs Good
 
 ```go
 // BAD 1: returning raw fmt.Errorf("name required") from a gRPC method
@@ -57,12 +63,12 @@ This is the **only unit in the repository** that uses modules outside the standa
 - Opening fixed TCP ports (`:50051`) in unit tests instead of using `bufconn.Listen`, causing flaky CI failures.
 - Creating a new `grpc.ClientConn` on every RPC call instead of reusing a single concurrent multiplexed HTTP/2 connection.
 
-## 6. When to Use / When to Avoid
+## 7. When to Use / When to Avoid
 
 - **Use it:** for internal microservice communication, strongly typed contracts, and high-frequency streaming flows.
 - **Avoid it:** for simple public endpoints consumed directly by browsers without a gRPC-Web proxy, where [HTTP and JSON](../http-json/README.en.md) is simpler.
 
-## 7. Running and Testing (No `protoc` Required)
+## 8. Running and Testing (No `protoc` Required)
 
 From the repository root:
 
@@ -79,7 +85,7 @@ grpc response: Hello, Ada
 
 *(If you modify `hello.proto` and want to regenerate stubs using the official external compiler: `protoc --go_out=hellov1 --go_opt=paths=source_relative --go-grpc_out=hellov1 --go-grpc_opt=paths=source_relative hello.proto`).*
 
-## 8. Related Topics and Bibliographic References
+## 9. Related Topics and Bibliographic References
 
 - **Compare with:** [HTTP and JSON](../http-json/README.en.md), [Schema Evolution](../../07-data-models-storage/schema-evolution/README.en.md), and [TLS and mTLS](../tls/README.en.md).
 - **Reference books ([catalog](../../references/books.en.md)):**

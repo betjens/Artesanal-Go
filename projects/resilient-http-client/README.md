@@ -39,6 +39,12 @@ Solicitud HTTP + Context
 - [Control de sobrecarga y presupuestos de llamadas](../../13-resilience-scalability/throttle-debounce-shedding/README.md)
 - [Propagación W3C Traceparent y métricas locales](../../14-observability/tracing-expvar/README.md)
 
+## Casos de uso
+
+- **Integración con pasarelas de pago y APIs bancarias (`Idempotency-Key` + Retry selectivo):** reintentar automáticamente ante `502`/`503`/`504` reutilizando la misma clave de idempotencia para evitar cobros duplicados, abortando sin reintentar ante errores `400`/`401`/`404`.
+- **Prevención de fallos en cascada entre microservicios (*Circuit Breaker*):** cortar llamadas en memoria (`ErrCircuitOpen`) cuando un servicio aguas abajo entra en degradación severa, dándole tiempo para recuperarse antes de probar en estado *Half-Open*.
+- **SDKs internos corporativos con trazabilidad extremo a extremo (`traceparent` + `context.Context`):** propagar el `traceID` distribuido en cada intento y cancelar al instante esperas de *backoff* cuando vence el timeout de la petición original del usuario.
+
 ## Ejecución
 
 Desde la raíz del repositorio:

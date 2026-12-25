@@ -16,9 +16,12 @@ In [main.go](main.go):
 3. **Authentication vs Authorization separation:** the `authenticate` middleware validates the Bearer token and injects `claims` into `r.Context()` under a private typed key (`type claimsContextKey struct{}`); the `GET /admin` handler subsequently checks whether `value.Role == "admin"` (`401` vs `403`).
 4. **CORS + Preflight and Rate Limiting:** validates `Origin` against `allowedOrigin`, sets `Vary: Origin`, handles `OPTIONS` preflight requests, and enforces a windowed per-IP rate limit (`429 Too Many Requests`).
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- REST APIs consumed by SPAs hosted on another origin (`http://localhost:3000` -> `:8082`), mobile apps, or external clients.
+- **Offline- and timing-attack-resistant login endpoints (`PBKDF2` + `ConstantTimeCompare`):** SaaS `/login` handlers storing credentials with a unique 128-bit cryptographic salt and 100,000 SHA-256 iterations while preventing timing side-channel leaks.
+- **Stateless Bearer authentication for SPAs, mobile apps, and CLIs (`HMAC-SHA256 JWT`):** short-lived (15-minute) tokens enforcing strict header checks (`alg == "HS256"`, `typ == "JWT"`) and `hmac.Equal` signature verification to avoid per-request session-store lookups and defeat `alg: "none"` exploits.
+- **Role-based authorization via typed request context (`authenticate` + RBAC):** privileged endpoints (`GET /admin`) where middleware injects verified claims under a private `claimsContextKey` type and handlers cleanly separate unauthenticated callers (`401`) from insufficient privileges (`403`).
+- **Controlled cross-origin access and brute-force throttling (`CORS` + *Rate Limiting*):** APIs called from a separate frontend origin (`https://app.example.com` -> `https://api.example.com`) serving `OPTIONS` preflights with `Vary: Origin` while blocking per-IP credential-stuffing bursts with `429 Too Many Requests`.
 
 ## 4. Architectural Thinking, Boundaries, and Trade-offs
 

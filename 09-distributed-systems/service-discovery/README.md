@@ -15,8 +15,9 @@ En [main.go](main.go), `Registry` implementa un catálogo local seguro para conc
 
 ## 3. Casos de uso
 
-- Balanceo de carga del lado cliente (*client-side load balancing*, p. ej. resolvers/pickers en clientes HTTP o gRPC).
-- Doble de pruebas (fake) determinista para probar lógica de enrutamiento y conmutación sin levantar demonios externos de red.
+- **Registro idempotente de instancias efímeras (`Register`):** contenedores o workers en grupos de autoescalado que anuncian su dirección al arrancar o al renovar *heartbeats* sin duplicar entradas ni sesgar el peso del balanceo ante reintentos de red.
+- **Balanceo round-robin del lado cliente (`Next`):** selectores locales en SDKs HTTP o gRPC que reparten tráfico homogéneo de forma equitativa entre réplicas simétricas sin pasar por un balanceador central adicional.
+- **Drenaje dinámico y *fakes* deterministas en pruebas (`Remove`):** expulsión en caliente de instancias que fallan *health checks* o entran en despliegue gradual (*rolling update*) reajustando el cursor circular sin pánicos ni turnos perdidos, además de servir como doble en memoria para pruebas unitarias sin levantar Consul o DNS externos.
 
 ## 4. Pensamiento arquitectónico, límites y trade-offs
 

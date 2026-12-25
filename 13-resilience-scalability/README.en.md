@@ -18,11 +18,11 @@ Design reliable Go services in unstable environments by combining client-side an
 
 - [01 — Interfaces](../01-go-language/interfaces/README.en.md), [04 — Concurrency](../04-concurrency/README.en.md), and [11 — Web Development](../11-web-development/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Protecting financial or order mutations against duplicate retries (`Idempotency-Key`) and containing cascading failures when an upstream provider degrades.
-- Fast rejection (`503`) under extreme saturation and preventing cluster-wide restart loops in Kubernetes by separating `/livez` from `/readyz`.
-- Isolating the domain core from HTTP, SQL, and external payment gateways.
+- **Idempotent financial mutations and upstream fault containment (`resilient-api`):** payment and order-creation services deduplicating client retries via `Idempotency-Key`, retrying transient network blips with cancellable exponential backoff, tripping a `circuitBreaker` on degraded vendors, and executing sequential `failover` across healthy replicas.
+- **Overload protection and safe Kubernetes health probes (`throttle-debounce-shedding`):** high-traffic services enforcing call budgets with `throttle`, collapsing bursty reload events with `debounce`, shedding excess concurrency in microseconds (`503` + `Retry-After`), and separating `/livez` from `/readyz` to prevent cluster-wide pod-restart storms.
+- **Domain-core isolation via Ports and Adapters (`hexagonal-service`):** core ordering or billing engines decoupled from `net/http`, SQL, and third-party payment SDKs so the exact same use cases run over HTTP, gRPC, or CLI and test in memory against deterministic fakes.
 
 ## Architectural Thinking
 

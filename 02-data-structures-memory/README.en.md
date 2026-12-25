@@ -18,10 +18,11 @@ Understand precisely how Go represents and passes values in memory: full array c
 
 - [01 — Go Language](../01-go-language/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Network buffers, parsers, and pointer queues in long-running services that cannot afford memory leaks caused by retained capacity.
-- Domain entity design with clean encapsulation of internal synchronization primitives (such as `sync.Mutex`) and enumerations resilient to uninitialized zero values.
+- **Built-in collections and mutability boundaries (`collections`):** fixed-size cryptographic digests (`[32]byte`), dynamic accumulation of paginated query rows with slices, in-memory `map` lookups using `comma-ok`, and explicit state mutation through `*T` pointers.
+- **Preventing corruption and memory leaks in long-lived daemons (`slice-internals-leaks`):** capacity-capped views (`s[a:b:b]`) when exposing shared sub-slices, detached `copy` extraction of headers from 64 KiB network frames, `clear()` zeroing when dequeuing session pointers, and `[]` vs `null` JSON marshaling.
+- **Safe entity modeling and receiver design (`pointers-structs-embedding`):** `nil`-tolerant recursive/optional pointer methods, zero-value-safe `iota` enums anchored at `Unknown = 0`, and interface decoration via *struct embedding* while keeping `sync.Mutex` strictly private.
 
 ## Architectural Thinking
 

@@ -14,10 +14,12 @@ In [main.go](main.go) and [main_test.go](main_test.go):
 3. **Deterministic Circuit Breaker:** `breaker.call(now, op)` accepts `now time.Time` explicitly so state transitions can be tested without `time.Sleep`. After `threshold` consecutive failures, it opens the circuit until `openUntil`, rejecting calls instantaneously with `errCircuitOpen`; once the cooldown elapses, it allows probing recovery.
 4. **Sequential Failover:** tries targets in priority order while honoring `ctx.Err()` and returns as soon as the first healthy target succeeds.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Payment APIs, order creation, and webhooks subject to client retries.
-- HTTP/RPC clients calling external vendors or read replicas.
+- **Duplicate-charge prevention on network retries (`POST /payments` + `Idempotency-Key`):** checkout APIs and webhook receivers where a dropped response after persisting a charge replays the exact original payload (`200 OK` + `Idempotency-Replayed: true`) instead of billing a customer twice.
+- **Cancellable exponential-backoff retries (`retry` + `time.NewTimer`):** internal HTTP/RPC clients absorbing brief upstream `503`s or TCP resets while aborting immediately and draining timers as soon as the caller's `context.Context` expires.
+- **Fast-fail containment of cascading outages (deterministic `circuitBreaker`):** integrations with external fraud-scoring, email, or KYC vendors that trip open (`errCircuitOpen`) after consecutive failures rather than exhausting worker goroutines on doomed timeouts.
+- **Priority failover across vendors or multi-AZ replicas (`failover`):** read queries or notification dispatchers automatically falling back to a secondary replica or backup provider within the remaining context deadline.
 
 ## 4. Architectural Thinking, Boundaries, and Trade-offs
 

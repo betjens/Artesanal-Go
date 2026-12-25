@@ -21,9 +21,11 @@ In [main.go](main.go) and [main_test.go](main_test.go):
    - Because their `writeSet`s are **disjoint** (`alice` vs `bob`), pure *Snapshot Isolation* allows **both to commit**, violating the business rule (`0` doctors remain on call).
    - **`IsolationSerializable` (SSI model):** also tracks the `readSet`. When `txBob` attempts to commit, it detects that a key its premise depended on (`doctor:alice`) changed since `snapshotSeq`, aborting with `ErrSerializationConflict` and preserving the invariant.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Non-overlapping room/seat bookings, aggregate balance limits across sub-accounts, on-call schedules, and conditional uniqueness.
+- **Non-blocking consistent reads via MVCC snapshots (`snapshotSeq`):** monthly financial statement generation, multi-table audit exports, and logical backups reading a frozen point-in-time snapshot without blocking live checkout writes.
+- **Preventing *Lost Updates* (*First-Committer-Wins* under `IsolationSnapshot`):** concurrent wallet balance updates, promotional coupon redemptions, or wiki document edits where the losing writer aborts on conflict and retries against the newly committed value.
+- **Defending against *Write Skew* with `IsolationSerializable` (SSI):** cross-row business invariants—such as minimum on-call doctor staffing, non-overlapping room/seat bookings, or shared credit ceilings across sub-accounts—paired with application retry loops on `ErrSerializationConflict` (`SQLSTATE 40001`).
 
 ## 4. Architectural Thinking, Boundaries, and Trade-offs
 

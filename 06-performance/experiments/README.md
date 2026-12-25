@@ -23,7 +23,10 @@ En [main.go](main.go) y [benchmark_test.go](benchmark_test.go) ($n$ = número de
 
 ## 3. Casos de uso
 
-- Optimización guiada por evidencia de serializadores, agregadores en memoria, motores de búsqueda local y procesamiento matricial o numérico.
+- **Selección por escala entre $O(n^2)$ sin allocs y $O(n)$ con `map`:** búsqueda lineal sobre listas pequeñas de cabeceras HTTP o claims JWT ($n \le 16$, `0 allocs/op`) frente a conjuntos `map[ID]struct{}` para deduplicar lotes de miles de eventos en workers de ingesta.
+- **Ensamblaje preasignado de texto (`strings.Builder` + `Grow`):** generación de consultas SQL dinámicas `IN (...)`, exposición de métricas en formato texto Prometheus o exportación CSV/NDJSON en una única asignación de memoria.
+- **Localidad espacial en cachés de CPU (recorrido contiguo por filas):** agregación numérica sobre series temporales, matrices de características (*feature vectors*) o píxeles aprovechando líneas de caché de 64 bytes del procesador sin sufrir *cache misses* constantes.
+- **Diagnóstico con `pprof` y *Escape Analysis* (`-gcflags=-m`):** diseño de constructores y DTOs por valor que permanecen en la pila de la goroutine en servicios de decenas de miles de RPS, reduciendo pausas y ciclos de barrido del Garbage Collector.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

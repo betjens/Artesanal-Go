@@ -23,9 +23,11 @@ Comprender e implementar en Go puro los mecanismos internos de los motores de al
 
 ## Casos de uso
 
-- Diseño de *Write-Ahead Logs* (WAL) rotados con lectura $O(1)$ por offset.
-- Elección informada entre motores orientados a log (escritura intensiva) y motores paginados (lecturas puntuales y por rango predecibles), así como separación entre tablas transaccionales OLTP y proyecciones analíticas OLAP.
-- Evolución sin tiempo de inactividad de mensajes persistidos durante despliegues graduales (*rolling upgrades*).
+- **Indexación secundaria consistente (`model-index`):** catálogos y directorios de usuarios que resuelven búsquedas por atributos únicos (`Email -> UserID`, `Slug -> ProductID`) en $O(1)$ manteniendo sincronía exacta al renombrar o borrar.
+- **Bitácoras secuenciales y WAL segmentados (`append-log`, `segmented-commit-log`):** *Write-Ahead Logs* y particiones de brokers de eventos con rotación de archivos `.store` y acceso aleatorio $O(1)$ por offset mediante índice binario `.index`.
+- **Elección de motor transaccional (`lsm-vs-btree`):** ingesta masiva *write-heavy* con LSM-Trees (MemTable, SSTables, *tombstones* y compactación) frente a lecturas puntuales y escaneos por rango predecibles con páginas ordenadas estilo B-Tree.
+- **Aislamiento OLTP vs OLAP y observabilidad por percentiles (`oltp-vs-olap-columnar`):** separación entre bases operacionales por filas y almacenes analíticos columnares comprimidos por diccionario, midiendo SLOs con percentiles $p_{50} / p_{95} / p_{99}$ en lugar de medias engañosas.
+- **Despliegues *zero-downtime* (`schema-evolution`):** coexistencia de servicios `V1` y `V2` en *rolling upgrades* garantizando compatibilidad *backward* y *forward* sin perder campos desconocidos en ciclos *read-modify-write*.
 
 ## Pensamiento de arquitectura
 

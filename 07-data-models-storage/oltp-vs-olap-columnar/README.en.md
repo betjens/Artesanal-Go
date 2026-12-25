@@ -18,10 +18,11 @@ In [main.go](main.go):
    - Compresses repeated strings (`"EU"`, `"LATAM"`) via an integer dictionary `map[string]uint16`, so the inner loop compares contiguous 2-byte integers in L1 cache instead of comparing strings.
 3. ***Nearest-rank* percentiles (`SummarizeLatencies`):** on a sample of 99 requests at `10ms` and 1 stalled request at `1000ms`, the median ($p_{50} = 10\text{ms}$) describes the typical user and the upper percentile exposes the tail outlier, whereas the mean (`~19.9ms`) fabricates a misleading number.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Architectural separation between the operational database (*System of Record* OLTP) and analytical projections or derived *Data Warehouses* (*Derived Data* OLAP).
-- Defining percentile-based SLOs (*Service Level Objectives*, e.g., $p_{95} < 50\text{ms}$, $p_{99} < 200\text{ms}$) instead of averages.
+- **Row-oriented storage for live transactions (`OLTPStore`):** checkout APIs, shopping carts, and account ledgers (*System of Record*) fetching or mutating a complete entity by primary `ID` within single-digit milliseconds.
+- **Dictionary-encoded columnar analytics (`ColumnarOLAP`):** revenue dashboards, regional billing rollups, and observability warehouses (ClickHouse, Parquet, DuckDB style) aggregating millions of rows by scanning only 2–3 contiguous integer-coded columns in CPU cache.
+- **Percentile-driven SLO governance ($p_{50}, p_{95}, p_{99}$) over averages:** API gateway and database latency alerting that catches tail-latency spikes hitting high-volume enterprise customers—outliers that arithmetic means completely hide.
 
 ## 4. Architectural Thinking and Trade-offs
 

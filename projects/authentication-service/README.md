@@ -24,6 +24,12 @@ DELETE /sessions  -> revocacion inmediata
 - **Un solo uso y reloj inyectable (`store.now`):** `POST /activations` elimina el hash inmediatamente al consultarlo; un segundo uso o un token vencido (> 24 h) responde `401 Unauthorized`. El reloj inyectable permite probar expiraciones de sesiones y activaciones sin `time.Sleep`.
 - **Compatibilidad del flujo de sesión:** un usuario recién registrado puede iniciar sesión y consultar `GET /me`, donde verá `"activated": false` hasta completar `POST /activations`.
 
+## Casos de uso
+
+- **Registro SaaS con verificación obligatoria de correo (`POST /users` → `POST /activations`):** emisión de enlaces de activación de un solo uso almacenando exclusivamente su digest `SHA-256` en base de datos para que una filtración de lectura no comprometa cuentas pendientes.
+- **Almacenamiento seguro de credenciales humanas (`PBKDF2-HMAC-SHA256`):** protección frente a ataques de diccionario y tablas arcoíris mediante salt criptográfico único por usuario y factor de trabajo alto.
+- **Sesiones opacas con revocación instantánea (`DELETE /sessions`):** cierre inmediato de sesión en aplicaciones financieras o paneles internos donde esperar a que expire un JWT sin estado no es aceptable.
+
 ## Ejecución
 
 Desde la raíz del repositorio:

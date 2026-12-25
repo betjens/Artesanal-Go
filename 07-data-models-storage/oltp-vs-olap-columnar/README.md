@@ -20,8 +20,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Separación arquitectónica entre la base operacional (*System of Record* OLTP) y proyecciones analíticas o *Data Warehouses* derivados (*Derived Data* OLAP).
-- Definición de SLOs (*Service Level Objectives*) basados en percentiles ($p_{95} < 50\text{ms}$, $p_{99} < 200\text{ms}$) en lugar de promedios.
+- **Almacenamiento por filas para transacciones en vivo (`OLTPStore`):** APIs de pagos, carritos de compra y gestión de cuentas (*System of Record*) que leen o actualizan un registro completo localizado por `ID` primario en pocos milisegundos.
+- **Almacenamiento columnar comprimido por diccionario (`ColumnarOLAP`):** motores analíticos, reportes financieros por región y almacenes de observabilidad (estilo ClickHouse, Parquet o DuckDB) que agregan millones de eventos barriendo únicamente 2 o 3 vectores enteros contiguos en caché de CPU.
+- **Gobierno de SLOs mediante percentiles ($p_{50}, p_{95}, p_{99}$) frente a la media:** monitoreo de latencia en pasarelas API y bases de datos para detectar degradaciones de cola (*tail latency*) que afectan a los clientes con cuentas más grandes y que un promedio aritmético ocultaría por completo.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

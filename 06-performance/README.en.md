@@ -19,10 +19,12 @@ Evaluate and optimize Go software with empirical rigor: distinguish asymptotic c
 
 - [02 — Data Structures and Memory](../02-data-structures-memory/README.en.md), [04 — Concurrency](../04-concurrency/README.en.md), and [05 — Testing and Quality](../05-testing-quality/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Evidence-based data structure selection, zero-allocation *streaming* parsers, and controlled recycling of temporary buffers on *hot paths*.
-- Diagnosing Garbage Collector pressure, unnecessary heap escapes, cache-line waste, and inter-core *false sharing* before scaling horizontally.
+- **Empirical algorithm and allocation trade-offs (`experiments`):** choosing between zero-allocation linear scans and $O(n)$ `map` sets by payload size, assembling outputs via `strings.Builder.Grow`, writing L1/L2 cache-friendly loops, and auditing heap escapes (`-gcflags=-m`).
+- **Trustworthy benchmark harness design (`benchmark-pitfalls`):** evaluating candidate algorithms while isolating fixture setup (`b.ResetTimer`), preventing misleading *in-place* input mutation, sweeping input scales via `b.Run`, and anchoring sinks against dead-code elimination.
+- **Relieving GC pressure on high-throughput hot paths (`three-rs-optimization`):** zero-allocation *streaming* log/telemetry parsers (*Reduce*), reusable scratch buffers (*Reuse*), and cap-bounded `*bytes.Buffer` pooling via `sync.Pool` (*Recycle*) validated with `pprof -diff_base`.
+- **Hardware-sympathetic CPU cache layout (`memory-layout-alignment`):** 2× faster in-memory analytical scans using columnar *Struct of Arrays* (SoA) layouts and 8× faster multi-core atomic counters by eliminating *false sharing* via 64-byte cache-line padding.
 
 ## Architectural Thinking
 

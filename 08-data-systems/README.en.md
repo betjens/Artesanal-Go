@@ -22,11 +22,12 @@ Model and verify in standard Go the foundational principles of data-intensive sy
 
 - [04 — Concurrency](../04-concurrency/README.en.md) and [07 — Data Models and Storage](../07-data-models-storage/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Informed selection of SQL isolation levels (`REPEATABLE READ` vs `SERIALIZABLE`) and retry handling on serialization conflicts.
-- Consistent reads (*Read-Your-Writes*) across asynchronous replicas using LSN tokens and exact conflict detection without losing data to *Last Write Wins*.
-- Elastic load distribution minimizing key migration during cluster scaling, alongside idempotent CDC pipelines that enforce user consent and the right to erasure.
+- **Transactional atomicity and MVCC isolation (`transaction-simulation`, `mvcc-isolation-anomalies`):** atomic `sql.Tx` workflows guarded by `defer tx.Rollback()`, non-blocking MVCC snapshot reads, *lost update* rejection, and cross-row *write skew* prevention under `SERIALIZABLE` (SSI) with client retry loops.
+- **Sharding, elastic rebalancing, and hotspot mitigation (`partition-replication`, `consistent-hashing-rebalance`):** lock-striped in-memory stores (as in [Cloud Native Key-Value Store](../projects/cloud-native-kv/README.en.md)), elastic cache cluster scaling migrating only $\approx 1/N$ keys via *vnode* Consistent Hashing, and *key splitting* for viral celebrity keys.
+- **Asynchronous replication and causal conflict resolution (`async-replication-conflicts`):** LSN-token *Read-Your-Writes* routing across lagging read replicas and commutative sibling merging backed by *Version Vectors* instead of data-dropping *Last Write Wins*.
+- **Derived dataflows, *Event-Time* windows, CDC, and governance (`batch-stream`, `stream-windows-cdc`):** deterministic batch/stream state convergence, dual-write-free CDC projections with *watermarks*, `EventID` idempotency, and consent/right-to-erasure propagation across derived views.
 
 ## Architectural Thinking
 

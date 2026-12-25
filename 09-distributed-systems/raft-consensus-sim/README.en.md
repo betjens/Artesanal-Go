@@ -20,14 +20,21 @@ Following the philosophy of deterministic distributed-systems testing:
 - Protocol logic (`HandleVoteRequest`, `HandleAppendEntries`) is a **pure state machine** decoupled from TCP sockets and OS timers.
 - `FakeCluster` acts as a network adapter/fake capable of cutting bidirectional links (`Isolate("n1")`) and restoring them (`HealAll()`) to reproduce network partitions and thwarted *split-brain* scenarios in under 1 millisecond.
 
-## 4. Architectural Thinking, Boundaries, and Trade-offs
+## 4. Real-World Use Cases
+
+- **Control-plane metadata and critical configuration stores (*Election Safety*):** electing at most one active coordinator per term in `etcd`-, Consul-, or Kubernetes-style control planes where concurrent leaders would corrupt cluster-wide state.
+- **Zero-data-loss replicated state machines (*Raft §5.4.1 Log Completeness*):** financial ledgers, transactional queues, or distributed lock/lease managers (`RPO = 0`) where a restarted or lagging replica is barred from winning leadership and overwriting quorum-acknowledged commits.
+- **Clean recovery after rack or availability-zone partitions (*Step-Down* & *Raft §5.3*):** when an isolated minority leader reconnects, it immediately steps down upon seeing a higher `CurrentTerm` and truncates its uncommitted local suffix to converge with the new leader's log.
+- **Deterministic fault-injection testing in CI (`FakeCluster`):** verifying complex network split-and-heal interleavings (`Isolate` / `HealAll`) against pure protocol state machines in microseconds without flaky OS sockets or `time.Sleep`.
+
+## 5. Architectural Thinking, Boundaries, and Trade-offs
 
 - **Cost of strong consensus:** every linearizable write in Raft requires at least one network round-trip to a majority of nodes plus a durable disk write before replying to the client; it is therefore reserved for **critical metadata, coordination, and consistent replicated logs**, not high-volume ephemeral telemetry.
 - **Boundaries of this educational implementation vs `hashicorp/raft` or `etcd/raft`:**
   - In production, `CurrentTerm`, `VotedFor`, and `Log` must be persisted with `fsync` (e.g., atop [segmented-commit-log](../../07-data-models-storage/segmented-commit-log/README.en.md)) **before** replying to any RPC.
   - A full production engine also adds randomized *election timeouts* (e.g., `150ms–300ms` to prevent split votes), *log compaction / snapshotting* (`InstallSnapshot`), linearizable reads via *ReadIndex*, and dynamic membership changes (*Joint Consensus*).
 
-## 5. Bad vs Good
+## 6. Bad vs Good
 
 ```go
 // BAD 1: granting a vote to any candidate with `req.Term >= myTerm` without comparing whose log is more up to date!
@@ -42,12 +49,12 @@ Following the philosophy of deterministic distributed-systems testing:
 - Configuring Raft clusters with an even node count (4 nodes requires 3 live nodes just like 3 nodes: zero extra crash tolerance).
 - Testing consensus exclusively over real sockets and `time.Sleep(500 * time.Millisecond)`, making exact partition interleavings impossible to reproduce.
 
-## 6. When to Use / When to Avoid
+## 7. When to Use / When to Avoid
 
 - **Use consensus (Raft / etcd):** for stateful leader election, critical configuration catalogs, and fault-tolerant replication with zero loss of acknowledged writes (`RPO = 0`).
 - **Avoid rolling your own Raft in production:** use this state machine to build deep intuition for its invariants so you can operate and debug battle-tested implementations effectively.
 
-## 7. Execution and Tests
+## 8. Execution and Tests
 
 From the repository root:
 
@@ -62,7 +69,7 @@ Expected output:
 leader-n1=true committed=true n3-log=[set k=v1]
 ```
 
-## 8. Related Topics and Bibliographic References
+## 9. Related Topics and Bibliographic References
 
 - **Prerequisite:** [Quorum](../quorum/README.en.md), [Logical Clocks and Fencing Tokens](../logical-clocks-leases/README.en.md), and [Segmented Commit Log](../../07-data-models-storage/segmented-commit-log/README.en.md).
 - **Next step:** [Client-Side Load Balancing with Pickers](../client-load-balancer/README.en.md).

@@ -21,6 +21,13 @@ In [main.go](main.go):
    - Each key lives in **a single location** inside a sorted page.
    - When a page exceeds `maxPageItems`, it splits down the middle into two sorted pages (*split*), answering lexicographic interval queries `Range(start, end)` directly and predictably.
 
+## Real-World Use Cases
+
+- **Write-heavy ingestion with LSM-Trees (`MemTable` + `SSTables`):** time-series stores, IoT telemetry pipelines, chat/event timelines, and embedded state engines (Pebble, RocksDB, Scylla/Cassandra) turning random key mutations into fast sequential disk flushes.
+- **Non-blocking logical deletes and compaction (*Tombstones* + `Compact`):** recording high-rate key deletions or TTL expirations via `tombstone: true` markers whose physical disk reclamation happens asynchronously during background SSTable merges.
+- **Sparse indexes over immutable SSTables:** jumping directly to target key blocks inside multi-gigabyte sorted segment files while keeping only lightweight block-boundary keys in RAM.
+- **Predictable OLTP point and range queries with B-Trees (`SortedPageIndex` + *page splits*):** relational databases and coordination stores (PostgreSQL, MySQL/InnoDB, `etcd`/bbolt) requiring single-leaf lookup latency, lexicographic `Range(start, end)` scans, and direct page/range transactional locking.
+
 ## 3. Architectural Comparison and Trade-offs (*DDIA Ch. 04*)
 
 | Criterion | LSM-Tree (`LSMEngine`) | B-Tree (`SortedPageIndex`) |

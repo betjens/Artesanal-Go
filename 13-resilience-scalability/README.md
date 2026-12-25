@@ -20,9 +20,9 @@ Diseñar servicios Go fiables en entornos inestables combinando patrones de esta
 
 ## Casos de uso
 
-- Protección de mutaciones financieras o de órdenes frente a reintentos duplicados (`Idempotency-Key`) y contención de fallos en cascada cuando cae un proveedor externo.
-- Rechazo rápido (`503`) bajo saturación extrema y prevención de bucles de reinicio masivos en Kubernetes separando `/livez` de `/readyz`.
-- Aislamiento del núcleo de dominio frente a HTTP, SQL y pasarelas de pago externas.
+- **Mutaciones financieras idempotentes y contención de fallos aguas arriba (`resilient-api`):** pasarelas de cobro y creación de pedidos que deduplican reintentos con `Idempotency-Key`, reintentan cortes transitorios con *exponential backoff* cancelable, abren un `circuitBreaker` ante proveedores degradados y conmutan por `failover` hacia réplicas sanas.
+- **Control de sobrecarga y sondas operativas seguras en Kubernetes (`throttle-debounce-shedding`):** servicios de alto tráfico que acotan presupuestos de llamadas con `throttle`, colapsan ráfagas de recarga con `debounce`, rechazan picos extremos en microsegundos mediante *load shedding* (`503` + `Retry-After`) y separan `/livez` de `/readyz` para evitar tormentas de reinicios de pods.
+- **Aislamiento del dominio de negocio mediante Puertos y Adaptadores (`hexagonal-service`):** sistemas núcleo de órdenes o facturación desacoplados de `net/http`, SQL y SDKs de pago externos para invocarse indistintamente por HTTP, gRPC o CLI y probarse en memoria con *fakes* deterministas.
 
 ## Pensamiento de arquitectura
 

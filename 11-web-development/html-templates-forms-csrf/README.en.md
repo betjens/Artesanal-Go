@@ -24,9 +24,12 @@ In [main.go](main.go) and `ui/`:
    - `secureHeaders` sets `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, and `X-Frame-Options: DENY`.
    - `recoverPanic` catches any `panic` inside the request goroutine and sets `Connection: close` + `500`.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Internal dashboards, B2B portals, OAuth login/consent flows, and full web applications with low operational complexity (a single binary with no Node/bundler pipeline).
+- **Single-binary B2B portals and internal admin consoles (`embed.FS` + `bytes.Buffer`):** operational dashboards deployed without a Node/bundler pipeline that cache templates at startup and render into an intermediate buffer so runtime template errors return a clean `500` rather than half-flushed HTML.
+- **Safe rendering of user-generated text (`html/template`):** ticketing tools, comment threads, or code-snippet portals where automatic context-aware escaping across HTML bodies, attributes, URLs, and scripts neutralizes XSS payloads.
+- **Transactional HTML form workflows (`422` + `303` Post/Redirect/Get + CSRF):** login pages, OAuth consent screens, and account settings forms that repopulate invalid submissions with `422`, prevent duplicate `POST`s on browser refresh via `303 See Other`, and block cross-site forgeries using constant-time *Double-Submit Cookie* verification.
+- **Edge HTTP hardening (`secureHeaders` + `recoverPanic`):** composable middleware pipelines enforcing `Content-Security-Policy`, `X-Frame-Options: DENY`, and `nosniff` across every route while isolating unexpected handler panics with `Connection: close`.
 
 ## 4. Architectural Thinking and Trade-offs
 

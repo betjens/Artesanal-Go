@@ -20,8 +20,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Proyecciones CDC (Outbox -> Bus -> Vista materializada / OLAP) evitando *dual writes* entre PostgreSQL y motores de búsqueda o analítica.
-- Facturación por uso, métricas por minuto y auditoría donde el instante real del evento es contractual.
+- **Sincronización de vistas derivadas vía CDC (sin *Dual Writes*):** propagación ordenada de cambios desde la tabla *Outbox* o el WAL de PostgreSQL hacia índices de búsqueda, cachés Redis y almacenes OLAP sin carreras de desincronización entre almacenes.
+- **Ventanas por `EventTime` y *Watermarks* (`AdvanceWatermark`):** tarificación SaaS por consumo por minuto, telemetría de flotas/móviles con reconexión diferida y SLAs contractuales que asignan cada evento a su minuto real de ocurrencia contabilizando explícitamente rezagados (`lateDropped`).
+- **Idempotencia *End-to-End* por `EventID` (`seenEventIDs`):** consumidores de brokers *at-least-once* (Kafka, RabbitMQ, SQS) que deduplican reentregas tras caídas de red o rebalanceos para no cobrar ni contabilizar dos veces la misma operación.
+- **Gobernanza de consentimiento y derecho de supresión (`ConsentRegistry`, `EraseSubject`):** pipelines analíticos conformes con GDPR/LGPD que bloquean eventos sin consentimiento vigente en la entrada y purgan/revierten las contribuciones individuales de un usuario en vistas agregadas cuando elimina su cuenta.
 
 ## 4. Pensamiento arquitectónico, límites y trade-offs
 

@@ -20,8 +20,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Elección de un único procesador activo para tareas críticas (facturación, partición primaria) donde dos escritores simultáneos corromperían archivos o registros externos.
-- Generación de números de secuencia causales (términos en Raft, épocas de líder en Kafka/ZooKeeper).
+- **Coordinación de escritor único con *leases* y *fencing tokens* (`LeaseCoordinator` + `FencedStorage`):** trabajadores de facturación, liquidación de pagos o compactación sobre S3/PostgreSQL donde un líder antiguo pausado varios segundos por GC o red es rechazado con `ErrStaleFencingToken` por el almacenamiento al presentar un token menor al `maxToken` vigente.
+- **Ordenación causal entre microservicios sin depender de NTP (`LamportClock`):** generación de marcas lógicas monotónicas (`Tick` / `Witness`) para ordenar eventos de auditoría multi-nodo, épocas de partición en brokers de mensajería y términos de elección en protocolos de consenso.
+- **Medición segura de expiración local con reloj monotónico (`time.Since`):** cálculo de *timeouts*, *heartbeats* y presupuestos de latencia dentro de un proceso Go sin verse afectado cuando el demonio NTP salta o retrocede el reloj de pared (`time.Now()`).
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

@@ -17,9 +17,11 @@ In [main.go](main.go):
   - `Expires`: explicit 30-minute expiration enforced and lazily purged server-side (`store.get`).
 - **Dual invalidation (`store.delete`):** removes the entry from the server-side map **and** sends `MaxAge: -1` instructing the browser to discard the cookie.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Traditional web applications and portals where instant server-side session revocation is required.
+- **Stateful browser authentication for same-site web portals (256-bit `crypto/rand`):** banking portals, SaaS dashboards, and internal back-offices where browsers hold only an unguessable opaque identifier while privileges and user state stay exclusively server-side.
+- **Browser session-theft mitigation (`HttpOnly` + `SameSite=Lax` + `Secure`):** shielding session tokens from injected JavaScript (`document.cookie`), blocking automatic cross-site cookie attachment, and preventing plaintext transmission under production HTTPS (`COOKIE_SECURE=true`).
+- **Immediate server-side revocation and dual logout cleanup (`DELETE /session` + `MaxAge: -1`):** terminating active sessions instantly upon logout, password rotation, or employee offboarding by purging server state and instructing the browser to drop the cookie in one step.
 
 ## 4. Architectural Thinking, Boundaries, and Trade-offs
 

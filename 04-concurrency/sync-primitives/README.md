@@ -16,9 +16,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- **`RWMutex`:** tablas de configuración, rutas o cachés con proporción muy alta de lecturas frente a escrituras (p. ej. > 90 % lecturas) y secciones críticas no triviales.
-- **`Once`:** inicialización diferida y segura de plantillas compiladas, clientes compartidos o esquemas en memoria.
-- **`Cond`:** colas circulares acotadas o barreras reutilizables con múltiples rondas de `Signal()` / `Broadcast()`.
+- **`sync.RWMutex` (`FeatureTable`):** cachés en memoria de *feature flags*, certificados TLS activos, listas de control de acceso (ACL) o tablas de enrutamiento donde miles de peticiones por segundo leen en paralelo y solo un refresco periódico escribe.
+- **`sync.Once` (`LazyCatalog`):** compilación diferida de plantillas HTML/expresiones regulares, carga única de claves públicas JWKS o apertura segura de un cliente compartido en el primer uso.
+- **`sync.Cond` (`ReadyGate`):** buffers circulares productor-consumidor acotados, pools de conexiones que despiertan a un solicitante al liberarse un recurso (`Signal`) o pausas/reanudaciones globales de workers ante mantenimiento (`Broadcast`).
+- **`sync/atomic`:** contadores de solicitudes/errores en middlewares de telemetría ([`observable-api`](../../14-observability/observable-api/README.md)) e interruptores booleanos de salud (`healthy`) consultados millones de veces sin contención de cerrojo.
 
 ## 4. Pensamiento arquitectónico: ¿Canales o `sync`?
 

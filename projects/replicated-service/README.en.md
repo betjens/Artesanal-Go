@@ -34,6 +34,12 @@ HTTP API (:8094)
 - [Role-Aware Client-Side Load Balancer](../../09-distributed-systems/client-load-balancer/README.en.md)
 - [HTTP and JSON API](../../10-networking-communication/http-json/README.en.md)
 
+## Real-World Use Cases
+
+- **Strongly consistent config stores, registries, and lease managers (`>= 2/3` Quorum):** ensuring zero committed-write loss when a node crashes or disconnects, and preventing an isolated minority leader from committing split-brain state.
+- **Read-scalable stateful clusters (role-aware Leader / Follower Picker):** routing 100% of mutations to the active leader while spreading read traffic across healthy followers via *Least-In-Flight* selection.
+- **Deterministic chaos and network-partition testing in CI:** verifying leader failover, term advancement, and uncommitted suffix truncation (`step-down`) in milliseconds without flaky multi-container sleeps.
+
 ## Running Locally
 
 From the repository root:

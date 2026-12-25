@@ -26,7 +26,10 @@ En [main.go](main.go) y `ui/`:
 
 ## 3. Casos de uso
 
-- Paneles internos, portales B2B, flujos de login/consentimiento OAuth y aplicaciones web completas con baja complejidad operativa (1 binario sin pipeline Node/bundler).
+- **Portales B2B y consolas internas en un único binario (`embed.FS` + `bytes.Buffer`):** paneles operativos desplegados sin pipeline Node/bundler que cachean plantillas al arrancar y renderizan en un buffer intermedio para devolver un `500` limpio en vez de HTML truncado ante errores de ejecución.
+- **Renderizado seguro de contenido generado por usuarios (`html/template`):** sistemas de tickets, comentarios o *snippets* donde el escape contextual automático en cuerpo HTML, atributos, URLs y JS neutraliza inyecciones XSS sin sanitización manual propensa a olvidos.
+- **Flujos transaccionales de formularios HTML (`422` + `303` Post/Redirect/Get + CSRF):** pantallas de login, consentimiento OAuth o configuración de cuenta que re-pueblan entradas inválidas con `422`, evitan reenvíos duplicados al recargar con `303 See Other` y bloquean peticiones cruzadas forjadas comparando el token *Double-Submit Cookie* en tiempo constante.
+- **Endurecimiento transversal en el borde HTTP (`secureHeaders` + `recoverPanic`):** cadenas de middleware que aplican `Content-Security-Policy`, `X-Frame-Options: DENY` y `nosniff` a todas las vistas, cerrando ordenadamente la conexión (`Connection: close`) si una petición sufre un `panic` inesperado.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

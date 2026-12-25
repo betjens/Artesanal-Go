@@ -23,8 +23,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Operaciones en memoria que deben bloquear simultáneamente dos entidades (transferencias entre cuentas, movimientos entre particiones o nodos de un grafo).
-- Protocolos de contención, elección de líder y reintentos ante conflictos donde es vital evitar oscilación simétrica (*livelock*).
+- **Orden total de cerrojos contra *Deadlocks* (`TransferOrdered`):** transferencias de saldo entre dos cuentas en memoria, reasignación atómica de inventario entre dos almacenes o movimientos de claves entre dos *shards* locales.
+- **Ruptura asimétrica de *Livelocks* (`SimulateHallwayAsymmetric`):** reintentos con *jitter* ante conflictos de concurrencia optimista (`409`), contención en buses compartidos y protocolos de elección de líder donde dos nodos empatados deben evitar ceder y reintentar al unísono.
+- **Planificación justa contra *Starvation* (`FairTicketScheduler`):** motores multi-inquilino (*multi-tenant*) donde un cliente que lanza consultas pesadas de reporte no debe bloquear ni dejar sin turnos a cientos de peticiones transaccionales cortas.
+- **Prevención de *Race Conditions* lógicas frente a *Data Races*:** diseño de operaciones atómicas de un solo paso (consulta la taxonomía completa de los 6 tipos de *race conditions* en [04 — Concurrencia](../README.md#condiciones-de-carrera-race-conditions-y-sus-tipos)).
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

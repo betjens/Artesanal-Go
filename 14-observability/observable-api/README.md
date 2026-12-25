@@ -16,7 +16,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Plantilla base de observabilidad, health checks y metadatos operativos para microservicios Go contenedorizados (utilizada directamente en [15 — Configuración y despliegue](../../15-configuration-deployment/README.md)).
+- **Auditoría e indexación de logs JSON en producción (`log/slog` + `statusWriter`):** microservicios detrás de colectores de logs donde cada petición emite una línea JSON estructurada con método, ruta, latencia y código HTTP real (`200` implícito o `4xx`/`5xx`).
+- **Correlación segura en bordes públicos (`validTraceID` + `X-Trace-ID`):** gateways y APIs expuestas a internet que reutilizan el identificador de traza del proxy si cumple `[16..64]` caracteres hexadecimales o generan uno criptográfico de 128 bits, bloqueando inyecciones de saltos de línea o cabeceras gigantes.
+- **Scraping de métricas RED/SLO sin dependencias (`/metrics` con `atomic.Uint64`):** exportación de contadores de tráfico y errores en formato texto Prometheus encapsulados por instancia para alertar sobre picos de tasa de error `5xx` sin cerrojos en la ruta crítica.
+- **Verificación post-despliegue y *feature flags* operativos (`/version`, `/healthz`, `/feature`):** pipelines CD y despliegues Kubernetes ([15 — Configuración y despliegue](../../15-configuration-deployment/README.md)) que comprueban la versión inyectada con `-ldflags`, monitorean salud del contenedor y conmutan capacidades (`FEATURE_GREETING`) sin recompilar.
 
 ## 4. Pensamiento arquitectónico, límites y trade-offs
 

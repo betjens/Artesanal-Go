@@ -18,11 +18,11 @@ Master Go's core language constructs to express clean control-flow rules without
 
 - [00 — Foundations](../00-foundations/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Deterministic business rules without deep nesting (early returns, clean loop labels, and expressionless `switch`).
-- Safe validation and truncation of multilingual UTF-8 strings without corrupting multibyte sequences or retaining giant backing buffers.
-- Defining minimal contracts between HTTP handlers, application logic, and data stores.
+- **Flat control flow and safe batch mutation (`control-flow`):** business rule engines using expressionless `switch`, infrastructure client initialization free of `:=` variable shadowing, in-place batch updates via `for i := range`, and clean exits from `for-select` worker loops with loop labels.
+- **Safe multilingual text handling (`strings-runes-utf8`):** enforcing Unicode character (`rune`) limits, truncating text on valid UTF-8 boundaries without corrupting accents or emoji, and detaching short IDs via `strings.Clone` without pinning multi-megabyte buffers on the heap.
+- **Decoupling via minimal consumer contracts (`interfaces`):** defining narrow consumer-owned ports (HTTP handlers -> repositories/external gateways), probing optional capabilities (`http.Flusher`) safely with `comma-ok`, and preventing panics caused by typed-`nil` pointers in error returns.
 
 ## Architectural Thinking
 

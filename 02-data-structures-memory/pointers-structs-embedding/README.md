@@ -19,9 +19,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Árboles, listas enlazadas u opciones de configuración tolerantes a punteros `nil` en lecturas.
-- Estados de dominio (`StatusPending`, `StatusPaid`), niveles de severidad o roles donde el valor cero debe ser explícito.
-- Reutilización de comportamientos transversales o decoración parcial de interfaces (p. ej. `statusWriter` envolviendo `http.ResponseWriter` en [observable-api](../../14-observability/observable-api/README.md)).
+- **Receptores de puntero tolerantes a `nil`:** árboles de expresiones/filtros AST o punteros opcionales de configuración (`*QuotaPolicy`) cuyos métodos de lectura devuelven valores por defecto seguros cuando el receptor es `nil`, eliminando guardas `if policy != nil` repetitivas en los consumidores.
+- **Enumeraciones `iota` seguras ante el valor cero (`Unknown = 0`):** modelado de roles de autorización (`RoleUnknown`, `RoleReader`, `RoleAdmin`) o estados de pago donde una carga JSON incompleta jamás debe escalar privilegios ni aprobar cobros por defecto.
+- **Composición y decoración mediante *struct embedding*:** promoción explícita de metadatos de auditoría (`AuditMeta`) en entidades de dominio o envoltura de `http.ResponseWriter` en un `statusWriter` para capturar códigos HTTP en middlewares (como en [observable-api](../../14-observability/observable-api/README.md)).
+- **Encapsulación privada frente al *embedding* accidental:** declaración de `mu sync.Mutex` o clientes `*sql.DB` como campos privados con nombre dentro de cachés y repositorios concurrentes, impidiendo que consumidores externos invoquen `.Lock()` y provoquen interbloqueos.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

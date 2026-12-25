@@ -19,8 +19,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Constructores de clientes HTTP/RPC, pools de workers y servidores con parámetros opcionales evolutivos.
-- Middlewares de recuperación HTTP (`recoverPanic`) y ejecución aislada de jobs en workers.
+- **Constructores evolutivos con *Functional Options* (`WithTimeout`, `WithMaxRetries`):** clientes HTTP/gRPC internos, pools de workers y servidores que ofrecen valores por defecto seguros, validan invariantes al arrancar y añaden nuevas opciones sin romper llamadas existentes.
+- **Closures diferidos para telemetría y transacciones (`defer func() { ... }()`):** registro del estado final y latencia real de una operación al salir de la función, o ejecución condicional de `tx.Rollback()` leyendo el `err` final en lugar de capturar el valor inicial.
+- **`defer` acotado por función auxiliar en bucles:** procesadores por lotes que abren miles de archivos S3/locales o cuerpos `http.Response.Body`, liberando cada descriptor al terminar cada ítem para evitar agotar el límite `ulimit` (`too many open files`).
+- **Cortafuegos `recover()` en bordes de transporte y colas:** middlewares HTTP (`recoverPanic`) y consumidores de jobs en segundo plano que convierten un `panic` inesperado de un handler defectuoso en un error `500` controlado sin derribar el proceso completo.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

@@ -23,7 +23,13 @@ Following **Book 04 (Ch. 03)** and **Book 06 (#56 and #59)**:
 - **CPU-bound workloads:** no pure CPU algorithm runs faster with 10,000 goroutines than with `GOMAXPROCS` goroutines; piling on thousands of extra goroutines only adds scheduling overhead and degrades CPU cache locality.
 - In [main.go](main.go), `ParallelChunkSum` splits the input slice into `GOMAXPROCS` contiguous chunks and **accumulates into a stack-local `localSum`** before writing `partials[slot]` once, preventing *false sharing* (which occurs when concurrent cores repeatedly execute `partials[slot] += v` on adjacent elements sharing the same 64-byte CPU cache line!).
 
-## 4. Architectural Thinking: Abstraction vs Guarantee
+## 4. Real-World Use Cases
+
+- **High-concurrency HTTP and WebSocket gateways (*I/O-bound* on the *netpoller*):** serving tens of thousands of concurrent connections across a handful of OS threads thanks to non-blocking goroutine (`G`) parking over `M:P`.
+- **In-memory batch analytics and numerical reductions (`ParallelChunkSum`):** slicing large price, telemetry, or feature vectors into `GOMAXPROCS` contiguous chunks using stack-local accumulators to utilize all CPU cores without 64B cache-line *false sharing*.
+- **Right-sizing Go pods on Kubernetes and Linux containers (`GOMAXPROCS`):** matching logical processor count `P` to the container's actual `limits.cpu` quota to prevent Linux *CFS CPU throttling* pauses and artificial $p_{99}$ latency spikes.
+
+## 5. Architectural Thinking: Abstraction vs Guarantee
 
 - **Scheduling order is NOT a language guarantee:** never write code whose correctness relies on which goroutine runs first or on inserting `runtime.Gosched()`. Whenever ordering matters, enforce it explicitly via channels, `WaitGroup`, or mutexes.
 - **`GOMAXPROCS` in containers (*Book 06 Ch. 11*):** ensure `GOMAXPROCS` matches the container's actual CPU quota; over-provisioning `GOMAXPROCS` inside a pod capped at 1 vCPU causes Linux CFS *CPU throttling* and spikes tail latency.

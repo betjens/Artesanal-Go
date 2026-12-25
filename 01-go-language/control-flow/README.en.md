@@ -16,10 +16,12 @@ In [main.go](main.go):
 
 *(Note on Go 1.22+: starting in Go 1.22, each `for` loop iteration creates a fresh loop variable instance, eliminating the classic bug when capturing loop variables in closures or goroutines; however, value copying of `range` elements still applies identically).*
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Multi-threshold classification and validation rules.
-- In-place transformations over slices of structs and clean exits from 2D searches or `for-select` event loops.
+- **Multi-threshold classification (expressionless `switch` and early returns):** readable evaluation of billing tiers, fraud-risk scoring, or SLO alert severities without deeply nested `if / else if` pyramids.
+- **Shadowing-free conditional initialization:** wiring network ports, TLS configs, or database clients across `if/else` environment branches by declaring `var` upfront and assigning with `=`, preventing `:=` inside a block from leaving the outer variable stale.
+- **In-place batch mutation (`for i := range`):** applying surcharges, discounts, or field normalization across slices of thousands of orders or accounts in memory without losing updates to `range`'s temporary value copy.
+- **Clean exits with loop labels (`break label`):** breaking directly out of `for { select { ... } }` event-loop workers when `context.Context` cancels, or short-circuiting nested shard/grid searches on first match.
 
 ## 4. Architectural Thinking and Trade-offs
 

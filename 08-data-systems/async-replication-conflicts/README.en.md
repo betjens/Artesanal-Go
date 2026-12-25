@@ -20,10 +20,11 @@ In [main.go](main.go):
      - If every counter in `b` is `>=` the counter in `a` (and at least one is `>`), then `a` happened causally **before** `b` (`"before"`): `b` can safely overwrite `a` with no data loss.
      - If `a` has some counter greater than `b` **and** `b` has another counter greater than `a`, the edits were **concurrent** (`"concurrent"`): a genuine conflict (*siblings*) exists, which `MergeSiblings` resolves explicitly (shopping-cart-style or CRDT commutative union) instead of silently dropping data.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Scaling reads with asynchronous PostgreSQL/MySQL replicas without breaking the user experience right after a user edits their own data.
-- *Local-first* collaborative applications, offline mobile sync, and multi-region databases.
+- **LSN-gated *Read-Your-Writes* consistency (`ReadConsistent`):** API gateways scaling read traffic across asynchronous PostgreSQL/MySQL replicas while transparently routing a user's post-edit `GET` to the primary whenever a replica's `followerLSN` trails the user's last-write `minLSN` token.
+- **Causal concurrency detection via Version Vectors (`VersionVector`):** geo-distributed multi-leader stores and *offline-first* mobile apps distinguishing valid sequential overwrites (`"before"`) from genuinely concurrent edits (`"concurrent"`) without trusting skewed NTP wall clocks.
+- **Commutative sibling merging over *Last Write Wins*:** e-commerce shopping carts, collaborative lists, and tag sets merging concurrent additions (`MergeSiblings`) deterministically rather than silently dropping items already acknowledged to users.
 
 ## 4. Architectural Thinking: The Danger of *Last Write Wins (LWW)*
 

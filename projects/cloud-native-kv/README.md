@@ -26,6 +26,12 @@ El proyecto combina [log append-only](../../07-data-models-storage/append-log/RE
 - **Doble copia local:** se escribe en `primary` y `replica` (tanto en vivo como al reproducir el WAL) para demostrar lectura de respaldo ante pérdida de la copia primaria en memoria.
 - **Seguridad y operación:** la clave de API se compara en tiempo constante (`subtle.ConstantTimeCompare`), el servidor fija `ReadHeaderTimeout: 5s` y expone `/healthz` y `/metrics` públicos.
 
+## Casos de uso
+
+- **Almacén de flags y configuración de baja latencia:** particionado por hash FNV-1a en memoria para absorber lecturas/escrituras concurrentes de alta frecuencia sin bloquear un único mutex global.
+- **Persistencia ligera en nodos *edge* o *sidecars* (`KV_WAL_PATH`):** reconstrucción exacta del estado en memoria tras reinicios del contenedor reproduciendo el *Write-Ahead Log* JSONL sincronizado con `fsync`.
+- **Servicios internos protegidos máquina a máquina:** autenticación Bearer en tiempo constante combinada con `/healthz` y `/metrics` listos para sondas de Kubernetes.
+
 ## Ejecución
 
 Desde la raíz del repositorio:

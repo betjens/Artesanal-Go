@@ -18,10 +18,12 @@ In [main.go](main.go):
 - **Idempotency (`seenEventIDs`):** processing `"cdc-1"` twice produces the exact same derived state.
 - **Governance and erasure in derived views (`ConsentRegistry` and `EraseSubject`):** rejects events from subjects lacking active consent and lets the system reverse/purge a subject's individual contributions from derived state when they exercise their right to erasure.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- CDC projections (Outbox -> Bus -> Materialized View / OLAP) avoiding *dual writes* between PostgreSQL and search or analytics engines.
-- Usage-based billing, per-minute metrics, and auditing where the actual event timestamp is contractual.
+- **Derived-view synchronization via CDC (eliminating *Dual Writes*):** streaming ordered mutations from a PostgreSQL transactional *Outbox* or WAL into search indexes, Redis caches, and OLAP warehouses without cross-store race inconsistencies.
+- **`EventTime` windowing and *Watermarks* (`AdvanceWatermark`):** per-minute SaaS usage metering, intermittently connected mobile/IoT fleet telemetry, and contractual SLA rollups bucketing delayed events into their true occurrence window while explicitly accounting for stragglers (`lateDropped`).
+- **End-to-end `EventID` idempotency (`seenEventIDs`):** *at-least-once* broker consumers (Kafka, RabbitMQ, SQS) deduplicating redeliveries after network timeouts or consumer rebalances so events are never double-billed or double-counted.
+- **Consent enforcement and right-to-erasure propagation (`ConsentRegistry`, `EraseSubject`):** GDPR/CCPA-compliant analytics pipelines rejecting unconsented tracking events at ingestion and purging/reversing a deleted subject's contributions across downstream materialized views.
 
 ## 4. Architectural Thinking, Boundaries, and Trade-offs
 

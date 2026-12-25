@@ -21,11 +21,13 @@ Understand and implement in pure Go the internal mechanisms of modern storage en
 
 - [02 — Data Structures and Memory](../02-data-structures-memory/README.en.md) and [06 — Performance](../06-performance/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Designing rotated *Write-Ahead Logs* (WAL) with $O(1)$ offset lookups.
-- Making informed choices between log-structured engines (write-intensive) and page-oriented engines (predictable point and range reads), as well as separating transactional OLTP tables from analytical OLAP projections.
-- Zero-downtime evolution of persisted messages during *rolling upgrades*.
+- **Consistent secondary indexing (`model-index`):** user directories and product catalogs resolving unique secondary lookups (`Email -> UserID`, `Slug -> ProductID`) in $O(1)$ while keeping index entries synchronized across renames and deletes.
+- **Append-only journals and segmented WALs (`append-log`, `segmented-commit-log`):** rotated *Write-Ahead Logs* and event-broker partitions pairing length-prefixed `.store` files with fixed-width `.index` offset lookups ($O(1)$ per segment).
+- **Storage engine selection (`lsm-vs-btree`):** *write-heavy* telemetry/event ingestion backed by LSM-Trees (MemTable, SSTables, tombstones, compaction) versus predictable OLTP point/range reads on B-Tree sorted pages.
+- **OLTP vs columnar OLAP separation and percentile SLOs (`oltp-vs-olap-columnar`):** isolating row-oriented transactional stores from dictionary-encoded columnar analytical engines while governing latency via $p_{50} / p_{95} / p_{99}$ percentiles instead of averages.
+- **Zero-downtime *rolling upgrades* (`schema-evolution`):** running `V1` and `V2` services side by side with full *backward* and *forward* schema compatibility, preserving unknown fields across *read-modify-write* cycles.
 
 ## Architectural Thinking
 

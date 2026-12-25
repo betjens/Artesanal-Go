@@ -16,11 +16,12 @@ In [main.go](main.go):
 3. **Pointer leak after shrinking a slice (`shrinkPointerSliceSafe`):** slicing `items = items[:1]` on a `[]*SessionPayload` of capacity 3 leaves backing-array slots `1` and `2` **holding live non-nil pointers** even though they sit beyond `len`, preventing the GC from collecting those structs. Calling the predeclared `clear(items[keep:])` zeroes those trailing elements (`nil`).
 4. **`nil` slice vs empty slice (`encodeIDsJSON`):** `var s []int` (`nil`) allocates no memory and satisfies `len(s) == 0`; `[]int{}` also has zero elements, yet `encoding/json` marshals `nil` as `null` whereas `[]int{}` (or `make([]int, 0)`) marshals as `[]`.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Network and file parsers extracting small metadata headers out of large frames.
-- Queues, pools, and dynamic lists of pointers or pointer-bearing structs in servers that run for weeks without restarting.
-- REST endpoints required to return `[]` rather than `null` when a query matches zero rows (as in [notes-api](../../11-web-development/notes-api/README.en.md)).
+- **Three-index full slice expressions (`s[low:high:max]`):** handing out sub-slice views from an in-memory cache to downstream handlers or plugins, forcing any subsequent `append` to allocate a fresh backing array instead of silently overwriting neighboring cache slots.
+- **Detaching small headers from large buffers (`make` + `copy`):** TCP, Kafka, or WAL frame parsers extracting 4–16 byte routing headers out of 64 KiB read buffers without pinning the entire 64 KiB block on the heap for the lifetime of the daemon.
+- **Zeroing discarded pointer tails with `clear()`:** in-memory job queues, ring buffers, or WebSocket registries (`[]*SessionPayload`) clearing truncated tail slots so the Garbage Collector immediately reclaims closed session payloads.
+- **JSON contract control (`nil` vs empty slice `[]T{}`):** REST collection endpoints (such as [notes-api](../../11-web-development/notes-api/README.en.md)) returning `make([]Note, 0)` so zero-row queries serialize as `[]` rather than `null`, honoring strict frontend and OpenAPI array schemas.
 
 ## 4. Architectural Thinking and Trade-offs
 

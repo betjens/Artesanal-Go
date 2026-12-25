@@ -43,6 +43,12 @@ Outbound Adapters (observability.go + domain.go)
 - [Structured JSON Logging and Prometheus Metrics](../../14-observability/observable-api/README.en.md)
 - [W3C Traceparent Parent-Child Spans and expvar](../../14-observability/tracing-expvar/README.en.md)
 
+## Real-World Use Cases
+
+- **Mission-critical inventory, order, and booking microservices (Hexagonal + 3 Pillars):** keeping domain rules 100% pure and unit-testable in microseconds while adapters inject correlated JSON logs, Prometheus/`expvar` counters, and parent-child spans.
+- **Kubernetes deployments immune to restart storms (`/livez` vs `/readyz`):** removing pods from Service load balancing during database outages (`/readyz -> 503`) without causing kubelet to kill and restart healthy processes (`/livez -> 200`).
+- **Traffic-surge survival (`503` Load Shedding + `Retry-After`):** capping concurrent in-flight business requests to preserve tail latency while keeping operational endpoints (`/metrics`, `/traces`) responsive.
+
 ## Running Locally
 
 From the repository root:

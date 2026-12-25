@@ -19,8 +19,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Eventos persistidos en logs append-only o colas donde mensajes de hace un año conviven con mensajes recién publicados.
-- Despliegues *zero-downtime* de microservicios y clientes móviles que tardan semanas en actualizarse.
+- **Compatibilidad hacia atrás (*Backward Compatibility*, `V2` lee `V1`):** consumidores de facturación o auditoría que reprocesan eventos históricos de hace meses desde un commit log o data lake aplicando valores predeterminados seguros (`Currency = "USD"`) cuando faltan campos nuevos.
+- **Compatibilidad hacia adelante en *rolling upgrades* (`V1` tolera `V2`):** despliegues graduales en Kubernetes o clientes móviles de actualización lenta que siguen consumiendo mensajes producidos por pods `V2` recién desplegados sin estrellarse por `DisallowUnknownFields`.
+- **Preservación de campos desconocidos en ciclos *Read-Modify-Write* (`json.RawMessage`):** workers `V1` que leen un documento escrito por `V2`, actualizan un atributo propio y guardan de vuelta el registro reinyectando los campos no reconocidos para no amputar silenciosamente datos de la nueva versión.
 
 ## 4. Pensamiento arquitectónico: Frontera externa vs Almacenamiento interno
 

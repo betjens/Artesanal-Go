@@ -17,14 +17,20 @@ En [domain.go](domain.go) y [adapters.go](adapters.go):
 - **Adaptadores Salientes (*Outbound Adapters*, `MemoryOrderRepository` y `FakePaymentCharger`):**
   - Implementan implícitamente las interfaces del dominio y traducen fallos externos al vocabulario del dominio (`ErrPaymentDeclined`).
 
-## 3. Pensamiento arquitectónico: Hexagonal pragmática vs Sobre-ingeniería
+## 3. Casos de uso
+
+- **Núcleo de dominio puro y verificable sin red (`OrderService.PlaceOrder` en `domain.go`):** motores de órdenes, suscripciones o riesgo financiero cuyas reglas e invariantes de negocio (`ErrInvalidOrder`, `ErrPaymentDeclined`) dependen únicamente de `context` y `errors`, ejecutando miles de casos de prueba unitarios en milisegundos.
+- **Múltiples adaptadores entrantes sobre el mismo caso de uso (*Inbound Adapters* HTTP / CLI / gRPC):** servicios donde una API REST pública (`NewHTTPOrderAdapter` traduciendo errores de dominio a `400`/`402`/`201`), un endpoint interno gRPC y un comando batch de reconciliación CLI invocan exactamente el mismo `OrderService` sin duplicar lógica.
+- **Puertos salientes intercambiables (*Outbound Ports* `OrderRepository` y `PaymentCharger`):** migración transparente entre pasarelas de cobro externas (ej. Stripe -> Adyen) o motores de base de datos, utilizando adaptadores en memoria (`MemoryOrderRepository`, `FakePaymentCharger`) para simular rechazos de tarjeta y fallos en CI sin tocar cuentas reales.
+
+## 4. Pensamiento arquitectónico: Hexagonal pragmática vs Sobre-ingeniería
 
 > **Principio de diseño de la guía:** *"Se evita crear capas sin una necesidad demostrable."*
 
 - En Go **no necesitas crear 8 subcarpetas vacías** (`domain/entities`, `domain/ports/in`, `domain/ports/out`, `application/dto/mappers`...) para un servicio pequeño de 300 líneas: la separación limpia entre `domain.go` y `adapters.go` (o `internal/orders` + `internal/postgres`) logra el 100 % de inversión de dependencias sin burocracia estilo Java empresarial.
 - Un endpoint CRUD trivial que solo copia filas JSON a una tabla sin reglas de negocio apenas gana con capas hexagonales; reserva esta separación cuando el dominio coordine reglas reales y múltiples integraciones externas (pagos, inventario, notificaciones).
 
-## 4. Incorrecto vs Correcto (*Bad vs Good*)
+## 5. Incorrecto vs Correcto (*Bad vs Good*)
 
 ```go
 // INCORRECTO: pasar `*http.Request` o devolver códigos HTTP `402` desde el método del dominio,
@@ -34,7 +40,7 @@ En [domain.go](domain.go) y [adapters.go](adapters.go):
 // el adaptador HTTP mapea `errors.Is(err, ErrPaymentDeclined)` -> `http.StatusPaymentRequired`.
 ```
 
-## 5. Ejecución y pruebas
+## 6. Ejecución y pruebas
 
 Desde la raíz del repositorio:
 
@@ -43,7 +49,7 @@ go run ./13-resilience-scalability/hexagonal-service
 go test -v -cover ./13-resilience-scalability/hexagonal-service
 ```
 
-## 6. Relacionado y referencias bibliográficas
+## 7. Relacionado y referencias bibliográficas
 
 - **Prerrequisito:** [Interfaces](../../01-go-language/interfaces/README.md) y [Tipos definidos y error wrapping](../../03-types-functions-errors/typed-errors/README.md).
 - **Libros de referencia ([catálogo](../../references/books.md)):**

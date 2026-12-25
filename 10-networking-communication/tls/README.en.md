@@ -16,9 +16,11 @@ In [main_test.go](main_test.go), the entire PKI flow is built **in memory with `
 3. **Server mTLS policy:** `ClientAuth: tls.RequireAndVerifyClientCert`, `ClientCAs: trustedCA`, and `MinVersion: tls.VersionTLS12`.
 4. **Strict client policy:** `RootCAs: trustedCA`, `Certificates: [clientCertificate]`, and `ServerName: "localhost"`.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Machine-to-machine authentication across internal microservices (*Zero Trust*), infrastructure agents, and privileged RPC/HTTP clients.
+- **Machine-to-machine mutual authentication (*mTLS* with `RequireAndVerifyClientCert`):** internal links connecting payment microservices, remote telemetry agents, and control planes where both peers cryptographically validate certificates against explicit `RootCAs`/`ClientCAs` pools.
+- **Purpose-scoped X.509 certificates and SAN validation (`ExtKeyUsage` + `DNSNames`):** corporate PKI setups issuing distinct server (`ExtKeyUsageServerAuth`) and client (`ExtKeyUsageClientAuth`) leaf certificates so a compromised client certificate can never impersonate a TLS server.
+- **Ephemeral in-memory PKI for hermetic CI tests (`crypto/ecdsa` + `crypto/x509`):** integration test suites exercising real TLS 1.2+/1.3 handshakes and untrusted-client rejections without shelling out to `openssl`, committing `.key` files to Git, or suffering from expired static fixtures.
 
 ## 4. Architectural Thinking and Trade-offs
 

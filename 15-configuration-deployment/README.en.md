@@ -19,10 +19,12 @@ Package, configure, and verify Go services following *Twelve-Factor* principles 
 
 - [14 — Observability (`observable-api`)](../14-observability/observable-api/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Deploying self-contained Go binaries with minimal attack surface (no shell or OS packages inside the container).
-- Fast development and CI validation of the contract connecting environment variables, `/healthz`, `/version`, `/feature` endpoints, and reverse-proxy headers.
+- **Minimal unprivileged production container images (multi-stage `FROM scratch` `Dockerfile`):** static Go binaries (`CGO_ENABLED=0`) stamped with `-ldflags` build versions running as `USER 65532:65532` with no shell, package manager, or extraneous OS attack surface.
+- **Hardened *Twelve-Factor* Kubernetes workloads (`kubernetes.yaml`):** cluster deployments wiring runtime configuration via `ConfigMap`, enforcing restrictive `securityContext` policies (`runAsNonRoot`, read-only root filesystem), and binding `readinessProbe`/`livenessProbe` checks to `/healthz`.
+- **Edge reverse-proxy forwarding and trace injection (`nginx.conf`):** Nginx ingress proxies fronting Go services while preserving client context (`Host`, `X-Forwarded-For`, `X-Forwarded-Proto`) and injecting `X-Trace-ID` correlation headers upstream.
+- **Daemon-free CI verification of deployment contracts (`internal/platformfake`):** fast integration tests (`FakeDaemon`, `FakeKubernetes`, `FakeNginx`) compiling the real Go binary and asserting Dockerfile hardening rules, env wiring, HTTP probes, and proxy headers on runners without Docker, Kubernetes, or Nginx installed.
 
 ## Architectural Thinking
 

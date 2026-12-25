@@ -21,6 +21,12 @@ En [api.go](api.go), `POST /emails` valida la carga útil y devuelve `202 Accept
 - **Dead-Letter Queue con capacidad fija:** la DLQ conserva como máximo una ventana acotada (por defecto 64 elementos, descartando el más antiguo al llenarse) para impedir fugas de memoria durante caídas prolongadas del proveedor de correo.
 - **Observabilidad integrada:** `GET /metrics` expone contadores de trabajos aceptados, entregados, reintentados y fallidos, mientras `GET /dead-letters` devuelve una instantánea JSON segura para inspección operativa.
 
+## Casos de uso
+
+- **Desacoplamiento de envíos transaccionales en flujos HTTP críticos (`202 Accepted`):** responder en pocos milisegundos al registro o compra de un usuario delegando el envío de correo o webhook a un *worker pool* en segundo plano.
+- **Protección contra picos de tráfico (*Backpressure* `503`):** rechazar carga excedente de forma inmediata cuando la cola acotada se llena, evitando agotar la RAM del proceso durante caídas del proveedor SMTP.
+- **Tolerancia a fallos y auditoría operativa (Reintentos + `/dead-letters`):** absorber microcortes transitorios con hasta 3 intentos y aislar mensajes permanentemente fallidos en una *Dead-Letter Queue* acotada para inspección y reprocesamiento.
+
 ## Ejecución
 
 Desde la raíz del repositorio:

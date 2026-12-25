@@ -1,8 +1,9 @@
-# Artesanal Go
-
-> 🌐 **Language / Idioma:** [Español](README.md) | **English**
-
-> **Learn it. Implement it. Understand it. Run it. Reuse it.**
+<div align="center">
+  <img src="./logo.png" alt="Artesanal Go" width="260">
+  <h1>Artesanal Go</h1>
+  <p><strong>Learn it. Implement it. Understand it. Run it. Reuse it.</strong></p>
+  <p>🌐 <strong>Language / Idioma:</strong> <a href="README.md">Español</a> | <strong>English</strong></p>
+</div>
 
 Bilingual technical repository and hands-on software/backend engineering guide built with **Go 1.27**. It distills nine foundational books covering the Go language, concurrency, performance engineering, web architecture, cloud-native services, and data-intensive systems into **clear architectural explanations, standalone executable packages, deterministic tests, and integrated systems**.
 
@@ -15,6 +16,12 @@ Artesanal Go is organized **by engineering domain rather than by book**. Every u
 - **Go as the sole implementation language:** all domain logic, data structures, concurrency patterns, services, simulations, and tests are written in Go with bilingual **Spanish and English** code comments.
 - **Internal mechanics and architectural judgment:** every concept explains what problem it solves, how it works under the hood, when to apply it, when to avoid it, and its engineering trade-offs.
 - **100% self-contained local execution:** no core learning path requires cloud accounts, external database servers, container daemons, or third-party credentials.
+
+### Real-World Use Cases
+
+- **Backend team onboarding and Go engineering standards:** executable reference for aligning teams on idiomatic Go 1.27, structured error handling, leak-free concurrency, `context.Context` propagation, deterministic non-flaky tests, and zero-global-state architecture.
+- **REST, gRPC, and Cloud-Native microservice blueprints:** pure standard-library reference implementations for authentication/authorization (PBKDF2, JWT, SHA-256 tokens, mTLS + ACL), optimistic concurrency control (`409`), resilience (retries, circuit breakers, load shedding, `/livez` vs `/readyz`), and observability (`slog`, Prometheus, `expvar`, W3C `traceparent`).
+- **Performance engineering and storage/distributed internals:** reproducible lab for diagnosing memory/goroutine leaks, cutting heap allocations with the *Three Rs* and `pprof`, and prototyping append-only logs, LSM-Trees, B-Trees, MVCC, replication, and Raft-style consensus.
 
 ---
 

@@ -18,10 +18,12 @@ Following **Book 09 (*Let's Go Further*, Ch. 1–6 and Ch. 9)**, a production RE
   - `//go:embed migrations/*.sql` bundles `0001_create_notes` and `0002_add_notes_version` (`up` and `down`).
   - `MigrateUp` and `MigrateDownLast` operate against the `sqlMigrationExecutor` interface, verifying lexicographical order, idempotency, and rollback against `fakeSQLMigrationTarget` without requiring an external SQL server.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Collaboratively edited resources accessed by multiple REST/SPA clients where blind `PUT` overwrites would silently discard another user's edits.
-- Reproducible SQL schema evolution versioned directly inside the Go binary.
+- **Unambiguous partial updates in profile, ticket, or document APIs (`PATCH` with `*string`):** SPA and mobile endpoints allowing callers to modify just one field (`{"title":"Updated"}`) or intentionally clear an optional field (`{"body":""}`) without clobbering untouched attributes.
+- **Collaborative editing immune to *lost updates* (*Optimistic Concurrency Control* -> `409 Conflict`):** inventory back-offices, wikis, or CRMs where concurrent operators edit the same record and `expected_version` blocks stale writes from silently overwriting a teammate's save.
+- **Filtered, allowlist-sorted, and paginated listings (`X-Total-Count`):** data-grid endpoints serving bounded pages (`q`, `sort`, `order`, `limit`, `offset`) while preventing SQL injection in dynamic `ORDER BY` clauses.
+- **Binary-embedded SQL schema migrations and zero-downtime restarts (`//go:embed` + *graceful shutdown*):** containerized rollouts that apply or roll back numbered SQL migrations (`0001`, `0002`) idempotently and drain in-flight HTTP requests cleanly upon `SIGINT`/`SIGTERM`.
 
 ## 4. Architectural Thinking, Fake vs Real PostgreSQL, and Trade-offs
 

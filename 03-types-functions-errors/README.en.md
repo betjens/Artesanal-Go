@@ -19,11 +19,12 @@ Model domain invariants and expressive APIs in Go through defined types, rich er
 
 - [01 — Go Language](../01-go-language/README.en.md) and [02 — Data Structures and Memory](../02-data-structures-memory/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Aggregated validation of domain entities and clean error translation into HTTP/RPC transport layers without leaking internal details.
-- Extensible client and server constructors using *Functional Options* alongside deterministic resource cleanup via `defer`.
-- Compile-time type-safe reusable containers and algorithms (`Set[T comparable]`, `Filter[T any]`, `~` underlying-type numeric constraints).
+- **Rich error trees and domain types (`typed-errors`):** aggregated REST payload validation via `errors.Join`, clean HTTP/gRPC status translation using `errors.Is` / `errors.As`, and lossless capture of deferred `Close()` flush errors.
+- **Extensible constructors and resource lifecycles (`functions-closures-defer`):** SDK clients configured via *Functional Options*, per-item function-scoped `defer` cleanup in batch file processors, and `recover()` crash bulkheads at HTTP/worker boundaries.
+- **Compile-time verified containers and algorithms (`generics`):** `Set[T comparable]` collections, typed in-memory caches, and numeric aggregators operating directly on defined domain types (`~int64`, `Cents`) with zero `reflect` overhead.
+- **Memory layout audits and low-level boundaries (`reflection-unsafe-notes`):** defensive *struct tag* inspection in infrastructure codecs, RAM compaction of multi-million-record caches via struct alignment (`unsafe.Sizeof`), and strict `cgo` isolation.
 
 ## Architectural Thinking
 

@@ -1,8 +1,9 @@
-# Artesanal Go
-
-> 🌐 **Idioma / Language:** **Español** | [English](README.en.md)
-
-> **Learn it. Implement it. Understand it. Run it. Reuse it.**
+<div align="center">
+  <img src="./logo.png" alt="Artesanal Go" width="260">
+  <h1>Artesanal Go</h1>
+  <p><strong>Learn it. Implement it. Understand it. Run it. Reuse it.</strong></p>
+  <p>🌐 <strong>Idioma / Language:</strong> <strong>Español</strong> | <a href="README.en.md">English</a></p>
+</div>
 
 Repositorio técnico y guía práctica bilingüe de ingeniería de software y backend con **Go 1.27**. Transforma el conocimiento de nueve libros de referencia sobre el lenguaje Go, concurrencia, rendimiento, arquitectura web, servicios cloud native y sistemas intensivos en datos en **explicaciones conceptuales, implementaciones ejecutables independientes, pruebas reproducibles y proyectos integrados**.
 
@@ -15,6 +16,12 @@ Artesanal Go se organiza **por dominio técnico, no por libro**. Cada unidad ens
 - **Go como lenguaje único de implementación:** toda la lógica de dominio, estructuras de datos, concurrencia, servicios, simulaciones y pruebas está escrita en Go con comentarios explicativos en **Español e Inglés**.
 - **Mecanismos internos y criterio arquitectónico:** cada concepto explica qué problema resuelve, cómo funciona bajo el capó, cuándo usarlo, cuándo evitarlo y sus *trade-offs*.
 - **Ejecución local 100 % autónoma:** ningún recorrido principal exige cuentas cloud, bases de datos instaladas, daemons de contenedores ni credenciales externas.
+
+### Casos de uso
+
+- **Onboarding y estandarización de equipos Backend en Go:** referencia ejecutable para alinear convenciones idiomáticas de Go 1.27, manejo de errores, concurrencia segura, `context.Context`, pruebas deterministas sin *flakiness* y diseño libre de estado global.
+- **Diseño de APIs REST, gRPC y microservicios Cloud Native:** plantillas de referencia en biblioteca estándar para autenticación/autorización (PBKDF2, JWT, tokens SHA-256, mTLS + ACL), control de concurrencia optimista (`409`), resiliencia (retry, circuit breaker, load shedding, `/livez` vs `/readyz`) y observabilidad (`slog`, Prometheus, `expvar`, W3C `traceparent`).
+- **Ingeniería de rendimiento y motores de datos:** banco de pruebas reproducible para diagnosticar fugas de memoria/goroutines, optimizar asignaciones con *Three Rs* y `pprof`, y comprender motores append-only, LSM-Tree, B-Tree, MVCC, replicación y consenso tipo Raft.
 
 ---
 

@@ -19,8 +19,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Cachés distribuidas, routers de particiones sin estado maestro y almacenamiento clave-valor elástico.
-- Contadores de eventos masivos (vistas, votos, inventario promocional *flash-sale*) concentrados en pocos IDs.
+- **Escalado elástico de cachés y nodos con estado (`ConsistentHashRing`):** clústeres de caché distribuida (estilo Memcached/`groupcache`), almacenamiento clave-valor y enrutadores de actores WebSocket que añaden o retiran nodos migrando solo $\approx 1/N$ de las claves en vez de provocar un `80 %` de *cache misses* simultáneos (`mod N`).
+- **Equilibrio uniforme mediante nodos virtuales (`vnodes`):** reparto homogéneo del anillo entre servidores físicos y dispersión equitativa de la carga de un nodo caído entre todos sus vecinos en lugar de saturar a uno solo.
+- **Mitigación de *Hotspots* / *Celebrity Keys* (`HotKeySplitter`):** división determinista con sufijos (`#0..#3`) para contadores de publicaciones virales, votaciones en directo o SKUs en ofertas relámpago (*flash sales*) cuyas escrituras saturarían una única partición física.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

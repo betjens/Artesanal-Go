@@ -12,10 +12,11 @@ Every executable binary in Go begins in a package declared as `package main` con
 - **Separating bootstrap from logic:** in [main.go](main.go), the `greeting()` function encapsulates the verifiable rule while `main()` simply writes to standard output (`fmt.Println`), allowing `go test` to verify logic without spawning subprocesses.
 - **Process termination:** when `main()` returns, the process exits immediately (without waiting for unsynchronized background goroutines).
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Command-line binaries (CLIs), HTTP server daemons, and background workers (typically organized under `cmd/<name>/main.go` in larger systems).
-- Standalone runnable examples within a multi-module or multi-package repository.
+- **Multi-binary entry points (`package main`):** structuring `cmd/api/main.go`, `cmd/worker/main.go`, and `cmd/migrator/main.go` inside a single Go module that shares domain packages under `internal/`.
+- **Separating bootstrap I/O from testable execution:** delegating from `main()` to pure functions or a `run(ctx, stdout, env) error` entry helper so `go test` verifies startup behavior in memory without spawning subprocesses.
+- **Clean process exit without premature `os.Exit`:** returning normally from `main()` after draining HTTP connections or log buffers so every registered `defer` cleanup runs before process termination.
 
 ## 4. Architectural Thinking and Trade-offs
 

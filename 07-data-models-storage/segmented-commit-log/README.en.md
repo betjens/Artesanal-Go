@@ -14,9 +14,11 @@ In [main.go](main.go):
    - To read `offset`, we compute `relIndex = (offset - baseOffset) * 12` and perform a single direct `ReadAt` into `.index` to obtain the exact byte position in `.store` (**zero sequential scanning**).
 3. **Automatic segment rotation:** when `active.storeBytes + needed > maxSegmentBytes`, `CommitLog.Append` opens a fresh `<nextOffset>.store` / `<nextOffset>.index` pair. Older segments become immutable (ready for retention policies or compaction), and `Read` locates the target segment via binary search (`sort.Search`) in $O(\log S)$ where $S$ is the segment count.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Durable storage for event brokers, state-machine replication logs (Raft), and *Write-Ahead Logs* supporting random access by sequence number (LSN / offset).
+- **Length-prefixed binary `.store` files:** message-broker partitions (Kafka/NATS JetStream style) and consensus replication logs (Raft) persisting arbitrary Protobuf or binary payloads safely without fragile newline delimiters.
+- **$O(1)$ random offset lookups via fixed-width 12-byte `.index` files:** lagging consumers and follower replicas resuming playback at their exact committed `offset` / `LSN` with a single `ReadAt` seek rather than scanning gigabytes from byte zero.
+- **Automatic segment rotation and $O(\log S)$ segment lookup:** enforcing disk-quota and TTL retention policies instantaneously by unlinking closed, immutable `.store`/`.index` segment pairs without stalling sequential writes to the active segment.
 
 ## 4. Architectural Thinking, Boundaries, and Trade-offs
 

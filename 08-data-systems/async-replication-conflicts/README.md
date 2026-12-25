@@ -22,8 +22,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Escalamiento de lecturas con réplicas PostgreSQL/MySQL asíncronas sin romper la experiencia del usuario que acaba de editar sus propios datos.
-- Aplicaciones colaborativas *local-first*, sincronización offline móvil y bases multi-región.
+- **Consistencia *Read-Your-Writes* guiada por LSN (`ReadConsistent`):** pasarelas API que leen de réplicas PostgreSQL/MySQL asíncronas para escalar tráfico, pero redirigen automáticamente al nodo primario si el `followerLSN` de la réplica aún no alcanzó el `minLSN` guardado en la sesión del usuario tras editar su perfil.
+- **Detección causal de conflictos con Vectores de Versión (`VersionVector`):** bases multi-líder geodistribuidas y aplicaciones móviles *offline-first* que distinguen sobrescrituras secuenciales válidas (`"before"`) de ediciones genuinamente concurrentes (`"concurrent"`) sin depender de relojes físicos NTP desincronizados.
+- **Fusión conmutativa de *siblings* frente a *Last Write Wins*:** carritos de compra de e-commerce, listas colaborativas o conjuntos de etiquetas que unen adiciones concurrentes (`MergeSiblings`) en lugar de descartar silenciosamente artículos ya confirmados al cliente.
 
 ## 4. Pensamiento arquitectónico: el peligro de *Last Write Wins (LWW)*
 

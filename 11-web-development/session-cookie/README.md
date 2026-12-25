@@ -19,7 +19,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Aplicaciones web tradicionales y portales donde se requiere revocación instantánea de sesiones en el servidor.
+- **Autenticación con estado en aplicaciones web del mismo dominio (`crypto/rand` 256 bits):** portales bancarios, paneles SaaS y back-offices donde el navegador solo recibe un identificador opaco imposible de enumerar mientras los permisos y metadatos residen seguros en el servidor.
+- **Mitigación de robo de sesión en navegadores (`HttpOnly` + `SameSite=Lax` + `Secure`):** protección frente a lectura del identificador desde scripts inyectados (`document.cookie`), envío cruzado accidental en terceros y exposición en texto plano cuando se fuerza HTTPS en producción (`COOKIE_SECURE=true`).
+- **Revocación inmediata e invalidación doble (`DELETE /session` + `MaxAge: -1`):** cierre forzoso de sesiones activas al cambiar contraseña, revocar un empleado o cerrar sesión, purgando el estado en servidor y ordenando al navegador borrar la cookie simultáneamente.
 
 ## 4. Pensamiento arquitectónico, límites y trade-offs
 

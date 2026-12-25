@@ -16,6 +16,13 @@ In [main.go](main.go) and [main_test.go](main_test.go):
 - **Reduce + Reuse (`SummarizeLogsStreaming`):** reads incrementally with `bufio.Scanner` backed by a preallocated `scratchBuf` and inspects `scanner.Bytes()` directly (parsing HTTP status codes and byte counts in ASCII without converting to `string`). It performs **`0 allocs/op` (`0 B/op`)** with identical functional equivalence verified by tests.
 - **Recycle (`SummaryFormatter` with `sync.Pool`):** acquires a temporary `*bytes.Buffer` via `pool.Get()`, mandatorily clears it with `buf.Reset()`, writes using `strconv.AppendInt` over a stack-local `[20]byte` array, copies out the decoupled final result, and returns the buffer to the pool **only if `buf.Cap() <= 16 KiB`**.
 
+## Real-World Use Cases
+
+- **Reduce (*streaming* over `[]byte` without `io.ReadAll` or `string` conversions):** log-shipping agents, NDJSON/CSV ETL pipelines, and multipart upload processors handling multi-gigabyte streams in constant RAM with `0 allocs/op` per record.
+- **Reuse (per-worker `scratchBuf[:0]` scratch buffers):** long-lived Kafka partition consumers, TCP frame readers, and WAL scanners reusing a single preallocated working buffer across millions of consecutive messages.
+- **Recycle (cap-bounded `sync.Pool` with mandatory `Reset()`):** high-concurrency HTTP JSON response encoders, `gzip` compression middlewares, and HTML/template renderers pooling short-lived `*bytes.Buffer` instances while evicting outlier `> 16 KiB` buffers to prevent heap-pinning leaks.
+- **Differential heap profiling (`pprof -diff_base`):** quantitative before-vs-after engineering verification proving exact `-alloc_space` reductions prior to merging low-level optimizations into production hot paths.
+
 ## 3. Critical `sync.Pool` Rules
 
 > **Fundamental warning:** `sync.Pool` **is NOT a persistent cache, NOT a connection pool, and offers NO guarantee of reuse**.

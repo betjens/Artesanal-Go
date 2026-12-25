@@ -17,10 +17,11 @@ In [main.go](main.go):
    - Neither `mod N` nor *Consistent Hashing* alone stops **a single viral key** (`"viral-post-99"` receiving 100,000 writes/sec) from landing on a single partition.
    - Appending a bounded deterministic suffix (`#0` through `#3`) spreads writes across 4 distinct partitions, trading off a fan-out read that sums all 4 subkeys (`ReadTotal`).
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Distributed caches, masterless partition routers, and elastic key-value stores.
-- High-volume event counters (views, votes, *flash-sale* promotional inventory) concentrated on a small set of IDs.
+- **Elastic scaling of distributed caches and stateful routers (`ConsistentHashRing`):** distributed in-memory cache pools (Memcached/`groupcache` style), key-value clusters, and WebSocket session routers adding or draining nodes while migrating only $\approx 1/N$ of keys instead of triggering an `80%` `mod N` cache-miss stampede.
+- **Uniform ring balance via virtual nodes (`vnodes`):** smoothing arc-size variance across physical hosts and spreading a failed node's traffic evenly across all surviving peers rather than overwhelming a single neighbor.
+- ***Hotspot* / *Celebrity Key* splitting (`HotKeySplitter`):** deterministic key salting (`#0..#3`) for viral post counters, live-event voting, or *flash-sale* inventory SKUs whose concentrated write rate would otherwise saturate a single partition.
 
 ## 4. Architectural Thinking and Trade-offs
 

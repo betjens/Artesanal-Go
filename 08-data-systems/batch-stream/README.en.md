@@ -16,10 +16,11 @@ In [main.go](main.go):
 - `streamEvents` publishes events onto a `<-chan Event` channel from a producer goroutine and closes it (`defer close(stream)`) upon completion; `processStream` consumes incrementally via `for event := range events`.
 - **Determinism of derived state:** given the same ordered sequence of deterministic events, both engines converge to the exact same final state (`orders: batch=5 stream=5`).
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- **Batch:** nightly accounting closes, historical reporting, full index rebuilds, or bulk migrations.
-- **Stream:** near-real-time anomaly detection, operational counters, CQRS projections, and reactive pipelines.
+- **Bounded Batch processing (`processBatch`):** nightly financial settlements, historical backfills after fixing a fee calculation rule, and full search-index rebuilds from the immutable event archive.
+- **Continuous Stream processing (`<-chan Event` closed by the owning producer):** real-time fraud-velocity counters, live operational dashboards, and millisecond-latency CQRS read-model projections.
+- **Cross-paradigm convergence auditing (Batch == Stream):** reconciliation jobs periodically comparing live streaming materialized totals against a deterministic batch replay over the same event range to detect drift.
 
 ## 4. Architectural Thinking, Boundaries, and Trade-offs
 

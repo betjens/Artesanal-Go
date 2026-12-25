@@ -13,10 +13,12 @@ In [main.go](main.go) and [main_test.go](main_test.go):
 - **Property-based fuzzing (`FuzzNormalizeLabel`):** instead of guessing every odd UTF-8 sequence or whitespace combination by hand, the fuzz engine mutates seed inputs (`f.Add`) guided by code-coverage instrumentation and asserts a **mathematical invariant**: idempotence (`normalizeLabel(normalizeLabel(x)) == normalizeLabel(x)`).
 - **Benchmark (`BenchmarkNormalizeLabel`):** the testing runtime dynamically scales `b.N` until timing stabilizes and reports `ns/op`, `B/op`, and `allocs/op`.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Validation, sanitization, serialization, and parsing functions exposed to arbitrary user input (prime candidates for fuzzing).
-- Continuous local and CI verification pipelines (`gofmt`, `go vet`, `go test -race -cover`).
+- **Decision tables with isolated subtests (`t.Run`):** systematic verification of slug/label normalizers, pricing calculators, and state transitions with single-case targeting via `go test -run TestX/case`.
+- **Invariant fuzzing on untrusted inputs (`f.Fuzz`):** asserting idempotence and crash-freedom across user-text sanitizers, HTTP header parsers, and binary wire decoders exposed to public traffic.
+- **Allocation budgets via microbenchmarks (`-benchmem`):** tracking `ns/op`, `B/op`, and `allocs/op` on hot library helpers to catch unintended heap escapes before merging pull requests.
+- **Automated CI quality gates (`gofmt`, `go vet`, `go test -race -cover`):** blocking formatting drift, suspicious constructs, and concurrent data races automatically on every continuous-integration run.
 
 ## 4. Architectural Thinking and Trade-offs
 

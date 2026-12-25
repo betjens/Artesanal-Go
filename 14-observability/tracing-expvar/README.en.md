@@ -19,10 +19,11 @@ In [main.go](main.go):
    - Uses `expvar.Int` (total requests), `expvar.Map` (concurrency-safe breakdown by HTTP status code `"200"`, `"404"`, `"500"`), and `expvar.Func` (live `runtime.NumGoroutine()`).
    - Instantiating `new(expvar.Int)` and `new(expvar.Map).Init()` per server instance instead of `expvar.NewInt("global_name")` avoids duplicate-registration panics during parallel tests.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Diagnosing bottlenecks across nested calls (API Gateway -> Service -> Repository -> Outbound HTTP client using `InjectTraceparent`).
-- Lightweight JSON inspection of internal counters and Go runtime stats on private admin endpoints.
+- **Pinpointing p99 latency bottlenecks across services and storage (W3C `traceparent`):** critical paths like `/checkout` parsing an upstream gateway's `traceparent`, spawning child spans (`db.load_cart`) from `r.Context()`, and propagating headers downstream via `InjectTraceparent` to isolate slow hops.
+- **Collector-free CI verification of tracing instrumentation (`FakeTraceCollector`):** asserting in unit tests that handlers and repositories preserve exact `TraceID` and `ParentSpanID` hierarchies without spinning up Jaeger or OpenTelemetry Collector containers.
+- **Live runtime and HTTP status diagnostics on private admin ports (encapsulated `ExpvarStats`):** internal diagnostic endpoints serving JSON breakdowns by HTTP status code (`expvar.Map`) alongside live `runtime.NumGoroutine()` readings to spot goroutine leaks without global registry panics in parallel tests.
 
 ## 4. Architectural Thinking and Operational Security
 

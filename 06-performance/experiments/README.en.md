@@ -21,9 +21,12 @@ In [main.go](main.go) and [benchmark_test.go](benchmark_test.go) ($n$ = number o
    - Benchmarks assign their results to package-level global variables (`benchmarkBool`, `benchmarkString`, `benchmarkTotal`) to prevent the compiler from optimizing away calls whose return values go unobserved.
    - `makePointValue` vs `makePointPointer` lets you verify with `-gcflags=-m` when a value stays on the stack versus when it escapes to the heap.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Evidence-guided optimization of serializers, in-memory aggregators, local search engines, and matrix or numerical processing.
+- **Size-aware selection between zero-alloc $O(n^2)$ and $O(n)$ `map` sets:** using zero-allocation linear scans on small HTTP header lists or JWT claims ($n \le 16$) while switching to `map[ID]struct{}` sets when deduplicating batches of thousands of ingestion events.
+- **Preallocated string assembly (`strings.Builder` + `Grow`):** building dynamic SQL `IN (...)` clauses, Prometheus text-exposition payloads, or CSV/NDJSON exports in a single heap allocation.
+- **Spatial locality in CPU caches (contiguous row-major traversal):** aggregating time-series windows, ML feature matrices, or image buffers sequentially so hardware prefetchers utilize full 64-byte cache lines instead of stalling on cache misses.
+- **Profiling with `pprof` and Escape Analysis (`-gcflags=-m`):** designing value-semantic helpers and request structs that stay on the goroutine stack in high-RPS services, cutting Garbage Collector scan CPU and tail latency.
 
 ## 4. Architectural Thinking and Trade-offs
 

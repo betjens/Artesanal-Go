@@ -16,8 +16,10 @@ En [main.go](main.go) y [main_test.go](main_test.go):
 
 ## 3. Casos de uso
 
-- APIs de pagos, creación de órdenes y webhooks sujetos a reintentos del cliente.
-- Clientes HTTP/RPC hacia proveedores externos o réplicas de lectura.
+- **Deduplicación de cobros y órdenes ante reintentos de red (`POST /payments` + `Idempotency-Key`):** APIs de checkout y recepción de webhooks donde un corte de conexión tras procesar el cargo devuelve la respuesta original cacheada (`200 OK` + `Idempotency-Replayed: true`) en lugar de cobrar dos veces al cliente.
+- **Reintentos acotados con retroceso exponencial cancelable (`retry` + `time.NewTimer`):** clientes HTTP/RPC internos que absorben parpadeos breves (`503`, resets TCP) abortando de inmediato y liberando timers en cuanto vence el `context.Context` de la petición entrante.
+- **Corte rápido de fallos en cascada (`circuitBreaker` determinista):** llamadas hacia pasarelas externas de antifraude, correo o KYC que al acumular fallos consecutivos abren el circuito (`errCircuitOpen`) para no agotar el pool de goroutines esperando timeouts inútiles.
+- **Conmutación secuencial entre proveedores o réplicas (`failover`):** consultas de lectura multi-zona o envío de notificaciones que prueban un proveedor secundario automáticamente cuando el primario falla dentro del presupuesto de tiempo del contexto.
 
 ## 4. Pensamiento arquitectónico, límites y trade-offs
 

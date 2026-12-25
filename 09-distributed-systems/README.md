@@ -22,9 +22,11 @@ Dominar los mecanismos de coordinación, tiempo lógico, consenso y enrutamiento
 
 ## Casos de uso
 
-- Protección contra corrupción por escritores pausados (*zombie leaders*) mediante *fencing tokens* monotónicos.
-- Comprensión y verificación de invariantes de elección de líder y replicación por mayoría bajo particiones de red reales.
-- Enrutamiento inteligente en clientes RPC/HTTP que envían mutaciones al líder y reparten lecturas entre seguidores sanos menos cargados.
+- **Descubrimiento dinámico y reparto round-robin (`service-discovery`):** catálogos de instancias vivas para que clientes internos en entornos con autoescalado o despliegues continuos enruten peticiones sin IPs fijas, eliminen nodos caídos sin desajustar cursores y prueben conmutación con *fakes* en memoria.
+- **Quórums de mayoría estricta (`quorum`):** validación de intersección ($\lfloor n/2 \rfloor + 1$) en elecciones de líder, confirmaciones de clústeres impares (3 o 5 nodos) y lecturas/escrituras $R + W > N$ en almacenes sin líder para impedir decisiones divididas (*split-brain*).
+- **Relojes lógicos y *fencing tokens* (`logical-clocks-leases`):** ordenación causal de eventos entre máquinas con desfase NTP mediante relojes de Lamport y protección de almacenamiento compartido (facturación, partición primaria) frente a escritores pausados por GC (*zombie leaders*).
+- **Consenso Raft determinista (`raft-consensus-sim`):** replicación tolerante a fallos de metadatos críticos y catálogos de configuración (`RPO = 0`), verificando elección por términos, restricción de completitud de log (§5.4.1) y truncado de sufijos huérfanos tras particiones de red sin `time.Sleep`.
+- **Balanceo del lado cliente con *pickers* (`client-load-balancer`):** enrutamiento inteligente en SDKs RPC/HTTP internos que dirigen mutaciones exclusivamente al líder Raft saludable y reparten lecturas entre los seguidores sanos con menos peticiones en vuelo (*Least-In-Flight*).
 
 ## Pensamiento de arquitectura
 

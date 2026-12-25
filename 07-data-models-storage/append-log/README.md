@@ -14,7 +14,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Bitácoras de auditoría inmutables, colas locales simples y registros de transacciones (WAL) para recuperar estado en memoria tras reiniciar un servicio.
+- **Bitácoras de auditoría inmutables (`os.O_APPEND`):** registro cronológico de acciones administrativas, cambios de permisos o eventos financieros donde ninguna entrada histórica se sobrescribe *in-place*.
+- **Recuperación de estado por reproducción (*WAL replay*):** reconstrucción determinista de proyecciones en memoria, colas locales de trabajo o contadores al reiniciar un proceso leyendo `.jsonl` desde el offset `0`.
+- **Cola local (*spool*) con cierre verificado:** agentes de borde o herramientas CLI que persisten lotes de eventos en disco mientras la red está caída, validando explícitamente tanto el error de serialización como el vaciado de buffers en `file.Close()`.
 
 ## 4. Pensamiento arquitectónico, límites y trade-offs
 

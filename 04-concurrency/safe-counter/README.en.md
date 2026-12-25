@@ -11,9 +11,10 @@ Whenever two or more goroutines concurrently access the same memory location and
 - **`sync.Mutex` protects data, not code:** in [main.go](main.go), `Counter` encapsulates `mu sync.Mutex` right next to `value int` inside the same struct. Both `Add()` (write) and `Value()` (read) acquire the same lock and guarantee release via `defer counter.mu.Unlock()`, establishing a *happens-before* edge under the Go Memory Model.
 - **`sync.WaitGroup` coordinates lifecycle:** `workers.Add(1)` runs **before** launching each goroutine (`go func()`), `defer workers.Done()` is registered at the top of the goroutine, and `workers.Wait()` blocks until the active counter reaches zero.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- In-memory caches, session tables ([session-cookie](../../11-web-development/session-cookie/README.en.md)), service registries ([service-discovery](../../09-distributed-systems/service-discovery/README.en.md)), and sharded key-value stores ([cloud-native-kv](../../projects/cloud-native-kv/README.en.md)).
+- **Mutual exclusion over shared in-memory state (`sync.Mutex`):** HTTP session tables ([session-cookie](../../11-web-development/session-cookie/README.en.md)), dynamic endpoint registries ([service-discovery](../../09-distributed-systems/service-discovery/README.en.md)), per-client rate-limit windows, and sharded key-value stores ([cloud-native-kv](../../projects/cloud-native-kv/README.en.md)).
+- **Batch completion barriers (`sync.WaitGroup` / `wg.Go`):** waiting for $N$ indexing, notification, or shard-validation workers to finish cleanly before aggregating totals or releasing shared resources.
 
 ## 4. Architectural Thinking and Trade-offs
 

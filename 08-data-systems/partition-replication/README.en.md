@@ -14,10 +14,11 @@ In [main.go](main.go):
 - **Deterministic hash routing (`partitionFor`):** computes a 32-bit `FNV-1a` hash over the key and evaluates `hash % uint32(len(partitions))`, ensuring the same key always lands on the same partition with zero central lookup state.
 - **Primary and replica copies per partition:** each `partition` holds two maps (`primary` and `replica`). `put(key, value)` updates both maps locally before returning, conceptually modeling an in-process synchronously replicated write.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Reducing mutex contention in concurrent in-memory caches and stores (*lock striping* / *sharded maps*, applied directly in [Cloud Native Key-Value Store](../../projects/cloud-native-kv/README.en.md)).
-- Conceptual model for understanding how distributed key-value stores partition data.
+- **Multi-core mutex contention reduction (*Lock Striping* / *Sharded Maps*):** splitting an in-memory concurrent cache or store into 16–64 independent shards, each guarded by its own `sync.RWMutex` (applied directly in [Cloud Native Key-Value Store](../../projects/cloud-native-kv/README.en.md)).
+- **Directory-free deterministic routing (`FNV-1a`):** ingestion gateways and partitioned worker pools routing every event for a given `TenantID` or `AccountID` to the exact same shard to preserve per-entity ordering without querying a central coordinator.
+- **Combining sharding (capacity) with replication (redundancy):** data topologies where horizontal partitions scale write/memory capacity while per-partition `primary`/`replica` copies provide read scaling and fault redundancy.
 
 ## 4. Architectural Thinking, Boundaries, and Trade-offs
 

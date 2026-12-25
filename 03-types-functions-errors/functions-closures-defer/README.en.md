@@ -17,10 +17,12 @@ In [main.go](main.go):
 3. **Avoiding direct `defer` inside loops (`processBatchWithScopedDefer`):** a `defer` executes only when **the enclosing function** returns, not when a `for` loop iteration `{}` ends. Opening 10,000 files in a `for` loop with a direct `defer f.Close()` keeps all 10,000 file descriptors open simultaneously until the outer function exits. Extracting a per-item helper function guarantees immediate release on every iteration.
 4. **Confining `panic` with `recover` (`runSafely`):** `recover()` only works when called directly inside a deferred function (`defer func()`) and prevents an accidental `panic` inside a handler or callback from crashing the entire server process, translating it into an `error` at the boundary.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Constructors for HTTP/RPC clients, worker pools, and servers with evolving optional parameters.
-- HTTP panic-recovery middleware (`recoverPanic`) and isolated job execution in background workers.
+- **Evolvable constructors with *Functional Options* (`WithTimeout`, `WithMaxRetries`):** internal HTTP/gRPC SDK clients, worker pools, and servers providing safe defaults, validating invariants at startup, and adding new knobs without breaking existing callers.
+- **Deferred closures for telemetry and transactions (`defer func() { ... }()`):** recording final request outcome and elapsed latency upon function exit, or conditionally running `tx.Rollback()` by inspecting the final named `err` rather than eagerly capturing initial values.
+- **Helper-scoped `defer` inside batch loops:** batch importers opening thousands of local files or `http.Response.Body` streams, releasing each descriptor immediately per item instead of exhausting OS `ulimit` file-descriptor quotas.
+- **`recover()` crash bulkheads at transport and worker edges:** HTTP `recoverPanic` middlewares and queue consumers translating an unexpected `panic` inside a single faulty request or job into a logged `500` failure without crashing the entire pod.
 
 ## 4. Architectural Thinking and Trade-offs
 

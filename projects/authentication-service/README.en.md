@@ -24,6 +24,12 @@ DELETE /sessions  -> immediate revocation
 - **Single-use consumption and injectable clock (`store.now`):** `POST /activations` deletes the token hash immediately upon lookup; reuse or expiration (> 24h) returns `401 Unauthorized`. The injectable clock tests expiration deterministically without `time.Sleep`.
 - **Session lifecycle compatibility:** newly registered users can log in and query `GET /me`, observing `"activated": false` until `POST /activations` succeeds.
 
+## Real-World Use Cases
+
+- **SaaS onboarding with email verification (`POST /users` → `POST /activations`):** issuing single-use activation links while storing only their `SHA-256` digest so a read-only database leak cannot hijack unactivated accounts.
+- **Human password storage (`PBKDF2-HMAC-SHA256`):** defending against offline dictionary and rainbow-table attacks via per-user cryptographic salts and high iteration counts.
+- **Instantly revocable opaque sessions (`DELETE /sessions`):** immediate server-side logout for financial or admin consoles where waiting for stateless JWT expiration is unacceptable.
+
 ## Running Locally
 
 From the repository root:

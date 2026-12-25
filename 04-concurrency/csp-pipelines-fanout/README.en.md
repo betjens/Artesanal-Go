@@ -18,10 +18,11 @@ In [main.go](main.go):
 3. **Safe multiplexing (`fanIn`):** spawns one forwarder goroutine per *fan-out* channel, awaits them all via `sync.WaitGroup` inside a dedicated coordinator goroutine, and closes `merged` exactly once.
 4. **Buffer-`1` channel in `Future` (`Async`):** `make(chan futureResult[T], 1)` is a crucial architectural detail: if the caller of `Await` cancels its context and walks away before `fn` finishes, the `Async` goroutine can still deposit its single result into the size-`1` buffer and exit cleanly rather than blocking forever (*goroutine leak prevention*).
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- In-memory ETL pipelines where an intermediate stage (compression, hashing, remote lookup) is much slower than neighboring stages and benefits from *fan-out*.
-- Independent parallel lookups inside an HTTP handler (e.g., fetching user profile + permissions concurrently via two `Future` values and awaiting both).
+- **Lexical confinement (`generateConfined`):** log-file tailers or event ingesters where a single owning goroutine manages mutable buffers and emits immutable records over `<-chan T` without locks or data races.
+- **Staged pipelines (`squareStage`) + *Fan-out / Fan-in*:** document, billing, or telemetry workflows (parse → validate/enrich via remote API or compress across $N$ parallel workers → persist) scaling out only the bottleneck middle stage.
+- **`Future` pattern (`Async` / `Await` with capacity-`1` channel):** BFF or composite REST handlers launching user-profile, wallet-balance, and recent-orders lookups concurrently and awaiting them under the request deadline without leaking goroutines on early abort.
 
 ## 4. Architectural Thinking and Trade-offs
 

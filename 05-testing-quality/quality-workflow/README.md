@@ -15,8 +15,10 @@ En [main.go](main.go) y [main_test.go](main_test.go):
 
 ## 3. Casos de uso
 
-- Funciones de validación, sanitización, serialización y parsers expuestos a entradas arbitrarias de usuarios (candidatos ideales para fuzzing).
-- Flujos de validación continua en local y CI (`gofmt`, `go vet`, `go test -race -cover`).
+- **Tablas de decisión con subtests (`t.Run`):** validación sistemática de normalizadores de etiquetas/slugs, calculadoras de tarifas y máquinas de estado pudiendo reejecutar un único caso fallido con `go test -run TestX/caso`.
+- **Fuzzing de invariantes sobre entradas no confiables (`f.Fuzz`):** verificación de propiedades de idempotencia y ausencia de `panic` en sanitizadores de texto usuario, parsers de cabeceras HTTP y decodificadores binarios.
+- **Presupuestos de asignaciones con microbenchmarks (`-benchmem`):** medición de `ns/op`, `B/op` y `allocs/op` en funciones críticas de librería para detectar escapes accidentales al heap antes de fusionar un PR.
+- **Puertas de calidad automatizadas en CI (`gofmt`, `go vet`, `go test -race -cover`):** bloqueo temprano de errores estáticos, formatos inconsistentes y condiciones de carrera concurrentes en cada integración continua.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

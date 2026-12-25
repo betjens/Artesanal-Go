@@ -21,10 +21,12 @@ In [main.go](main.go):
 3. **Mitigating Starvation (`FairTicketScheduler`):**
    - When a "greedy" worker holds a mutex across coarse critical sections while a "polite" worker requests brief turns, the polite worker starves. Bounding critical-section granularity and queuing fair work tickets guarantees equitable progress.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- In-memory operations that must atomically lock two entities at once (account transfers, cross-shard moves, or graph edge mutations).
-- Contention protocols, leader election, and conflict retries where avoiding symmetric oscillation (*livelock*) is critical.
+- **Total lock ordering against *Deadlocks* (`TransferOrdered`):** atomic balance transfers between two in-memory accounts, stock reallocation across two warehouse buckets, or cross-shard key migrations.
+- **Asymmetric *Livelock* breaking (`SimulateHallwayAsymmetric`):** jittered backoff retries on optimistic concurrency conflicts (`409`), shared-bus collision recovery, and leader-election tie-breakers where peers must avoid backing off and retrying in lockstep.
+- **Fair scheduling against *Starvation* (`FairTicketScheduler`):** multi-tenant backends where a tenant running heavy batch exports must not monopolize locks and starve short interactive requests.
+- **Eliminating logical *Race Conditions* beyond *Data Races*:** designing single-step atomic state transitions (see the complete 6-type race condition taxonomy in [04 — Concurrency](../README.en.md#race-conditions-and-their-types)).
 
 ## 4. Architectural Thinking and Trade-offs
 

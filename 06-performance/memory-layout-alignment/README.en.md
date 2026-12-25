@@ -18,10 +18,11 @@ In [main.go](main.go) and [main_test.go](main_test.go):
    - In `SharedLineCounters{a, b atomic.Uint64}`, `a` (bytes `0..7`) and `b` (bytes `8..15`) reside on the same 64-byte cache line. Even though Goroutine 1 only touches `a` and Goroutine 2 only touches `b`, every `Add(1)` invalidates the entire line in the other core's L1 cache.
    - In `PaddedCounters`, inserting `pad [56]byte` (`8 + 56 = 64 bytes`) pushes `b` onto a separate cache line, eliminating all hardware contention between the two cores.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- **SoA (in-memory columnar orientation):** OLAP analytical engines, numerical simulations, time series, and aggregate scans across millions of records (direct connection to columnar storage in **Book 05 — *DDIA* Ch. 04**).
-- **Cache-line padding:** per-worker counters, concurrent *ring buffers*, and ultra-high-frequency sharded metrics.
+- **In-memory columnar layout (*Struct of Arrays*, SoA):** real-time OLAP rollups, financial tick aggregators, and telemetry downsamplers sweeping millions of contiguous `int64` amounts (8 values per 64 B cache line) without polluting L1/L2 caches with cold metadata fields.
+- **Entity-cohesive transactional layout (*Array of Structs*, AoS):** CRUD domain caches and repositories where the dominant access pattern fetches or updates an entire `Order` or `User` record by primary ID.
+- **64-byte cache-line padding against *False Sharing*:** per-worker sharded atomic metrics counters, producer/consumer `head`/`tail` cursors in concurrent ring buffers, and multi-core rate limiters avoiding constant MESI cache-line bouncing.
 
 ## 4. Architectural Thinking and Trade-offs
 

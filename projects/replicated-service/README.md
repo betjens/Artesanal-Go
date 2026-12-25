@@ -34,6 +34,12 @@ API HTTP (:8094)
 - [Balanceador de carga del lado cliente consciente de rol](../../09-distributed-systems/client-load-balancer/README.md)
 - [API HTTP y JSON](../../10-networking-communication/http-json/README.md)
 
+## Casos de uso
+
+- **Catálogos de configuración crítica, *service registries* y gestores de *leases* (Quórum `>= 2/3`):** garantizar que ninguna escritura confirmada se pierda ante la caída o aislamiento de un nodo y que un líder aislado en minoría jamás confirme estado divergente (*split-brain*).
+- **Escalado horizontal de lecturas con routing consciente del rol (*Picker* Leader / Follower):** enviar el 100 % de las mutaciones al líder vigente mientras las consultas de lectura se reparten con *Least-In-Flight* entre seguidores saludables.
+- **Pruebas deterministas de caos y particiones de red:** validar *failover*, elección por términos y truncado de logs no confirmados (`step-down`) en milisegundos dentro de CI antes de llevar protocolos distribuidos a producción.
+
 ## Ejecución
 
 Desde la raíz del repositorio:

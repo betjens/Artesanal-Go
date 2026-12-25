@@ -18,9 +18,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Validación agregada de peticiones REST o formularios devolviendo errores por campo.
-- Capas de servicio que añaden contexto de negocio al propagar errores de repositorio sin romper la traducción HTTP en la frontera superior.
-- Cierre seguro de archivos, streams o transacciones donde `Close()` puede fallar.
+- **Tipos definidos contra *primitive obsession* (`Age`, `AccountID`, `Cents`):** firmas de dominio que impiden intercambiar accidentalmente un `userID` con un `orderID` o centavos con dólares en tiempo de compilación.
+- **Errores centinela e inspección con `errors.Is`:** ramificación determinista en capas de transporte (`ErrNotFound` -> HTTP `404`, `ErrConflict` -> HTTP `409`) aunque las capas intermedias hayan añadido contexto operativo con `fmt.Errorf("repo: %w", err)`.
+- **Errores estructurados con `errors.As` (`*ValidationError`):** extracción del nombre exacto del campo inválido, código de error de negocio o cabecera `Retry-After` para construir respuestas RFC 7807 (*Problem Details*) en APIs REST/gRPC.
+- **Agregación con `errors.Join` y cierre diferido verificable:** validación simultánea de todos los campos de un formulario en un solo viaje de red, y unión del error de escritura con `wc.Close()` en exportadores de archivos/streams para no perder fallos al vaciar buffers a disco.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

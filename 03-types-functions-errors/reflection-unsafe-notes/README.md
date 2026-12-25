@@ -27,6 +27,12 @@ Según **Libro 01 (Cap. 16)** y **Libro 07 (Cap. 2)**:
 - **Pérdida de portabilidad y contenedores mínimos:** habilitar `cgo` exige tener `gcc`/`clang` y cabeceras C para cada plataforma destino, complica la compilación cruzada (`GOOS`/`GOARCH`) e impide desplegar binarios estáticos directos sobre `FROM scratch` salvo enlazado estático C cuidadoso.
 - **Seguridad de memoria:** un desbordamiento de buffer en C corrompe todo el proceso Go sin protección del Garbage Collector.
 
+## Casos de uso
+
+- **Inspección defensiva de *struct tags* (`reflect`):** cargadores genéricos de configuración desde variables de entorno, sanitizadores/redactores de campos sensibles en logs (`log:"redact"`) y codecs en bordes de infraestructura que verifican `Kind()` e `IsNil()` antes de leer metadatos.
+- **Compactación de memoria por alineación (`unsafe.Sizeof` / `Offsetof`):** auditoría y reordenación de campos (de mayor a menor ancho) en nodos de índices en memoria, tablas de ruteo o cachés con millones de entradas en RAM, ahorrando un 25–35 % de heap sin recurrir a `unsafe.Pointer`.
+- **Aislamiento de fronteras FFI (`cgo` detrás de interfaces y *build tags*):** integración puntual con módulos criptográficos HSM (PKCS#11), drivers C heredados o motores nativos sin contaminar el resto de microservicios compilados con `CGO_ENABLED=0` para imágenes `FROM scratch`.
+
 ## 4. Incorrecto vs Correcto (*Bad vs Good*)
 
 ```go

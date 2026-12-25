@@ -16,6 +16,13 @@ En [main.go](main.go) y [main_test.go](main_test.go):
 - **Reduce + Reuse (`SummarizeLogsStreaming`):** lee incrementalmente con `bufio.Scanner` apoyado en un `scratchBuf` preasignado e inspecciona `scanner.Bytes()` directamente (parseando código HTTP y bytes en ASCII sin convertir a `string`). Realiza **`0 allocs/op` (`0 B/op`)** con equivalencia funcional idéntica verificada por tests.
 - **Recycle (`SummaryFormatter` con `sync.Pool`):** obtiene un `*bytes.Buffer` temporal con `pool.Get()`, lo limpia obligatoriamente con `buf.Reset()`, escribe usando `strconv.AppendInt` sobre un array local `[20]byte` en pila, copia el resultado final desacoplado y devuelve el buffer al pool **solo si `buf.Cap() <= 16 KiB`**.
 
+## Casos de uso
+
+- **Reduce (streaming sobre `[]byte` sin `io.ReadAll` ni conversiones a `string`):** agentes recolectores de logs, pipelines ETL de CSV/NDJSON y validadores de cargas multiparte que procesan flujos de varios gigabytes con consumo constante de RAM y `0 allocs/op` por registro.
+- **Reuse (buffer `scratchBuf[:0]` reutilizado por flujo):** bucles consumidores de larga duración (lectores de particiones Kafka, sockets TCP o escáneres de WAL) que reciclan el mismo bloque de memoria local entre millones de mensajes consecutivos.
+- **Recycle (`sync.Pool` con `Reset()` y tope de capacidad):** serializadores JSON en handlers HTTP de alta concurrencia, middlewares de compresión `gzip` y motores de renderizado de plantillas que amortizan `*bytes.Buffer` temporales descartando buffers atípicos (`> 16 KiB`) para evitar fugas por retención en el pool.
+- **Comparación diferencial de perfiles (`pprof -diff_base`):** validación cuantitativa antes/después en revisiones de ingeniería para demostrar cuánto volumen de asignaciones (`-alloc_space`) elimina realmente una optimización en rutas calientes.
+
 ## 3. Reglas críticas de `sync.Pool`
 
 > **Advertencia fundamental:** `sync.Pool` **NO es una caché persistente, NO es un pool de conexiones y NO ofrece ninguna garantía de reutilización**.

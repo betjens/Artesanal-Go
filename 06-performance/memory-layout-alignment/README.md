@@ -20,8 +20,9 @@ En [main.go](main.go) y [main_test.go](main_test.go):
 
 ## 3. Casos de uso
 
-- **SoA (orientación columnar en memoria):** motores analíticos OLAP, simulaciones numéricas, series temporales y escaneos agregados sobre millones de registros (conexión directa con almacenamiento columnar en **Libro 05 — *DDIA* Cap. 04**).
-- **Padding de línea de caché:** contadores por worker, anillos concurrentes (*ring buffers*) y métricas sharded de altísima frecuencia.
+- **Disposición columnar en memoria (*Struct of Arrays*, SoA):** motores analíticos OLAP en tiempo real, agregadores de ticks financieros y *downsampling* de métricas que barren millones de montos contiguos (8 valores `int64` por línea de caché de 64 B) sin cargar campos fríos en L1/L2.
+- **Cohesión transaccional (*Array of Structs*, AoS):** repositorios y cachés CRUD de negocio donde el patrón dominante accede o actualiza todos los atributos de una entidad `Order` o `User` completa localizada por su identificador primario.
+- **Padding de línea de caché (64 bytes) contra *False Sharing*:** contadores atómicos *sharded* por worker en colectores de métricas de altísima frecuencia, cursores `head`/`tail` de *ring buffers* concurrentes y limitadores de tasa multi-núcleo sin invalidación cruzada MESI.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

@@ -16,11 +16,12 @@ In [main.go](main.go):
    - To deliver each item to both `out1` and `out2` regardless of which consumer becomes ready first, `tee` copies `ch1, ch2 := out1, out2` into local variables and runs two `select` iterations: once either branch sends, it sets its local copy (`ch1 = nil` or `ch2 = nil`) so the second iteration is guaranteed to deliver exclusively to the remaining branch.
 4. **`bridge(ctx, chanStream)`:** sequentially consumes a channel of channels (`<-chan (<-chan T)`), exposing every inner stream to the caller as a single flat stream.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- **`or`:** canceling an operation as soon as any of several signals fires (server shutdown, session timeout, or explicit user cancellation).
-- **`tee`:** splitting an event stream simultaneously toward a persistence processor and an audit/metrics sink.
-- **`bridge`:** consuming asynchronous paginated batches where each page arrives as its own item channel.
+- **`or` (merging cancellation signals):** aborting a long-running worker or transfer as soon as any signal fires first—pod `SIGTERM`, user session revocation, leadership lease loss, or operation deadline.
+- **`orDone` (cancellation-safe consumption):** ranging cleanly over streams produced by third-party subsystems without duplicating nested `select` boilerplate in every consumer loop.
+- **`tee` (live stream bifurcation using `nil` channels):** delivering every incoming transaction simultaneously to both the primary storage writer and a local audit or anomaly-detection sink.
+- **`bridge` (flattening a stream of channels):** clients iterating across paginated remote APIs or rotating log segments where each page/segment opens asynchronously as its own `<-chan Record`, exposing one seamless stream to callers.
 
 ## 4. Architectural Thinking and Trade-offs
 

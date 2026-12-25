@@ -18,8 +18,9 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- **Batch:** cierres contables nocturnos, informes históricos, reconstrucción completa de índices o migraciones masivas.
-- **Stream:** detección de anomalías en tiempo casi real, contadores operativos, proyecciones CQRS y pipelines reactivos.
+- **Procesamiento Batch sobre conjuntos acotados (`processBatch`):** conciliaciones bancarias y cierres contables nocturnos, recálculo histórico tras corregir una regla de comisiones y reconstrucción completa de índices de búsqueda desde el log de eventos.
+- **Procesamiento Stream continuo (`<-chan Event` con cierre del productor):** paneles operativos de ventas en vivo, contadores de velocidad antifraude y actualización incremental de proyecciones CQRS con latencia de milisegundos.
+- **Verificación cruzada de convergencia (Batch == Stream):** auditorías automatizadas que comparan periódicamente el saldo acumulado por consumidores en *streaming* contra una pasada *batch* determinista sobre el mismo rango de eventos para detectar desviaciones.
 
 ## 4. Pensamiento arquitectónico, límites y trade-offs
 

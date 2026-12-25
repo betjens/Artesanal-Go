@@ -18,10 +18,11 @@ Build both server-side rendered (SSR) web applications and production-grade REST
 
 - [00 — `embed.FS`](../00-foundations/tooling-embed-tags/README.en.md), [01 — Interfaces](../01-go-language/interfaces/README.en.md), [05 — HTTP Testing](../05-testing-quality/http-testing/README.en.md), and [10 — HTTP and JSON](../10-networking-communication/http-json/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- SSR web applications with cached layouts, CSS/JS assets embedded in the binary, CSP/security headers, and CSRF defense.
-- Collaborative REST APIs that prevent *lost updates* via `expected_version` and version their SQL migrations alongside code.
+- **Browser session management with instant server-side revocation (`session-cookie`):** B2B/B2C web portals issuing 256-bit (`crypto/rand`) opaque session IDs inside `HttpOnly` + `SameSite=Lax` + `Secure` cookies while supporting immediate server-side session termination on logout or incident response.
+- **Single-binary server-side rendered web applications (`html-templates-forms-csrf`):** admin consoles, OAuth login/consent screens, and internal portals combining startup-cached templates, two-stage `bytes.Buffer` rendering, automatic XSS escaping, Post/Redirect/Get forms (`422` / `303`), constant-time CSRF tokens, and CSP headers.
+- **Collaborative REST APIs and reproducible schema evolution (`notes-api`):** CRUD backends for SPAs and mobile clients using pointer-based partial `PATCH`, optimistic concurrency control (`expected_version` -> `409 Conflict`) to prevent *lost updates*, `X-Total-Count` pagination, embedded SQL migrations, and graceful shutdown.
 
 ## Architectural Thinking
 

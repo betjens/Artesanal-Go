@@ -18,8 +18,10 @@ En [main.go](main.go):
 
 ## 3. Casos de uso
 
-- Reglas de clasificación y validación con múltiples umbrales.
-- Transformaciones in-place de slices de structs y salida limpia de búsquedas bidimensionales o bucles `for-select`.
+- **Clasificación multi-umbral (`switch` sin expresión y *early return*):** evaluación legible de tramos de facturación, scoring antifraude o severidad de alertas SLO sin pirámides de `if / else if`.
+- **Inicialización condicional sin *variable shadowing*:** configuración de puertos, conexiones TLS o clientes de base de datos según flags de entorno usando `var` previa y asignación `=`, evitando que `:=` dentro de un `if` deje la variable externa sin configurar.
+- **Mutación *in-place* de lotes (`for i := range`):** aplicación de recargos, descuentos o normalización de campos sobre slices de miles de órdenes o cuentas en memoria sin perder los cambios en la copia temporal del elemento de `range`.
+- **Salida controlada con etiquetas (`break label`):** interrupción inmediata de workers `for { select { ... } }` al cancelar un `context.Context`, o corte temprano al localizar una coincidencia en matrices/particiones anidadas.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

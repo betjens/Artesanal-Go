@@ -33,7 +33,13 @@ Esta es la **única unidad del repositorio** que utiliza módulos externos a la 
 | `golang.org/x/sys` *(indirecta)* | `v0.51.0` | The Go Authors (Google) | https://pkg.go.dev/golang.org/x/sys | Primitivas de bajo nivel de sistema operativo requeridas por `golang.org/x/net` | `syscall` |
 | `golang.org/x/text` *(indirecta)* | `v0.45.0` | The Go Authors (Google) | https://pkg.go.dev/golang.org/x/text | Tablas Unicode/IDNA requeridas por `golang.org/x/net/http2` | `unicode/utf8` |
 
-## 4. Pensamiento arquitectónico y trade-offs
+## 4. Casos de uso
+
+- **Contratos binarios políglotas de alto caudal (`.proto` + etiquetas numéricas):** comunicación interna entre servicios de pagos, inventario o ingesta de telemetría escritos en Go, Java o Rust que requieren payloads compactos y evolución segura de esquemas sin romper clientes desplegados.
+- **Trazabilidad transversal y errores semánticos (`UnaryServerInterceptor` + `codes`):** propagación uniforme de `x-request-id`, credenciales y *deadlines* de `context.Context` en cabeceras HTTP/2, devolviendo códigos canónicos (`InvalidArgument` vs `Unavailable`) para que proxies y clientes distingan errores de validación `4xx` de fallos reintentables.
+- **Pruebas de integración gRPC herméticas en CI (`bufconn` + stubs versionados):** verificación de la pila real HTTP/2 + serialización Protobuf + interceptores completamente en memoria sin colisiones de puertos TCP (`:50051`) ni dependencia del binario externo `protoc` durante `go test`.
+
+## 5. Pensamiento arquitectónico y trade-offs
 
 - **Protobuf/gRPC vs HTTP/JSON:** Protobuf reduce drásticamente bytes en red y asignaciones de parseo, e impone contratos formales con compatibilidad controlada por números de campo; a cambio, requiere gestión del esquema `.proto` y no es legible en texto plano sin herramientas.
 - **Reglas inquebrantables de evolución `.proto`:**
@@ -41,7 +47,7 @@ Esta es la **única unidad del repositorio** que utiliza módulos externos a la 
   2. Si retiras un campo, bloquéalo con `reserved <tag>; reserved "<name>";`.
   3. Embebe siempre `UnimplementedGreeterServer` en el servidor para que añadir un nuevo método RPC al `.proto` no rompa la compilación de servidores existentes (*forward compatibility*).
 
-## 5. Incorrecto vs Correcto (*Bad vs Good*)
+## 6. Incorrecto vs Correcto (*Bad vs Good*)
 
 ```go
 // INCORRECTO 1: devolver fmt.Errorf("name required") crudo desde un método gRPC
@@ -57,12 +63,12 @@ Esta es la **única unidad del repositorio** que utiliza módulos externos a la 
 - Abrir puertos TCP fijos (`:50051`) en tests unitarios en lugar de usar `bufconn.Listen`, provocando fallos intermitentes en CI.
 - Crear una nueva `grpc.ClientConn` en cada llamada RPC en lugar de reutilizar una única conexión multiplexada HTTP/2 concurrente.
 
-## 6. Cuándo usarlo / Cuándo evitarlo
+## 7. Cuándo usarlo / Cuándo evitarlo
 
 - **Usarlo:** en comunicación interna de microservicios, contratos fuertemente tipados y flujos streaming de alta frecuencia.
 - **Evitarlo:** para endpoints públicos sencillos consumidos directamente desde navegadores sin proxy gRPC-Web, donde [HTTP y JSON](../http-json/README.md) es más simple.
 
-## 7. Ejecución y pruebas (sin requerir `protoc`)
+## 8. Ejecución y pruebas (sin requerir `protoc`)
 
 Desde la raíz del repositorio:
 
@@ -79,7 +85,7 @@ grpc response: Hello, Ada
 
 *(Si modificas `hello.proto` y deseas regenerar con el compilador externo oficial: `protoc --go_out=hellov1 --go_opt=paths=source_relative --go-grpc_out=hellov1 --go-grpc_opt=paths=source_relative hello.proto`).*
 
-## 8. Relacionado y referencias bibliográficas
+## 9. Relacionado y referencias bibliográficas
 
 - **Comparar con:** [HTTP y JSON](../http-json/README.md), [Evolución de esquemas](../../07-data-models-storage/schema-evolution/README.md) y [TLS y mTLS](../tls/README.md).
 - **Libros de referencia ([catálogo](../../references/books.md)):**

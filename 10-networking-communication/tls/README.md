@@ -18,7 +18,9 @@ En [main_test.go](main_test.go), todo el flujo PKI se construye **en memoria con
 
 ## 3. Casos de uso
 
-- Autenticación máquina-a-máquina entre microservicios internos (*Zero Trust*), agentes de infraestructura y clientes RPC/HTTP privilegiados.
+- **Autenticación mutua máquina-a-máquina (*mTLS* con `RequireAndVerifyClientCert`):** canales internos entre microservicios de pagos, agentes de telemetría en nodos remotos y planos de control donde ambos extremos verifican criptográficamente sus certificados contra un pool explícito `RootCAs`/`ClientCAs`.
+- **Certificados X.509 con propósito acotado y SANs (`ExtKeyUsage` + `DNSNames`):** infraestructuras PKI corporativas que emiten certificados diferenciados de servidor (`ExtKeyUsageServerAuth`) y de cliente (`ExtKeyUsageClientAuth`), impidiendo que un cliente comprometido suplante a un servidor TLS.
+- **PKI efímera en memoria para pruebas de integración herméticas (`crypto/ecdsa` + `crypto/x509`):** suites de CI que validan handshakes TLS 1.2+/1.3 reales y rechazos de clientes no firmados sin depender del binario `openssl`, sin archivos `.key` en Git y sin certificados estáticos que caduquen meses después.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 

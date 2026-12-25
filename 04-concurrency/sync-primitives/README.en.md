@@ -14,11 +14,12 @@ In [main.go](main.go):
 3. **`sync.Cond` (`ReadyGate`):** coordinates goroutines waiting for an arbitrary boolean predicate to become true. `cond.Wait()` atomically unlocks `gate.mu` and suspends the goroutine; upon wakeup it reacquires `gate.mu` before returning. `cond.Broadcast()` wakes **all** waiting consumers across repeatable rounds (unlike `close(ch)`, which is a one-time irreversible event).
 4. **`sync/atomic` (`atomic.Int32` / `atomic.Uint64`):** performs lock-free, indivisible CPU-level atomic operations for standalone counters or state flags.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- **`RWMutex`:** configuration tables, routing tables, or in-memory caches with heavily read-skewed workloads (e.g., >90% reads) and non-trivial read critical sections.
-- **`Once`:** thread-safe lazy initialization of compiled templates, shared clients, or in-memory schemas.
-- **`Cond`:** bounded circular queues or reusable multi-round barriers driven by `Signal()` / `Broadcast()`.
+- **`sync.RWMutex` (`FeatureTable`):** in-memory feature-flag caches, active TLS certificate maps, ACL tables, or routing tables read concurrently by thousands of requests per second and updated only by periodic background refreshes.
+- **`sync.Once` (`LazyCatalog`):** thread-safe lazy compilation of HTML templates or regexes, one-time loading of static lookup catalogs, or initializing a shared client on first request.
+- **`sync.Cond` (`ReadyGate`):** bounded producer-consumer ring buffers, resource pools waking a waiter when a slot frees up (`Signal`), or pausing/resuming a fleet of workers across maintenance windows (`Broadcast`).
+- **`sync/atomic`:** high-frequency request/error counters in HTTP telemetry middleware ([`observable-api`](../../14-observability/observable-api/README.en.md)) and lock-free health toggles (`healthy`) queried millions of times per second.
 
 ## 4. Architectural Thinking: Channels or `sync`?
 

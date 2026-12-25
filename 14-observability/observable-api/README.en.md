@@ -14,9 +14,12 @@ In [main.go](main.go):
 3. **`X-Trace-ID` sanitization and propagation:** `validTraceID` accepts strictly 16-to-64 lowercase/uppercase hexadecimal characters (preventing header/log injection or oversized payloads from untrusted callers); when missing or invalid, `newTraceID()` generates 128 cryptographic random bits via `crypto/rand`.
 4. **Build metadata and feature flags:** the `version` variable can be stamped at build time via `-ldflags "-X main.version=1.0.0"` or overridden through `APP_VERSION`; `FEATURE_GREETING` toggles `/feature` on or off.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Foundational observability, health check, and operational metadata template for containerized Go microservices (directly exercised in [15 — Configuration and Deployment](../../15-configuration-deployment/README.en.md)).
+- **Structured JSON request logging for log shippers (`log/slog` + `statusWriter`):** production microservices emitting machine-parseable JSON lines per request containing method, path, latency, and the true HTTP status code (whether explicit `4xx`/`5xx` or implicit `200`).
+- **Injection-safe request correlation at public edges (`validTraceID` + `X-Trace-ID`):** internet-facing APIs adopting an upstream proxy's trace ID only when it matches `[16..64]` hex characters —otherwise generating 128 cryptographic bits— to block newline/oversized-header log injection.
+- **Zero-dependency RED/SLO metric scraping (`/metrics` via `atomic.Uint64`):** exposing lock-free, per-instance request and error counters in Prometheus text format for error-budget alerting without hot-path mutexes or global test pollution.
+- **Post-deploy release verification and runtime toggles (`/version`, `/healthz`, `/feature`):** CD pipelines and Kubernetes workloads ([15 — Configuration and Deployment](../../15-configuration-deployment/README.en.md)) validating `-ldflags` build stamps, polling container health, and toggling features (`FEATURE_GREETING`) without rebuilding binaries.
 
 ## 4. Architectural Thinking, Boundaries, and Trade-offs
 

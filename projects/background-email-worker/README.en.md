@@ -21,6 +21,12 @@ In [api.go](api.go), `POST /emails` validates payloads and returns `202 Accepted
 - **Fixed-capacity Dead-Letter Queue:** the DLQ retains at most a bounded window (default 64 entries, evicting the oldest entry when full) to prevent memory exhaustion during prolonged downstream outages.
 - **Built-in observability:** `GET /metrics` exposes accepted, delivered, retried, and failed job counters, while `GET /dead-letters` returns a thread-safe JSON snapshot for operational inspection.
 
+## Real-World Use Cases
+
+- **Decoupling transactional emails from latency-sensitive HTTP paths (`202 Accepted`):** replying in milliseconds during user signup or checkout by handing off email/webhook delivery to an asynchronous worker pool.
+- **Memory-safe traffic-spike protection (`503` Backpressure):** shedding excess load immediately once the bounded queue saturates instead of letting unbounded goroutines exhaust process RAM during an SMTP outage.
+- **Fault isolation and operational triage (Bounded Retries + `/dead-letters`):** recovering transient delivery glitches within 3 attempts while routing permanently failing jobs to a bounded Dead-Letter Queue for inspection.
+
 ## Running Locally
 
 From the repository root:

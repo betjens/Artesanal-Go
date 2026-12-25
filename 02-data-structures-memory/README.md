@@ -20,8 +20,9 @@ Entender con precisión cómo Go representa y pasa valores en memoria: copias de
 
 ## Casos de uso
 
-- Buffers de red, parsers y colas de punteros en procesos de larga vida que no pueden permitirse fugas de memoria por capacidad retenida.
-- Diseño de entidades de dominio con encapsulación limpia de primitivas internas (como `sync.Mutex`) y enumeraciones resistentes a valores cero no inicializados.
+- **Colecciones nativas y fronteras de mutabilidad (`collections`):** hashes criptográficos de tamaño fijo (`[32]byte`), acumulación dinámica de resultados paginados con slices, índices en memoria con `map` + `comma-ok` y mutación explícita mediante punteros `*T`.
+- **Prevención de corrupción y fugas en procesos de larga vida (`slice-internals-leaks`):** vistas acotadas `s[a:b:b]` al exponer sub-slices compartidos, copia desacoplada de cabeceras desde tramas de red de 64 KiB, limpieza con `clear()` al desencolar punteros de sesión y serialización JSON `[]` frente a `null`.
+- **Modelado seguro de entidades y receptores (`pointers-structs-embedding`):** estructuras recursivas u opciones tolerantes a punteros `nil`, enumeraciones `iota` con centinela `Unknown = 0` inmunes a valores cero accidentales y decoración de interfaces por *embedding* manteniendo `sync.Mutex` encapsulado en privado.
 
 ## Pensamiento de arquitectura
 

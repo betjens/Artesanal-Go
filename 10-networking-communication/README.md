@@ -21,9 +21,10 @@ Implementar y asegurar canales de comunicación servicio-a-servicio en Go: APIs 
 
 ## Casos de uso
 
-- Endpoints REST JSON públicos e internos con contratos simples e inspección directa.
-- Comunicación RPC tipada sobre HTTP/2 con propagación de metadatos, interceptores y códigos de estado canónicos (`InvalidArgument`, `Unimplemented`, etc.).
-- Seguridad *Zero Trust* interna donde mTLS verifica criptográficamente *quién* llama y una ACL decide *qué operaciones* (`produce` vs `consume`) tiene permitidas.
+- **APIs REST JSON endurecidas (`http-json`):** endpoints públicos, webhooks y BFFs (*Backend For Frontend*) con validación estricta en frontera, contratos JSON legibles y `http.Server` protegido mediante timeouts contra agotamiento de sockets.
+- **Contratos binarios RPC y pruebas en memoria (`grpc-protobuf`):** comunicación interna de microservicios de baja latencia sobre HTTP/2 con propagación de `x-request-id` mediante interceptores, códigos de estado canónicos (`InvalidArgument`, `Unimplemented`) y pruebas de integración deterministas sobre `bufconn` sin abrir puertos TCP.
+- **Cifrado en tránsito y autenticación mutua (`tls`):** canales internos servicio-a-servicio autenticados en ambos extremos con certificados X.509 firmados por una CA privada corporativa o *service mesh* ( TLS 1.3 + SANs modernos).
+- **Autorización *Zero Trust* por identidad de certificado (`mtls-acl-authz`):** control de acceso de mínimo privilegio en brokers, almacenes de secretos o APIs financieras donde mTLS prueba criptográficamente *quién* llama (`Subject.CommonName`/SAN) y una ACL decide *qué acción* (`produce` vs `consume`) tiene permitida.
 
 ## Pensamiento de arquitectura
 

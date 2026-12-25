@@ -20,11 +20,13 @@ Master coordination, logical time, consensus, and routing mechanisms in distribu
 
 - [04 — Concurrency](../04-concurrency/README.en.md) and [08 — Data Systems](../08-data-systems/README.en.md).
 
-## Use Cases
+## Real-World Use Cases
 
-- Protecting shared storage from corruption caused by paused writers (*zombie leaders*) via monotonic *fencing tokens*.
-- Understanding and verifying leader-election and majority-replication invariants under real network partitions.
-- Smart routing in RPC/HTTP clients that direct mutations to the leader and balance reads across the least-loaded healthy followers.
+- **Dynamic service discovery and round-robin (`service-discovery`):** live endpoint catalogs enabling internal clients in autoscaled or rolling-deployment environments to route traffic without hardcoded IPs, evict failed nodes safely, and test failover against deterministic in-memory fakes.
+- **Strict-majority quorums (`quorum`):** intersection checks ($\lfloor n/2 \rfloor + 1$) powering leader elections, odd-sized cluster commits (3 or 5 nodes), and $R + W > N$ reads/writes in leaderless stores to prevent *split-brain* decisions.
+- **Logical clocks and *fencing tokens* (`logical-clocks-leases`):** cross-node causal event ordering under NTP clock skew via Lamport timestamps, paired with monotonic *fencing tokens* that shield shared storage (billing runs, primary partitions) from GC-paused *zombie writers*.
+- **Deterministic Raft consensus (`raft-consensus-sim`):** fault-tolerant replication for critical metadata and configuration stores (`RPO = 0`), verifying term elections, voter log-completeness (§5.4.1), and orphaned-suffix truncation across network partitions without `time.Sleep`.
+- **Role- and load-aware client-side load balancing (`client-load-balancer`):** smart routing inside internal RPC/HTTP client SDKs that send mutations exclusively to the healthy Raft leader while spreading reads across healthy followers with the lowest *Least-In-Flight* load.
 
 ## Architectural Thinking
 

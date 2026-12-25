@@ -14,10 +14,12 @@ Internally, every interface value consists of **two runtime words**: `(itab / co
 - `makeShape(false)` returns an explicit untyped `nil` (`(nil, nil)`), which properly satisfies `good == nil`.
 - `describe(shape)` uses the safe two-value form `named, ok := shape.(Named)` to probe for optional capabilities without risking a panic.
 
-## 3. Use Cases
+## 3. Real-World Use Cases
 
-- Minimal consumer-defined contracts (`io.Reader`, `io.Closer`, `noteStore`, `emailSender`).
-- Optional capability extensions (such as `http.Flusher` or `io.WriterTo` in the standard library) queried via comma-ok assertions.
+- **Minimal consumer-defined ports:** HTTP handlers or application services declaring a local 1–2 method interface (`noteStore`, `paymentAuthorizer`) to swap seamlessly between live Postgres/gateway adapters in production and deterministic in-memory fakes under `go test`.
+- **Granular contract composition:** combining single-purpose interfaces (`io.Reader` + `io.Closer` -> `io.ReadCloser`, or `Measurable` + `Named` -> `NamedShape`) so every function requests only the exact method subset it invokes.
+- **Safe optional capability probing (`comma-ok`):** HTTP middlewares and I/O pipelines checking `flusher, ok := w.(http.Flusher)` or `writerTo, ok := r.(io.WriterTo)` to enable SSE streaming or zero-copy transfers without panicking on wrapped decorators.
+- **Avoiding the typed-`nil` trap:** validators and domain gateways returning an explicit untyped `nil` rather than a `nil` `*ValidationError` pointer, preventing upstream error middlewares from treating successful calls as `err != nil` failures.
 
 ## 4. Architectural Thinking and Trade-offs
 

@@ -14,8 +14,9 @@ Todo binario ejecutable en Go comienza en un paquete declarado como `package mai
 
 ## 3. Casos de uso
 
-- Binarios de línea de comandos (CLI), demonios de servidor HTTP y workers en segundo plano (típicamente organizados bajo `cmd/<nombre>/main.go` en sistemas grandes).
-- Ejemplos ejecutables independientes dentro de un repositorio multimódulo o multipaquete.
+- **Puntos de entrada multi-binario (`package main`):** organización `cmd/api/main.go`, `cmd/worker/main.go` y `cmd/migrator/main.go` en un mismo módulo Go que comparte paquetes de dominio bajo `internal/`.
+- **Separación entre arranque e invocación verificable:** delegación de `main()` hacia funciones puras o un `run(ctx, stdout, env) error` para probar el ciclo de arranque en memoria con `go test` sin lanzar subprocesos.
+- **Cierre limpio del proceso sin `os.Exit` prematuro:** retorno ordenado desde `main()` tras drenar conexiones HTTP o buffers de logs para garantizar que todas las funciones `defer` registradas se ejecuten antes de terminar el proceso.
 
 ## 4. Pensamiento arquitectónico y trade-offs
 
