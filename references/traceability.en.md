@@ -2,13 +2,13 @@
 
 > 🌐 **Language / Idioma:** [Español](traceability.md) | **English**
 
-This document maps every concept unit and integrated project in the repository to the corresponding chapters across the nine books in [CONTEXT.md](../CONTEXT.md), and records justified scope or portability omissions.
+This document maps every concept unit and integrated project in the repository to the corresponding chapters across the [nine reference books](books.en.md), and records justified scope or portability omissions.
 
 ---
 
 ## 1. Unit and Project Traceability Matrix
 
-| Section | Concept / Unit | Related Book(s) | Chapter(s) and Topic(s) in `CONTEXT.md` | Executable Evidence | Status |
+| Section | Concept / Unit | Related Book(s) | Reference Chapter(s) and Topic(s) | Executable Evidence | Status |
 |---|---|---|---|---|---|
 | `00-foundations` | [first-program](../00-foundations/first-program/README.en.md) | Book 01 | Ch. 01 (`go run`, `go build`, `main` package structure inside a module) | `00-foundations/first-program/{main.go,main_test.go}` | Implemented & tested |
 | `00-foundations` | [tooling-embed-tags](../00-foundations/tooling-embed-tags/README.en.md) | Book 01, Book 06, Book 08 | B01 Ch. 01, 11 & 15 (`embed.FS`, `//go:build`, `debug.ReadBuildInfo`); B06 Ch. 10; B08 Ch. 12 | `00-foundations/tooling-embed-tags/*` | Implemented & tested (`fstest.MapFS` + `-tags minimal`) |
@@ -82,9 +82,9 @@ This document maps every concept unit and integrated project in the repository t
 
 ## 2. Formal Log of Justified Omissions
 
-Every relevant topic in `CONTEXT.md` not included as an executable Go package is explicitly classified by technical and pedagogical rationale:
+Every relevant topic from the reference bibliography not included as an executable Go package is explicitly classified by technical and pedagogical rationale:
 
-| Book(s) and Chapter(s) | Topic in `CONTEXT.md` | Classification | Technical and Pedagogical Rationale |
+| Book(s) and Chapter(s) | Reference Topic | Classification | Technical and Pedagogical Rationale |
 |---|---|---|---|
 | **Book 01** (Ch. 16) | Hands-on C interoperability via `cgo` in the primary build path | `Infrastructure / Portability Dependent` | Requiring `cgo` breaks pure `CGO_ENABLED=0` compilation on Windows and `scratch` containers. Its trade-offs and boundaries are covered conceptually in `reflection-unsafe-notes` without adding a C toolchain build dependency. |
 | **Book 03** (Ch. 07, 10, 11) | Live Serf, mandatory Helm/Kind clusters, Google Kubernetes Engine (GKE), and Metacontroller | `Infrastructure / External Cloud Dependent` | Require third-party binaries, cloud accounts, and billing. Their core engineering ideas (discovery, health probes, declarative manifests) are taught and verified locally via Go interfaces and fakes (`service-discovery`, `internal/platformfake`). |
@@ -98,4 +98,4 @@ Every relevant topic in `CONTEXT.md` not included as an executable Go package is
 
 ## 3. Overall Coverage
 
-All in-scope topics across the nine reference books in `CONTEXT.md` are **100% implemented, documented in Spanish and English, and verified by automated tests on Go 1.27**.
+All in-scope topics across the [nine reference books](books.en.md) are **100% implemented, documented in Spanish and English, and verified by automated tests on Go 1.27**.

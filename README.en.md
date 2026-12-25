@@ -153,6 +153,5 @@ Whenever a concept interacts with databases, message brokers, email servers, con
 
 ## 7. References and License
 
-- [CONTEXT.md](CONTEXT.md): master concept index across the nine reference books.
 - [references/books.en.md](references/books.en.md) and [references/traceability.en.md](references/traceability.en.md): bibliographic catalog, full traceability matrix, and justified omissions log.
 - [LICENSE](LICENSE): repository license.

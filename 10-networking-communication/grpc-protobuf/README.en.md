@@ -29,9 +29,9 @@ This is the **only unit in the repository** that uses modules outside the standa
 | `google.golang.org/protobuf` | `v1.36.12` | Google LLC | https://pkg.go.dev/google.golang.org/protobuf | Protocol Buffers binary wire-format serialization (`proto.Marshal`/`Unmarshal`) and `protoimpl` runtime for `.proto` contract types | `encoding/json` (textual, larger payload) or `encoding/gob` (Go-only, no `.proto` contract) |
 | `google.golang.org/grpc` | `v1.86.0` | Google LLC / gRPC Authors | https://pkg.go.dev/google.golang.org/grpc | gRPC client/server over HTTP/2, interceptors, `status`/`codes`, `metadata`, and in-memory `test/bufconn` transport | `net/http` + JSON ([http-json](../http-json/README.en.md)) or `net/rpc` (frozen in stdlib, no HTTP/2 or Protobuf) |
 | `google.golang.org/genproto/googleapis/rpc` *(indirect)* | `v0.0.0-20260921155816-b14227669459` | Google LLC | https://pkg.go.dev/google.golang.org/genproto/googleapis/rpc | Standard Protobuf RPC error status types (`google.rpc.Status`) required internally by `google.golang.org/grpc/status` | N/A (internal dependency of `grpc/status`) |
-| `golang.org/x/net` *(indirect)* | `v0.60.0` | The Go Authors (Google) | https://pkg.go.dev/golang.org/x/net | Official `http2` framing and `trace` implementation used by `google.golang.org/grpc` transport | `net/http` (does not expose gRPC trailers-only framing without `x/net/http2`) |
-| `golang.org/x/sys` *(indirect)* | `v0.48.0` | The Go Authors (Google) | https://pkg.go.dev/golang.org/x/sys | Low-level OS primitives required by `golang.org/x/net` | `syscall` |
-| `golang.org/x/text` *(indirect)* | `v0.42.0` | The Go Authors (Google) | https://pkg.go.dev/golang.org/x/text | Unicode/IDNA tables required by `golang.org/x/net/http2` | `unicode/utf8` |
+| `golang.org/x/net` *(indirect)* | `v0.65.0` | The Go Authors (Google) | https://pkg.go.dev/golang.org/x/net | Official `http2` framing and `trace` implementation used by `google.golang.org/grpc` transport | `net/http` (does not expose gRPC trailers-only framing without `x/net/http2`) |
+| `golang.org/x/sys` *(indirect)* | `v0.51.0` | The Go Authors (Google) | https://pkg.go.dev/golang.org/x/sys | Low-level OS primitives required by `golang.org/x/net` | `syscall` |
+| `golang.org/x/text` *(indirect)* | `v0.45.0` | The Go Authors (Google) | https://pkg.go.dev/golang.org/x/text | Unicode/IDNA tables required by `golang.org/x/net/http2` | `unicode/utf8` |
 
 ## 4. Architectural Thinking and Trade-offs
 

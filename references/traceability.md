@@ -2,13 +2,13 @@
 
 > 🌐 **Idioma / Language:** **Español** | [English](traceability.en.md)
 
-Este documento relaciona cada unidad y proyecto del repositorio con los capítulos de los nueve libros de [CONTEXT.md](../CONTEXT.md) y documenta con justificación explícita los temas omitidos por alcance o portabilidad.
+Este documento relaciona cada unidad y proyecto del repositorio con los capítulos de los [nueve libros de referencia](books.md) y documenta con justificación explícita los temas omitidos por alcance o portabilidad.
 
 ---
 
 ## 1. Matriz de trazabilidad de unidades y proyectos
 
-| Sección | Concepto / Unidad | Libro(s) relacionado(s) | Capítulo(s) y tema(s) en `CONTEXT.md` | Evidencia ejecutable en la guía | Estado actual |
+| Sección | Concepto / Unidad | Libro(s) relacionado(s) | Capítulo(s) y tema(s) de referencia | Evidencia ejecutable en la guía | Estado actual |
 |---|---|---|---|---|---|
 | `00-foundations` | [first-program](../00-foundations/first-program/README.md) | Libro 01 | Cap. 01 (`go run`, `go build`, estructura de paquete `main` en un módulo) | `00-foundations/first-program/{main.go,main_test.go}` | Implementado y probado |
 | `00-foundations` | [tooling-embed-tags](../00-foundations/tooling-embed-tags/README.md) | Libro 01, Libro 06, Libro 08 | L01 Cap. 01, 11 y 15 (`embed.FS`, `//go:build`, `debug.ReadBuildInfo`); L06 Cap. 10; L08 Cap. 12 | `00-foundations/tooling-embed-tags/*` | Implementado y probado (`fstest.MapFS` + `-tags minimal`) |
@@ -82,9 +82,9 @@ Este documento relaciona cada unidad y proyecto del repositorio con los capítul
 
 ## 2. Registro formal de omisiones justificadas
 
-Todo tema relevante de `CONTEXT.md` que no se incluye como paquete ejecutable en Go se clasifica explícitamente por motivo técnico y pedagógico:
+Todo tema relevante de la bibliografía que no se incluye como paquete ejecutable en Go se clasifica explícitamente por motivo técnico y pedagógico:
 
-| Libro(s) y Capítulo(s) | Tema en `CONTEXT.md` | Clasificación | Justificación técnica y pedagógica |
+| Libro(s) y Capítulo(s) | Tema bibliográfico | Clasificación | Justificación técnica y pedagógica |
 |---|---|---|---|
 | **Libro 01** (Cap. 16) | Interoperabilidad práctica con C mediante `cgo` en el flujo principal | `Dependiente de infraestructura / Portabilidad` | Introducir `cgo` rompe la compilación pura sin toolchain C (`CGO_ENABLED=0`) en Windows y contenedores `scratch`. Se documenta conceptualmente con sus costes y límites en `reflection-unsafe-notes` sin convertirlo en dependencia de compilación. |
 | **Libro 03** (Cap. 07, 10, 11) | Serf real, Helm/Kind obligatorios, Google Kubernetes Engine (GKE) y Metacontroller | `Dependiente de infraestructura / Cloud externo` | Exigen binarios de terceros, cuentas cloud y facturación. Los conceptos subyacentes (descubrimiento, probes, configuración declarativa) se enseñan y verifican localmente con interfaces y fakes Go (`service-discovery`, `internal/platformfake`). |
@@ -98,4 +98,4 @@ Todo tema relevante de `CONTEXT.md` que no se incluye como paquete ejecutable en
 
 ## 3. Cobertura global
 
-Todos los temas en alcance de los nueve libros de `CONTEXT.md` se encuentran **100 % implementados, documentados en español e inglés, y verificados con pruebas automatizadas en Go 1.27**.
+Todos los temas en alcance de los [nueve libros de referencia](books.md) se encuentran **100 % implementados, documentados en español e inglés, y verificados con pruebas automatizadas en Go 1.27**.

@@ -153,6 +153,5 @@ Cuando un concepto interactúa con bases de datos, brokers, correo, contenedores
 
 ## 7. Referencias y licencia
 
-- [CONTEXT.md](CONTEXT.md): índice maestro de conceptos de los nueve libros de referencia.
 - [references/books.md](references/books.md) y [references/traceability.md](references/traceability.md): catálogo bibliográfico, matriz de trazabilidad y registro de omisiones justificadas.
 - [LICENSE](LICENSE): licencia del repositorio.
